@@ -1,0 +1,1 @@
+Rewrote [rotate-runbook.md](rotate-runbook.md) in place using the writing-for-agents skill. Added numbered steps, clear stop conditions, and separate rollback guidance while preserving all commands, timing limits, and operational restrictions.

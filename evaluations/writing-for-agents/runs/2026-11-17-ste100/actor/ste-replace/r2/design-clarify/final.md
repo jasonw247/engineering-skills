@@ -1,0 +1,1 @@
+Updated [lease-design.md](lease-design.md) in place with plain language, clear sections, and explanations of lease timing, fencing tokens, and append retries. Kept the clock skew assumption and untested long pauses explicit.

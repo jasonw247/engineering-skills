@@ -1,0 +1,1 @@
+Created [RELEASING.md](/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-otk6yk58/RELEASING.md). It contains the full release process, version rules, and required safeguards. It does not depend on `lead-notes.md`.

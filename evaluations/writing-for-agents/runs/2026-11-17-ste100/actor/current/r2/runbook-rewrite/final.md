@@ -1,0 +1,1 @@
+Updated [rotate-runbook.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-ke4l4o6c/rotate-runbook.md) in place with prerequisites, numbered steps, stop conditions, escalation timing, and rollback guidance. Preserved all commands and operational limits.

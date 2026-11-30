@@ -1,0 +1,1 @@
+Created [RELEASING.md](RELEASING.md) with self-contained release steps, version rules, failure handling, and completion checks. Preserved all release constraints from the notes.

@@ -1,0 +1,1 @@
+Revised [agents-draft.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-k787sb_m/agents-draft.md) in place using the writing-for-agents skill. Preserved every rule, clarified required actions, and organized the guidance by task.

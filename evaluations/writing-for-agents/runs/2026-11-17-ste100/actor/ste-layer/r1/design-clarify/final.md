@@ -1,0 +1,1 @@
+Updated [lease-design.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-z_i32hry/lease-design.md) in place with clearer explanations of fencing, read timing, and append retries. Preserved the timing values, unmeasured clock-skew assumption, and open question about long pauses.

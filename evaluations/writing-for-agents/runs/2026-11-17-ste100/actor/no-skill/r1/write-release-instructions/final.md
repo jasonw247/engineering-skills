@@ -1,0 +1,1 @@
+Created [RELEASING.md](RELEASING.md) with self-contained release instructions covering version selection, changelog updates, tagging, checksum output, and the required safeguards.

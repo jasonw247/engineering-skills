@@ -1,0 +1,1 @@
+Created [RELEASING.md](RELEASING.md) using the writing-for-agents skill. It includes the complete release procedure, version rules, stop conditions, exact checksum handling, and human-only tag push. Reviewed it against lead-notes.md for completeness.

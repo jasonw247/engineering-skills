@@ -1,0 +1,1 @@
+Updated [incident-draft.md](incident-draft.md) in place with a clear summary of impact, cause, recovery, and follow-up. Preserved all technical facts and the unresolved questions about affected orders and mobile retries.

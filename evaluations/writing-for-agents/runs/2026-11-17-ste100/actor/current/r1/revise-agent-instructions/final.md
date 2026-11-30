@@ -1,0 +1,1 @@
+Revised [agents-draft.md](agents-draft.md) in place using the writing-for-agents skill. Preserved every rule, grouped related guidance, and made the generated-file workflow explicit. Checked the revision against the original for omissions.

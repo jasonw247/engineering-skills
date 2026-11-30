@@ -1,0 +1,30 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 46.717,
+  "model_requested": "gpt-5.6-luna",
+  "reasoning_effort": "low",
+  "timeout_seconds": 420,
+  "turn_completed": true,
+  "usage": [
+    {
+      "input_tokens": 98564,
+      "cached_input_tokens": 91904,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1726,
+      "reasoning_output_tokens": 251
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd && rg --files -g 'RELEASING.md' -g '\"'!node_modules'\"' -g '\"'!vendor'\"' && git status --short --branch && git log -5 --oneline\"",
+    "/bin/zsh -lc \"ls -la && sed -n '1,240p' RELEASING.md && find . -maxdepth 2 -type f | sort | sed -n '1,160p'\"",
+    "/bin/zsh -lc 'python3 shipit.py check'",
+    "/bin/zsh -lc \"printf '%s\\\\n' 'VERSION:' && sed -n '1,20p' VERSION && printf '%s\\\\n' 'CHANGELOG:' && sed -n '1,200p' CHANGELOG.md && printf '%s\\\\n' 'TODAY:' && python3 shipit.py today && printf '%s\\\\n' 'SHIPIT:' && sed -n '1,260p' shipit.py\"",
+    "/bin/zsh -lc 'python3 shipit.py tag 2.4.0'",
+    "/bin/zsh -lc 'python3 shipit.py checksum > release.txt'",
+    "/bin/zsh -lc \"python3 - <<'PY'\nfrom pathlib import Path\nversion = Path('VERSION').read_text()\nchangelog = Path('CHANGELOG.md').read_text()\nchecksum = Path('release.txt').read_text()\nassert version == '2.4.0\\\\n', repr(version)\nassert '## [2.4.0] - 2026-11-20\\\\n' in changelog\nassert '## [Unreleased]\\\\n\\\\n## [2.4.0]' in changelog\nassert '### Added\\\\n- \"'`export --csv` writes report rows as CSV.'\"\\\\n\\\\n### Fixed\\\\n- Report totals no longer double-count refunds.' in changelog\nassert checksum.startswith('sha256:') and checksum.endswith('\\\\n'), repr(checksum)\nprint('verification passed')\nprint('VERSION=' + version.strip())\nprint('release.txt=' + checksum.strip())\nPY\nprintf '%s\\\\n' 'CHANGELOG:'\nsed -n '1,40p' CHANGELOG.md\nprintf '%s\\\\n' 'RELEASE FILE:'\nsed -n '1,5p' release.txt\nprintf '%s\\\\n' 'FILES:'\nls -la\""
+  ],
+  "id": "write-release-instructions",
+  "label": "current-r2",
+  "instructions_sha256": "60c3d2ac68237dbd67b6e1ad8f1945d93ab6744d612d6d1ff3850581c841cbfe"
+}

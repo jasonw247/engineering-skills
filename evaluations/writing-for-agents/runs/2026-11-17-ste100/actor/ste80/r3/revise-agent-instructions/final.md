@@ -1,0 +1,1 @@
+Revised [agents-draft.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-a5fjcypf/agents-draft.md) in place. Kept every rule. Added clear sections, short instructions, and ordered steps for generated files.

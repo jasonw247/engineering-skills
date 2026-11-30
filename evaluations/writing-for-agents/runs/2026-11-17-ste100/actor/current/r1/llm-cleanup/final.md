@@ -1,0 +1,1 @@
+Edited [draft.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-0vig9l_c/draft.md) to remove the staged contrast, jargon, and filler. Preserved the facts, meaningful limits, timeout warning, command, and link.

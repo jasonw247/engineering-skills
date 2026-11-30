@@ -1,0 +1,1 @@
+Revised [agents-draft.md](agents-draft.md) in place using the writing-for-agents skill. Preserved every rule, clarified actions and conditions, and organized the guidance into focused sections. Checked the revision against the original for omissions and changed meaning.

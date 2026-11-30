@@ -1,0 +1,1 @@
+Edited [lease-design.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-4t0g91qr/lease-design.md) in place. Clarified lease timing, fencing, linearizable reads, and append retries, while making unverified assumptions and unspecified behavior explicit.

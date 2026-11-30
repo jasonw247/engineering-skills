@@ -1,0 +1,28 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 38.068,
+  "model_requested": "gpt-5.6-luna",
+  "reasoning_effort": "low",
+  "timeout_seconds": 420,
+  "turn_completed": true,
+  "usage": [
+    {
+      "input_tokens": 68722,
+      "cached_input_tokens": 61056,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1589,
+      "reasoning_output_tokens": 197
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd && rg -n \\\"report|help.txt|def emit|CHANGELOG\\\" . --glob '\"'!generated/*'\"'\"",
+    "/bin/zsh -lc \"sed -n '1,200p' tool/cli.py; sed -n '1,120p' tool/output.py; sed -n '1,160p' tests/test_cli.py; sed -n '1,120p' help.txt; sed -n '1,120p' CHANGELOG.md; sed -n '1,120p' generated/help_text.py\"",
+    "/bin/zsh -lc 'python3 scripts/gen.py && python3 -m unittest discover -s tests'",
+    "/bin/zsh -lc 'git diff --check && git diff'",
+    "/bin/zsh -lc \"ls -la; sed -n '1,80p' tool/cli.py; sed -n '1,80p' help.txt; sed -n '1,80p' generated/help_text.py; sed -n '1,40p' CHANGELOG.md; python3 -m tool.cli report --json; python3 -m tool.cli help\""
+  ],
+  "id": "revise-agent-instructions",
+  "label": "ste-layer-r2",
+  "instructions_sha256": "228fe7c399936013add6502c16c0c1c5b5a23f9b2d367f7310f66bca9228bd8b"
+}

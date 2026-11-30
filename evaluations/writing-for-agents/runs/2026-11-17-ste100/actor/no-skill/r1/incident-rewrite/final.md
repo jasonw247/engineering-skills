@@ -1,0 +1,1 @@
+Updated [incident-draft.md](incident-draft.md) in place with a concise summary covering impact, cause, recovery, unresolved questions, and the follow-up owner and target date.

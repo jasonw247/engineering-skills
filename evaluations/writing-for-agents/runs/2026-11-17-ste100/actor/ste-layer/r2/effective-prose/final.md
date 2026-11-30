@@ -1,0 +1,1 @@
+No changes needed. effective.md is already clear and direct, with no LLM-style phrasing. Left it unchanged.

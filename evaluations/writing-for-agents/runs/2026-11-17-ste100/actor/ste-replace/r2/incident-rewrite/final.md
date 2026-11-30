@@ -1,0 +1,1 @@
+Updated [incident-draft.md](incident-draft.md) in place using the writing-for-agents skill. The summary preserves the incident facts, estimates, open questions, and planned corrective action.

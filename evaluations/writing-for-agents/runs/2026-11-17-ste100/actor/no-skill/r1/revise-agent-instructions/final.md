@@ -1,0 +1,1 @@
+Revised `agents-draft.md` in place, preserving every rule and organizing the guidance into clear, actionable sections. Checked the revision against the original for completeness.

@@ -1,0 +1,1 @@
+Rewrote [rotate-runbook.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-68ezj3q4/rotate-runbook.md) in place. It now has numbered steps, clear stop conditions, and rollback guidance. All commands and time limits are preserved.

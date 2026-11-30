@@ -1,0 +1,1 @@
+Updated [rotate-runbook.md](rotate-runbook.md) in place with numbered steps, clear stop conditions, a rotation warning, and rollback instructions. Preserved all commands and time limits.

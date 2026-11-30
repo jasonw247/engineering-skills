@@ -1,0 +1,1 @@
+Rewrote [incident-draft.md](incident-draft.md) in place with clear impact, cause, recovery, and follow-up details. Preserved all figures and uncertainties, including the pending reconciliation count and possible effect of mobile retries.

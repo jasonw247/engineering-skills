@@ -1,0 +1,1 @@
+Revised [agents-draft.md](agents-draft.md) in place. Preserved every rule and replaced vague prose with clear steps and conditions.

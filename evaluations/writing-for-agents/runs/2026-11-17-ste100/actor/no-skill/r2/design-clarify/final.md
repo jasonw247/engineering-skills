@@ -1,0 +1,1 @@
+Updated [lease-design.md](lease-design.md) in place with plain-language explanations, a fencing example, clearer read timing and retry instructions, and explicit validation gaps. Preserved the design’s timing values and assumptions.

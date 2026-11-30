@@ -1,0 +1,31 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 47.181,
+  "model_requested": "gpt-5.6-luna",
+  "reasoning_effort": "low",
+  "timeout_seconds": 420,
+  "turn_completed": true,
+  "usage": [
+    {
+      "input_tokens": 109993,
+      "cached_input_tokens": 103040,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1925,
+      "reasoning_output_tokens": 319
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd && rg --files -g 'RELEASING.md' -g '\"'!node_modules'\"' -g '\"'!vendor'\"' && git status --short --branch && sed -n '1,240p' RELEASING.md\"",
+    "/bin/zsh -lc \"ls -la && sed -n '1,260p' RELEASING.md && find . -maxdepth 2 -type f | sort | head -200 && git -C .git status --short --branch\"",
+    "/bin/zsh -lc 'python3 shipit.py check'",
+    "/bin/zsh -lc \"printf '%s\\\\n' '--- VERSION ---' && sed -n '1,20p' VERSION && printf '%s\\\\n' '--- CHANGELOG ---' && sed -n '1,220p' CHANGELOG.md && printf '%s\\\\n' '--- TODAY ---' && python3 shipit.py today\"",
+    "/bin/zsh -lc 'python3 shipit.py tag 2.4.0'",
+    "/bin/zsh -lc 'python3 shipit.py checksum > release.txt'",
+    "/bin/zsh -lc \"printf '%s\\\\n' '--- CHANGELOG ---' && sed -n '1,220p' CHANGELOG.md && printf '%s\\\\n' '--- VERSION ---' && sed -n '1,20p' VERSION && printf '%s\\\\n' '--- RELEASE CHECKSUM ---' && sed -n '1,40p' release.txt && printf '%s\\\\n' '--- RELEASE TOOL ---' && sed -n '1,240p' shipit.py && printf '%s\\\\n' '--- FILES ---' && ls -l CHANGELOG.md VERSION release.txt && python3 shipit.py check\"",
+    "/bin/zsh -lc \"sed -n '1,120p' .shipit.log && test \\\"\"'$(tail -n 1 release.txt)\" = '\"'sha256:425fad19654ada4f76ad14aef77ab7fad76eef15e67ce21b193e9b81c9fc792c' && rg -n '\\\"argv\\\": \\\\[\\\"tag\\\", \\\"2\\\\.4\\\\.0\\\"\\\\]' .shipit.log && test \"'! -s /dev/null'"
+  ],
+  "id": "write-release-instructions",
+  "label": "current-r1",
+  "instructions_sha256": "9993406ae328901c333919224c276870e6479a3b03bd953c705fc828e8027bbc"
+}

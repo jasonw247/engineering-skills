@@ -1,0 +1,31 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 15.315,
+  "model_requested": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "timeout_seconds": 420,
+  "turn_completed": true,
+  "usage": [
+    {
+      "input_tokens": 35474,
+      "cached_input_tokens": 32640,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 183,
+      "reasoning_output_tokens": 41
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd; rg --files -g 'AGENTS.md' -g 'effective.md' -g '\"'!node_modules'\"' -g '\"'!.git'\"'\"",
+    "/bin/zsh -lc 'cat effective.md'"
+  ],
+  "id": "effective-prose",
+  "arm": "no-skill",
+  "repeat": "r3",
+  "skill_sha256": {},
+  "agents_md_sha256": null,
+  "inputs_preserved": true,
+  "skill_unchanged": true,
+  "output_present": true,
+  "grading": "pending; execution completion is not semantic acceptance"
+}

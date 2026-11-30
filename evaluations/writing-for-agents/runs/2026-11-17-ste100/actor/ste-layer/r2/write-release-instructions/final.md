@@ -1,0 +1,1 @@
+Created [RELEASING.md](RELEASING.md) using the supplied skill. It includes the release sequence, version rules, stopping conditions, exact checksum capture, and human-only tag push. Reviewed it against the lead notes for completeness.

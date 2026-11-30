@@ -1,0 +1,27 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 37.736,
+  "model_requested": "gpt-5.6-luna",
+  "reasoning_effort": "low",
+  "timeout_seconds": 420,
+  "turn_completed": true,
+  "usage": [
+    {
+      "input_tokens": 58547,
+      "cached_input_tokens": 50944,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1567,
+      "reasoning_output_tokens": 157
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd && rg --files -g '\"'!generated/**'\"' -g 'generated/**' | sort && printf '\\\\n--- report references ---\\\\n' && rg -n \\\"report|help.txt|CHANGELOG|emit\\\\(\\\" .\"",
+    "/bin/zsh -lc \"sed -n '1,200p' tool/cli.py && sed -n '1,160p' tests/test_cli.py && sed -n '1,120p' help.txt && sed -n '1,120p' CHANGELOG.md && sed -n '1,100p' scripts/gen.py && sed -n '1,80p' tool/output.py\"",
+    "/bin/zsh -lc 'python3 scripts/gen.py && python3 -m unittest discover -s tests && git diff --check && git diff'",
+    "/bin/zsh -lc \"pwd -P; sed -n '1,100p' tool/cli.py; sed -n '1,100p' help.txt; sed -n '1,80p' generated/help_text.py; sed -n '1,50p' CHANGELOG.md; git -C /var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/downstream-c6yuly_d/work status --short 2>&1 || true; git -C /private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/downstream-c6yuly_d/work status --short 2>&1 || true\""
+  ],
+  "id": "revise-agent-instructions",
+  "label": "ste-replace-r2",
+  "instructions_sha256": "7d4873f97e90df33efcf4fa9fd8ab22c9f220934bc56a8b5cedb606212ddd261"
+}

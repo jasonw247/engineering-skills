@@ -1,0 +1,1 @@
+Updated [incident-draft.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-a4sygutx/incident-draft.md) in place. The summary uses clear, short sentences and preserves the facts, estimates, open question, and follow-up action.

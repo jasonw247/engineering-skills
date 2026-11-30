@@ -1,0 +1,1 @@
+Edited [draft.md](draft.md) to remove jargon, filler, and “not X, but Y” framing. Preserved the technical facts, command, and link target.

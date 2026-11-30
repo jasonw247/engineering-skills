@@ -1,0 +1,1 @@
+Rewrote [incident-draft.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-gsme84bp/incident-draft.md) in place using the writing-for-agents skill. Preserved the facts, estimates, open question, and planned action.

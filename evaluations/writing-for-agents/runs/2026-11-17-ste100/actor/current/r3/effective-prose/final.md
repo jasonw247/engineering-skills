@@ -1,0 +1,1 @@
+No changes needed. `effective.md` is already clear and concise, with no LLM-isms to remove. Left the file unchanged.

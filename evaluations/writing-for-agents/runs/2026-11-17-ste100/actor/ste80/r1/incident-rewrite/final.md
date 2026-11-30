@@ -1,0 +1,1 @@
+Updated [incident-draft.md](incident-draft.md) in place. The summary now clearly states the impact, cause, recovery, open question, and follow-up action. All facts and uncertainties are preserved.

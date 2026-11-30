@@ -1,0 +1,1 @@
+No changes needed. `effective.md` is clear, concise, and free of LLM-style phrasing.

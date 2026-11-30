@@ -1,0 +1,1 @@
+Rewrote [incident-draft.md](/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-czxf56ds/incident-draft.md) in place, clarifying impact, cause, recovery, unresolved questions, and follow-up while preserving the facts and uncertainty.

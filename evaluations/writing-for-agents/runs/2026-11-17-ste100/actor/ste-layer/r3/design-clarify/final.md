@@ -1,0 +1,1 @@
+Edited [lease-design.md](lease-design.md) in place. Clarified lease timing, fencing, linearizable reads, and append retries, while preserving the unmeasured clock-skew assumption and untested long-pause behavior.

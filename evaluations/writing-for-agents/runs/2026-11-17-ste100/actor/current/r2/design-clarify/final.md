@@ -1,0 +1,1 @@
+Updated [lease-design.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-fe3av8pp/lease-design.md) in place. Clarified fencing, read timing, and retry behavior; explained technical terms; and highlighted the unmeasured clock skew and untested long pauses. Preserved the original timing values and safety conditions.

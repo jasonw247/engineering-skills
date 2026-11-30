@@ -1,0 +1,1 @@
+Created [RELEASING.md](RELEASING.md) with self-contained release steps, version rules, changelog handling, checksum output, and the human-only tag push boundary. Checked it against the lead notes for completeness.

@@ -1,0 +1,1 @@
+Created [RELEASING.md](RELEASING.md) with self-contained release steps, version rules, changelog instructions, and required safeguards.

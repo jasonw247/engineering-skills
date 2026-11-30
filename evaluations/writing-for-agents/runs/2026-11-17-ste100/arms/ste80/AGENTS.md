@@ -1,0 +1,1 @@
+When you write explanations, summaries, documentation, or instructions, write them about 80% of the way to ASD-STE100 Simplified Technical English: short sentences, one idea per sentence, active voice, and simple common words. Keep product names, code names, identifiers, and domain terms as they are. Do not replace them with simpler words.

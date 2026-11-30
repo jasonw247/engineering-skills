@@ -1,0 +1,1 @@
+Revised [agents-draft.md](agents-draft.md) in place using the writing-for-agents skill. Preserved every rule and organized the guidance into clear, numbered steps.

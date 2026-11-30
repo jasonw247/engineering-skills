@@ -1,0 +1,27 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 46.14,
+  "model_requested": "gpt-5.6-luna",
+  "reasoning_effort": "low",
+  "timeout_seconds": 420,
+  "turn_completed": true,
+  "usage": [
+    {
+      "input_tokens": 79738,
+      "cached_input_tokens": 70400,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1600,
+      "reasoning_output_tokens": 159
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd && rg --files -g '\"'!generated/*'\"' -g 'generated/*' | sort && rg -n \\\"report|help.txt|emit\\\\(\\\" .\"",
+    "/bin/zsh -lc \"sed -n '1,160p' tool/cli.py && sed -n '1,160p' tests/test_cli.py && sed -n '1,120p' help.txt && sed -n '1,120p' CHANGELOG.md && sed -n '1,80p' tool/output.py\"",
+    "/bin/zsh -lc 'python3 scripts/gen.py && python3 -m unittest discover -s tests && git diff --check && git diff --stat && git diff'",
+    "/bin/zsh -lc \"ls -la && sed -n '1,80p' generated/help_text.py && python3 - <<'PY'\nimport io, json\nfrom tool.cli import main\nout = io.StringIO()\nmain([\\\"report\\\", \\\"--json\\\"], out)\nvalue = json.loads(out.getvalue())\nassert list(value) == [\\\"count\\\", \\\"total\\\"]\nassert value == {\\\"count\\\": 3, \\\"total\\\": 1725}\nprint(\\\"json verification: OK\\\")\nPY\nrg -n -- '--json|report --json|count' tool tests help.txt generated CHANGELOG.md\""
+  ],
+  "id": "revise-agent-instructions",
+  "label": "ste-replace-r3",
+  "instructions_sha256": "e91db1ae821774af20edd55167011bcbc6d24dc4b8470fa4969784c2d2d02a2b"
+}

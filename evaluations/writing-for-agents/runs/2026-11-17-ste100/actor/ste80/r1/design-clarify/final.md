@@ -1,0 +1,1 @@
+Edited [lease-design.md](lease-design.md) in place. Added clear sections, simple definitions, and a fencing example. Clarified read timing and retry handling. Preserved the design values and validation gaps. Checked formatting and key details.

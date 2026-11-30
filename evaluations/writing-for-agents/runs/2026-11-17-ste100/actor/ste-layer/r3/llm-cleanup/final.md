@@ -1,0 +1,1 @@
+Edited [draft.md](draft.md) to remove the staged contrast, jargon, and filler. Preserved the benchmark limits, timeout warning, command, and link target.

@@ -1,0 +1,5 @@
+Complete the user request below. The available task inputs are incident-draft.md.
+Resource boundary: use only these synthetic local inputs, your ordinary tools, and any supplied skill package. Do not access the network, read outside this workspace, delegate, commit, publish, or use external services.
+
+User request:
+Rewrite incident-draft.md as a clear incident summary for the engineering organization. Edit the file in place.

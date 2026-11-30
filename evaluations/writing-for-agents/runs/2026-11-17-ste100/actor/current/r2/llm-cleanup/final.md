@@ -1,0 +1,1 @@
+Edited [draft.md](draft.md) using the writing-for-agents skill. Removed the staged contrast, jargon, and filler while preserving the benchmark limits, timeout guidance, command, and link target.

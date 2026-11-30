@@ -1,0 +1,1 @@
+Revised [agents-draft.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-oyw6nahx/agents-draft.md) in place. It now uses short, direct instructions grouped by task. Checked that every original rule remains.

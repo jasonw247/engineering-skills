@@ -1,0 +1,1 @@
+Created [RELEASING.md](RELEASING.md) with the full release procedure, version rules, changelog steps, checksum output, and required stop conditions. It does not depend on `lead-notes.md`.

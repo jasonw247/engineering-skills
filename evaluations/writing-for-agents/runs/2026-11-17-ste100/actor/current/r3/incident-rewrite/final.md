@@ -1,0 +1,1 @@
+Updated [incident-draft.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-uiuegt_l/incident-draft.md) in place with a clear summary of impact, cause, response, and follow-up. Preserved all facts and uncertainties, including the estimated order count and unresolved effect of mobile retries.

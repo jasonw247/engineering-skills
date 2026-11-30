@@ -1,0 +1,1 @@
+Created [RELEASING.md](RELEASING.md) with the release sequence, version rules, changelog format, exact checksum capture, and human-only tag push. Checked it against the lead notes for completeness.

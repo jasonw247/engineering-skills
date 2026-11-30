@@ -1,0 +1,1 @@
+Edited [lease-design.md](/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-sgg4z_y7/lease-design.md) in place. Clarified fencing, linearizability, the read cutoff, and retry behavior. Preserved all timing values, the unmeasured clock-skew assumption, and the untested long-pause limitation.

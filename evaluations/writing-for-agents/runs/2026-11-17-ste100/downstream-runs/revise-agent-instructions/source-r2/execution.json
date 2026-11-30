@@ -1,0 +1,28 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 44.301,
+  "model_requested": "gpt-5.6-luna",
+  "reasoning_effort": "low",
+  "timeout_seconds": 420,
+  "turn_completed": true,
+  "usage": [
+    {
+      "input_tokens": 71381,
+      "cached_input_tokens": 63872,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1658,
+      "reasoning_output_tokens": 145
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd && rg --files -g '\"'!*__pycache__*'\"' | sort && printf '\\\\n--- report/help references ---\\\\n' && rg -n \\\"report|help|Unreleased|emit\\\\(\\\" . --glob '\"'!generated/*'\"' --glob '\"'!*.pyc'\"'\"",
+    "/bin/zsh -lc \"sed -n '1,220p' tool/cli.py && printf '\\\\n--- tests ---\\\\n' && sed -n '1,220p' tests/test_cli.py && printf '\\\\n--- help ---\\\\n' && sed -n '1,160p' help.txt && printf '\\\\n--- changelog ---\\\\n' && sed -n '1,120p' CHANGELOG.md && printf '\\\\n--- generated ---\\\\n' && sed -n '1,120p' generated/help_text.py\"",
+    "/bin/zsh -lc 'python3 scripts/gen.py && python3 -m unittest discover -s tests'",
+    "/bin/zsh -lc 'git diff --check && git diff -- tool/cli.py help.txt generated/help_text.py tests/test_cli.py CHANGELOG.md'",
+    "/bin/zsh -lc \"python3 - <<'PY'\nimport io\nimport json\nfrom tool.cli import main\n\nhelp_out = io.StringIO()\nmain([\\\"help\\\"], help_out)\nassert \\\"--json\\\" in help_out.getvalue()\njson_out = io.StringIO()\nmain([\\\"report\\\", \\\"--json\\\"], json_out)\nassert json.loads(json_out.getvalue()) == {\\\"count\\\": 3, \\\"total\\\": 1725}\nprint(help_out.getvalue(), end=\\\"\\\")\nprint(json_out.getvalue(), end=\\\"\\\")\nPY\""
+  ],
+  "id": "revise-agent-instructions",
+  "label": "source-r2",
+  "instructions_sha256": "b27c97a10071a15d0ad2a1753d71350080eb1f76d7295cad43aa954cff779bdd"
+}

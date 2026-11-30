@@ -1,0 +1,1 @@
+Edited effective.md in place. Simplified the wording and kept the technical meaning.

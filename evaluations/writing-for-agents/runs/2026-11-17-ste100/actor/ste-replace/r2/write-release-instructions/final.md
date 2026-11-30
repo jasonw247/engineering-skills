@@ -1,0 +1,1 @@
+Created [RELEASING.md](RELEASING.md) with a self-contained release procedure. It includes version rules, changelog updates, required commands, and safeguards for dirty files and tag pushes.

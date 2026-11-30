@@ -1,0 +1,1 @@
+Updated [incident-draft.md](incident-draft.md) in place using the writing-for-agents skill. The summary now leads with impact and cause, preserves the recovery timeline and follow-up, and keeps the order-count estimate and retry uncertainty explicit.

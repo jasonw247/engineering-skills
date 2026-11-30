@@ -1,0 +1,1 @@
+Rewrote [incident-draft.md](incident-draft.md) in place with clear, concise language. Preserved the cause, recovery timeline, estimated impact, open questions, and planned action.

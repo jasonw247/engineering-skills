@@ -1,0 +1,1 @@
+Rewrote `incident-draft.md` in place with a concise summary of the impact, cause, recovery, remaining uncertainties, and follow-up action. Preserved all factual details and estimates.

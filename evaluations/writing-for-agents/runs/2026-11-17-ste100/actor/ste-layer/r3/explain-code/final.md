@@ -1,0 +1,1 @@
+Created [explanation.md](explanation.md) covering both methods and the surprising expiration, casing, fallback, retry, and concurrency behavior. Verified that `quota_cache.py` is unchanged.

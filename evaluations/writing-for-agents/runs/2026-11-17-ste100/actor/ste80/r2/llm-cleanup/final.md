@@ -1,0 +1,1 @@
+Edited [draft.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-0pfuktlk/draft.md). Removed jargon, filler, and contrast framing. Shortened unclear sentences. Preserved technical facts, retry guidance, the command, and the link target.

@@ -1,0 +1,1 @@
+Edited [lease-design.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-18bt1hmd/lease-design.md) in place. Clarified fencing, read timing, and append retries; added section headings and explained technical terms. Preserved the unmeasured clock-skew assumption and untested long-pause behavior.

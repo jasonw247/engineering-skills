@@ -1,0 +1,1 @@
+Rewrote [rotate-runbook.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-262c84xn/rotate-runbook.md) in place using the writing-for-agents skill. It now has numbered steps, clear stop conditions, warnings, and escalation instructions. All original commands and time limits are preserved.

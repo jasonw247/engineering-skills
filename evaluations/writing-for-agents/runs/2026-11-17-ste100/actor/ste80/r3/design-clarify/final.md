@@ -1,0 +1,1 @@
+Updated [lease-design.md](lease-design.md) in place. Added clear sections, explained key terms, and clarified lease timing, fencing, and append retries. Preserved all timing values and validation gaps.

@@ -1,0 +1,1 @@
+Edited `effective.md` in place for clearer wording, with the original meaning preserved.

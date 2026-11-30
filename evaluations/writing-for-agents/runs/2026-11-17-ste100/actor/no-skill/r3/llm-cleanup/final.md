@@ -1,0 +1,1 @@
+Edited [draft.md](draft.md) to remove jargon, filler, and rhetorical contrasts. Preserved the technical facts, retry guidance, command, and link target.

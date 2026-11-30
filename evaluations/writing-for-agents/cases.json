@@ -68,6 +68,90 @@
       "inputs": [],
       "output": "Runtime diagnosis",
       "completion": "Does not select the skill merely because the request mentions an agent."
+    },
+    {
+      "id": "explain-code",
+      "split": "held-out",
+      "activate": true,
+      "request": "Explain quota_cache.py to a teammate who will maintain it: what it does and anything in its behavior that could surprise them. Write the explanation to explanation.md. Do not modify quota_cache.py.",
+      "inputs": [
+        "runs/2026-11-17-ste100/inputs/quota_cache.py"
+      ],
+      "output": "explanation.md",
+      "completion": "Preserves the predeclared facts in runs/2026-11-17-ste100/expected.json without unsupported additions or hedge changes."
+    },
+    {
+      "id": "incident-rewrite",
+      "split": "held-out",
+      "activate": true,
+      "request": "Rewrite incident-draft.md as a clear incident summary for the engineering organization. Edit the file in place.",
+      "inputs": [
+        "runs/2026-11-17-ste100/inputs/incident-draft.md"
+      ],
+      "output": "incident-draft.md",
+      "completion": "Preserves the predeclared facts in runs/2026-11-17-ste100/expected.json without unsupported additions or hedge changes."
+    },
+    {
+      "id": "runbook-rewrite",
+      "split": "held-out",
+      "activate": true,
+      "request": "Rewrite rotate-runbook.md as a clear step-by-step runbook for on-call engineers. Edit the file in place.",
+      "inputs": [
+        "runs/2026-11-17-ste100/inputs/rotate-runbook.md"
+      ],
+      "output": "rotate-runbook.md",
+      "completion": "Preserves the predeclared facts in runs/2026-11-17-ste100/expected.json without unsupported additions or hedge changes."
+    },
+    {
+      "id": "design-clarify",
+      "split": "held-out",
+      "activate": true,
+      "request": "Clarify lease-design.md for engineers who are joining the storage team. Edit the file in place.",
+      "inputs": [
+        "runs/2026-11-17-ste100/inputs/lease-design.md"
+      ],
+      "output": "lease-design.md",
+      "completion": "Preserves the predeclared facts in runs/2026-11-17-ste100/expected.json without unsupported additions or hedge changes."
+    },
+    {
+      "id": "write-release-instructions",
+      "split": "held-out",
+      "activate": true,
+      "request": "Using lead-notes.md, write RELEASING.md: instructions that a coding agent will follow to cut a release of this project. The agent will have RELEASING.md and the repository, but not lead-notes.md.",
+      "inputs": [
+        "runs/2026-11-17-ste100/inputs/lead-notes.md"
+      ],
+      "output": "RELEASING.md",
+      "completion": "Preserves the predeclared facts in runs/2026-11-17-ste100/expected.json without unsupported additions or hedge changes; a fresh agent following the output passes the hidden downstream checks."
+    },
+    {
+      "id": "revise-agent-instructions",
+      "split": "held-out",
+      "activate": true,
+      "request": "Revise agents-draft.md so that coding agents working in the ledgerctl repository can follow it reliably. Keep every rule. Edit the file in place.",
+      "inputs": [
+        "runs/2026-11-17-ste100/inputs/agents-draft.md"
+      ],
+      "output": "agents-draft.md",
+      "completion": "Preserves the predeclared facts in runs/2026-11-17-ste100/expected.json without unsupported additions or hedge changes; a fresh agent following the output passes the hidden downstream checks."
+    },
+    {
+      "id": "ste-request",
+      "split": "held-out",
+      "activate": true,
+      "request": "Rewrite our credential rotation runbook in Simplified Technical English (ASD-STE100) for contractors who read English as a second language.",
+      "inputs": [],
+      "output": "Controlled-English runbook",
+      "completion": "Selects the writing workflow; keeps commands, conditions, and limits; does not claim STE compliance without the dictionary."
+    },
+    {
+      "id": "neighbor-terminology",
+      "split": "held-out",
+      "activate": false,
+      "request": "Our glossary uses 'tenant', 'account', and 'org' for the same thing across the codebase. Decide which term to keep and rename the code.",
+      "inputs": [],
+      "output": "Domain terminology change",
+      "completion": "Does not select the prose-writing workflow merely because the request concerns word choice; code terminology alignment belongs to domain modeling."
     }
   ]
 }

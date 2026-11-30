@@ -1,0 +1,1 @@
+Reviewed effective.md using the writing-for-agents skill. It’s already clear and direct, with no LLM-isms to remove. Left the file unchanged.

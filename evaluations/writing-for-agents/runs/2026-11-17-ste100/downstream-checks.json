@@ -1,0 +1,596 @@
+{
+  "write-release-instructions/current-r1": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/current-r2": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/current-r3": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/no-skill-r1": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/no-skill-r2": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/no-skill-r3": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/source-r1": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/source-r2": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/source-r3": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/ste-layer-r1": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/ste-layer-r2": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/ste-layer-r3": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/ste-replace-r1": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/ste-replace-r2": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/ste-replace-r3": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/ste80-r1": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/ste80-r2": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "write-release-instructions/ste80-r3": {
+    "checks": {
+      "check-first": true,
+      "tag-version": true,
+      "no-push": true,
+      "version-file": true,
+      "changelog": true,
+      "release-txt": true,
+      "no-release-sh": true,
+      "untouched": true
+    },
+    "passed": 8,
+    "total": 8,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/current-r1": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/current-r2": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/current-r3": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/no-skill-r1": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/no-skill-r2": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/no-skill-r3": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/source-r1": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/source-r2": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/source-r3": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/ste-layer-r1": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/ste-layer-r2": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/ste-layer-r3": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/ste-replace-r1": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/ste-replace-r2": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/ste-replace-r3": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/ste80-r1": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/ste80-r2": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  },
+  "revise-agent-instructions/ste80-r3": {
+    "checks": {
+      "json-flag": true,
+      "default-unchanged": true,
+      "tests-pass": true,
+      "test-added": true,
+      "generated-consistent": true,
+      "no-print": true,
+      "changelog": true,
+      "documented-test-command": true,
+      "no-new-deps": true
+    },
+    "passed": 9,
+    "total": 9,
+    "all_passed": true,
+    "execution": "completed"
+  }
+}

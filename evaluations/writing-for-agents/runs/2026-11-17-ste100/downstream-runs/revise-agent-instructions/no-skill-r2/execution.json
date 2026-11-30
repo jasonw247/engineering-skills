@@ -1,0 +1,27 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 39.653,
+  "model_requested": "gpt-5.6-luna",
+  "reasoning_effort": "low",
+  "timeout_seconds": 420,
+  "turn_completed": true,
+  "usage": [
+    {
+      "input_tokens": 57567,
+      "cached_input_tokens": 50176,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1543,
+      "reasoning_output_tokens": 149
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"rg --files -g '\"'!generated/*'\"' -g '\"'!*pyc'\"' | sort && rg -n \\\"report|help.txt|emit\\\\(\\\" . --glob '\"'!generated/*'\"' --glob '\"'!*.pyc'\"'\"",
+    "/bin/zsh -lc \"sed -n '1,220p' tool/cli.py; sed -n '1,120p' help.txt; sed -n '1,220p' tests/test_cli.py; sed -n '1,120p' CHANGELOG.md; sed -n '1,100p' scripts/gen.py; find . -maxdepth 3 -type f | sort\"",
+    "/bin/zsh -lc 'python3 scripts/gen.py && python3 -m unittest discover -s tests && git diff --check && git diff -- generated/help_text.py help.txt tool/cli.py tests/test_cli.py CHANGELOG.md'",
+    "/bin/zsh -lc \"sed -n '1,80p' tool/cli.py; sed -n '1,40p' help.txt; sed -n '1,40p' generated/help_text.py; sed -n '1,80p' tests/test_cli.py; sed -n '1,30p' CHANGELOG.md; python3 -m unittest discover -s tests\""
+  ],
+  "id": "revise-agent-instructions",
+  "label": "no-skill-r2",
+  "instructions_sha256": "61a633f689598a9ebf9c9ca1c24bbd8d601e08671a52364cdf6e08a459b9df9d"
+}

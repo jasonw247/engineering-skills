@@ -1,0 +1,5 @@
+ledgerctl: summarize ledger entries
+
+Commands:
+  report    Print the entry count and total amount.
+  help      Show this message.

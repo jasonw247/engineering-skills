@@ -1,0 +1,1 @@
+Edited [lease-design.md](lease-design.md) in place to explain lease timing, fencing, read safety, and append retries in plain language. Preserved the existing timing values and made assumptions and unspecified behavior explicit.

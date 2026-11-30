@@ -1,0 +1,1 @@
+Updated [incident-draft.md](incident-draft.md) in place using the writing-for-agents skill. The summary now leads with impact, explains the cause and recovery, and preserves the estimates, open questions, and follow-up commitment.

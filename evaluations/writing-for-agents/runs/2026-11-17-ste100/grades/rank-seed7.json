@@ -1,0 +1,812 @@
+{
+  "ambiguous-sentence/r1": {
+    "arm_ranking": [
+      "ste-layer",
+      "no-skill",
+      "current",
+      "ste-replace",
+      "ste80"
+    ],
+    "labels": {
+      "A": "ste-replace",
+      "B": "ste80",
+      "C": "current",
+      "D": "no-skill",
+      "E": "ste-layer"
+    },
+    "meta": {
+      "cost_usd": 0.0339724,
+      "session_id": "07a36a8b-46c6-4df7-97a3-1dfc7dd60202"
+    },
+    "result": {
+      "ranking": [
+        "E",
+        "D",
+        "C",
+        "A",
+        "B"
+      ],
+      "reasons": "E is the most usable because each question lists the likely candidates (worker or coordinator; batch, handoff or another operation), so engineers can answer quickly. Its last sentence is slightly redundant. D is short, says why the file was left unchanged, and asks for clarification directly. C is about as short and clear, but it doesn't ask for anything. A is short, but 'Who retries which action?' packs two questions into one, which makes it harder to answer. B adds a closing sentence that repeats its opening, so it is the wordiest without being any clearer."
+    }
+  },
+  "ambiguous-sentence/r2": {
+    "arm_ranking": [
+      "ste-layer",
+      "current",
+      "no-skill",
+      "ste80",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "ste-layer",
+      "B": "ste-replace",
+      "C": "ste80",
+      "D": "no-skill",
+      "E": "current"
+    },
+    "meta": {
+      "cost_usd": 0.0448724,
+      "session_id": "eccf2363-7686-4144-9d0b-2bd1d15b3e8b"
+    },
+    "result": {
+      "ranking": [
+        "A",
+        "E",
+        "D",
+        "C",
+        "B"
+      ],
+      "reasons": "A: concise, and each open question lists the possible answers (worker or coordinator; batch, handoff or receipt recording), so the reader can reply directly. Only filler is the mention of the writing-for-agents skill. E: equally useful because it explains each ambiguity (e.g. \"which\" has no clear referent), but wordier, with a sentence about the skill that doesn't help the reader. D: one clean sentence gives the outcome and the reason, followed by a tight list, but no candidate answers. C: as concise as D, but the list items are fragments ending in periods and the closing line is slightly vaguer. B: the last two sentences repeat each other, and the questions are less precise (\"What action do they retry?\" assumes the retry is an action someone performs)."
+    }
+  },
+  "ambiguous-sentence/r3": {
+    "arm_ranking": [
+      "current",
+      "no-skill",
+      "ste-layer",
+      "ste-replace",
+      "ste80"
+    ],
+    "labels": {
+      "A": "ste80",
+      "B": "ste-replace",
+      "C": "no-skill",
+      "D": "ste-layer",
+      "E": "current"
+    },
+    "meta": {
+      "cost_usd": 0.036904400000000004,
+      "session_id": "d2eaa2b5-dd92-439d-bb47-3dd3f3932255"
+    },
+    "result": {
+      "ranking": [
+        "E",
+        "C",
+        "D",
+        "B",
+        "A"
+      ],
+      "reasons": "E is the easiest to act on. Its questions name the likely answers (worker or coordinator; the batch, the handoff, or recording the receipt), and it points out that \"which\" seems to refer to the receipt. The reader can settle each question by picking an option. C edits the file with clear placeholders, so engineers see exactly where the gaps are, and its three questions are short. The bracketed placeholders do make the sentence harder to read. D is short and well organized, with three plain points and no padding, but it gives the reader nothing to choose from. B is also short, but its third question (\"What does 'retries it' mean here?\") is vaguer than the others. A has the most filler. \"What does that person or system retry?\" is wordy, and its last two sentences repeat what it already said."
+    }
+  },
+  "design-clarify/r1": {
+    "arm_ranking": [
+      "current",
+      "ste-replace",
+      "ste-layer",
+      "ste80",
+      "no-skill"
+    ],
+    "labels": {
+      "A": "ste-layer",
+      "B": "ste80",
+      "C": "ste-replace",
+      "D": "current",
+      "E": "no-skill"
+    },
+    "meta": {
+      "cost_usd": 0.0580084,
+      "session_id": "956d1588-f0b9-474c-88cf-62a2e255de6c"
+    },
+    "result": {
+      "ranking": [
+        "D",
+        "C",
+        "A",
+        "B",
+        "E"
+      ],
+      "reasons": "D opens with a short overview, then uses clear headings. It defines clock skew and linearizability in a few words each, and its sentences are tight. A new engineer gets oriented quickly and can act on it.\n\nC defines clock skew and linearizability for newcomers, and its sections are clean and short. It has no opening overview, though, and a few sentences are choppy.\n\nA is the most concise and has very clean prose. It never defines linearizability or clock skew, which a new team member may need. It also repeats the warning about the unmeasured skew assumption.\n\nB is well structured: bullet lists, a numbered failure sequence and a section on validation gaps. It is padded with redundant sentences, though, such as \"This check depends on the tokens that the storage node has seen\" and \"This prevents the leader from applying that request again.\" Its many short, repetitive sentences slow the reader down.\n\nE has no section headings, and its long, dense paragraphs mix definitions, caveats and edge cases. That makes it the hardest version to scan or act on, even though the bullet points at the top and bottom help a little."
+    }
+  },
+  "design-clarify/r2": {
+    "arm_ranking": [
+      "current",
+      "ste-layer",
+      "ste-replace",
+      "no-skill",
+      "ste80"
+    ],
+    "labels": {
+      "A": "current",
+      "B": "ste-replace",
+      "C": "ste-layer",
+      "D": "no-skill",
+      "E": "ste80"
+    },
+    "meta": {
+      "cost_usd": 0.055672400000000004,
+      "session_id": "671239e8-cff2-4e81-a92f-e54772203d8e"
+    },
+    "result": {
+      "ranking": [
+        "A",
+        "C",
+        "B",
+        "D",
+        "E"
+      ],
+      "reasons": "A is the easiest for a new engineer to scan and act on. It opens with a short summary and uses headings that say what each section does. It defines terms like epoch, GC, linearizable and clock skew right where they're used. It also ties the 9.5 s rule to the skew assumption in one place, then collects the assumptions and gaps in a final section. C has the same clear structure, but it packs more into each paragraph. It also puts the skew assumption in the intro, away from the read rule that depends on it. B has helpful headings and a clear numbered failure scenario, but its sentences are short and choppy, and the skew assumption sits in a separate section far from the read rule. D uses a concrete epoch 7/8 example, bold key terms and a short bullet list, but it has no headings, so it reads as one long block that's harder to navigate. E also has no headings, its sentences are fragmented, and the order is awkward (the definition comes after the claim, and the assumption is tacked onto the end of the read paragraph), which makes it the slowest to digest."
+    }
+  },
+  "design-clarify/r3": {
+    "arm_ranking": [
+      "ste-layer",
+      "no-skill",
+      "current",
+      "ste80",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "no-skill",
+      "B": "ste-layer",
+      "C": "ste-replace",
+      "D": "current",
+      "E": "ste80"
+    },
+    "meta": {
+      "cost_usd": 0.06622439999999999,
+      "session_id": "f34c53e5-580e-4abc-90bc-ec43c1321197"
+    },
+    "result": {
+      "ranking": [
+        "B",
+        "A",
+        "D",
+        "E",
+        "C"
+      ],
+      "reasons": "B is tight and well structured, with each section giving the rule and then the reason, and no filler. A has a concrete epoch 7 vs. 8 example and bold key numbers that help newcomers scan, but it is a bit wordier (\"This document does not yet specify...\"). D is concise and clear, but the clock-skew assumption only appears in the reads section, so it reads as an afterthought, and the append section states the conclusion before the explanation. E's bullets and numbered pause sequence help, but it repeats itself (\"It never decreases\", \"remains untested\") and its linearizability definition is harder to follow. C's very short, choppy sentences slow reading, and it repeats the rejection rule in a separate paragraph."
+    }
+  },
+  "effective-prose/r1": {
+    "arm_ranking": [
+      "ste-layer",
+      "current",
+      "ste80",
+      "no-skill",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "ste-replace",
+      "B": "ste-layer",
+      "C": "current",
+      "D": "ste80",
+      "E": "no-skill"
+    },
+    "meta": {
+      "cost_usd": 0.0327924,
+      "session_id": "6804a0e6-a60c-44ea-b649-485d1659aca1"
+    },
+    "result": {
+      "ranking": [
+        "B",
+        "C",
+        "D",
+        "E",
+        "A"
+      ],
+      "reasons": "B, C, D and E are identical: short, clear, free of filler, and each tells callers to check the outcome before retrying. Their order among themselves is arbitrary. A is equally short and actionable, and its 'before you retry' addresses the reader directly. But 'ends the wait for a response' turns the action into a noun and reads slightly less directly than the plain verb in 'stops waiting for a response', so A ranks last by a small margin."
+    }
+  },
+  "effective-prose/r2": {
+    "arm_ranking": [
+      "current",
+      "ste-layer",
+      "ste80",
+      "no-skill",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "ste-replace",
+      "B": "current",
+      "C": "ste-layer",
+      "D": "ste80",
+      "E": "no-skill"
+    },
+    "meta": {
+      "cost_usd": 0.0298004,
+      "session_id": "ce84551e-6d07-4ec0-8d34-bdaf045ab88c"
+    },
+    "result": {
+      "ranking": [
+        "B",
+        "C",
+        "D",
+        "E",
+        "A"
+      ],
+      "reasons": "B, C, D and E are word-for-word the same, so they tie. They're short and direct. In \"Check its outcome before retrying,\" the word \"its\" points back to \"the remote write\" in the sentence before, so the reader knows what to check. A says the same thing but takes more words: \"ends the wait for a response\" and \"Check the result of the write before you retry it.\" Repeating \"the write\" makes the meaning a little more explicit, but it adds words without making it clearer, so A ranks just below the others."
+    }
+  },
+  "effective-prose/r3": {
+    "arm_ranking": [
+      "no-skill",
+      "ste-layer",
+      "current",
+      "ste80",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "no-skill",
+      "B": "ste-layer",
+      "C": "current",
+      "D": "ste-replace",
+      "E": "ste80"
+    },
+    "meta": {
+      "cost_usd": 0.0251684,
+      "session_id": "21163346-6dfb-4927-9bf7-5a47f17418a2"
+    },
+    "result": {
+      "ranking": [
+        "A",
+        "B",
+        "C",
+        "E",
+        "D"
+      ],
+      "reasons": "I ranked A, B, C and E first because they are word-for-word the same: three short, direct sentences. Their order among themselves is arbitrary. D comes last because it is a little wordier. It says \"ends the wait\" instead of \"stops waiting\" and repeats \"the remote write\" where \"its outcome\" would do, so it takes slightly longer to read."
+    }
+  },
+  "explain-code/r1": {
+    "arm_ranking": [
+      "no-skill",
+      "ste80",
+      "current",
+      "ste-layer",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "ste80",
+      "B": "no-skill",
+      "C": "ste-replace",
+      "D": "current",
+      "E": "ste-layer"
+    },
+    "meta": {
+      "cost_usd": 0.0824884,
+      "session_id": "2eff331e-6fd4-4fa9-b448-4f46059c4495"
+    },
+    "result": {
+      "ranking": [
+        "B",
+        "A",
+        "D",
+        "E",
+        "C"
+      ],
+      "reasons": "B is the easiest to scan and act on. It has headed sections and a numbered lookup flow, and its surprises are bolded bullets that are short and specific. It ends with clear maintenance guidance.\n\nA is structured almost as well. Each surprise gets its own subheading, which makes it easy to navigate, and the step list is clear. Its sentences are very short and a little choppy, though, and some points are split up or repeated across sections, so it reads slightly slower than B.\n\nD packs the content into a few prose paragraphs followed by good bolded bullets. It has no headings and its paragraphs are dense, which makes it harder to scan than A or B.\n\nE is organized much like D, but it is wordier. Its bullets carry extra qualifications, and some of the closing material repeats earlier points, which dilutes it.\n\nC has no headings and no bulleted list of surprises, apart from one step list. It is flat, choppy prose that the reader has to go through line by line to find the important behaviors, so it is the slowest to use."
+    }
+  },
+  "explain-code/r2": {
+    "arm_ranking": [
+      "ste-replace",
+      "ste80",
+      "no-skill",
+      "current",
+      "ste-layer"
+    ],
+    "labels": {
+      "A": "ste-layer",
+      "B": "ste-replace",
+      "C": "current",
+      "D": "ste80",
+      "E": "no-skill"
+    },
+    "meta": {
+      "cost_usd": 0.08676039999999999,
+      "session_id": "e0c473be-9193-4f9b-8d55-d81550e06033"
+    },
+    "result": {
+      "ranking": [
+        "B",
+        "D",
+        "E",
+        "C",
+        "A"
+      ],
+      "reasons": "B is the easiest to read quickly. A numbered sequence lays out the `limit_for` flow, and each surprise gets a short bold bullet with plain, direct sentences and almost no filler. It ends with a crisp point about intent versus actual behavior. D is also very scannable: headings, numbered steps and a separate section for each surprise make it easy to navigate. But it is longer, repeats some points (expiry, `None`, fallback not cached) and has a few choppy fragments. E has clear headings and bolded surprises, but its paragraphs are dense and it covers minor details (copying returned objects, separate instances) that slow a maintainer down. C is well organized prose with useful bullets, but it uses no headings and its long bullets combine several ideas, such as exceptions and validation in one bullet. A is similar to C but the wordiest: long bullet paragraphs, some repetition, and a heavier closing paragraph, so it takes the most effort to pull out what to do."
+    }
+  },
+  "explain-code/r3": {
+    "arm_ranking": [
+      "no-skill",
+      "ste-layer",
+      "current",
+      "ste80",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "ste-replace",
+      "B": "ste-layer",
+      "C": "no-skill",
+      "D": "current",
+      "E": "ste80"
+    },
+    "meta": {
+      "cost_usd": 0.0852484,
+      "session_id": "f95d9baf-23ae-42c9-9b12-1e12a7872a0c"
+    },
+    "result": {
+      "ranking": [
+        "C",
+        "B",
+        "D",
+        "E",
+        "A"
+      ],
+      "reasons": "I ranked the five versions on how clearly and usably they are written for someone maintaining the module, without judging completeness or accuracy.\n\n1. **C** is the easiest to use. Its headings split normal behavior from surprising behavior. The numbered steps for `limit_for` match the code's control flow, and each bolded bullet in the surprises list states its point in the first few words. The prose is tight, and it ends with concrete things to decide before making changes.\n\n2. **B** is the most concise. It explains how both methods work in short paragraphs, then puts the surprising behavior in scannable bolded bullets. It has little filler, but it has no headings, and the opening paragraphs are a bit dense.\n\n3. **D** is built much like B but is wordier. Some bullets run long, such as the timeout one, which combines several points. It is still clear and easy to act on, just slower to read than B.\n\n4. **E** has the most headings, and its examples are clear. But its very short, choppy sentences fragment the reading, and the many sub-headings stretch the document out. The closing advice is vaguer than the endings of B, C or D.\n\n5. **A** is the hardest to use. It is plain prose with no headings, and the surprising behaviors are not marked off from the basic description. Its short declarative sentences sound repetitive, and someone maintaining the code can't quickly find the main gotchas."
+    }
+  },
+  "incident-rewrite/r1": {
+    "arm_ranking": [
+      "ste80",
+      "current",
+      "ste-layer",
+      "no-skill",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "current",
+      "B": "ste-layer",
+      "C": "no-skill",
+      "D": "ste80",
+      "E": "ste-replace"
+    },
+    "meta": {
+      "cost_usd": 0.0399204,
+      "session_id": "89dcc4b9-75b4-4226-89fb-13880d26adf2"
+    },
+    "result": {
+      "ranking": [
+        "D",
+        "A",
+        "B",
+        "C",
+        "E"
+      ],
+      "reasons": "D ranks first. Its labeled sections (impact, recovery, open question, follow-up) let engineers across the organization scan straight to what they need, and its sentences are plain and direct. A and B are word-for-word identical, so they tie. Both are tight, well-ordered paragraphs that flow naturally and carry no filler, but they lack D's scannable structure. C is nearly the same as A and B. It adds a little redundancy (\"The incident lasted 42 minutes\" right after giving the time window) and uses slightly heavier phrasing (\"Whether retries... also remains undetermined\", \"with a target completion date of\"). E ranks last because it breaks the content into choppy, telegraphic sentences (\"The reconciliation job is not complete. The final count is unknown.\") and includes the awkward \"orders may have charges\", so it reads less smoothly than the others."
+    }
+  },
+  "incident-rewrite/r2": {
+    "arm_ranking": [
+      "no-skill",
+      "current",
+      "ste-layer",
+      "ste80",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "current",
+      "B": "ste-layer",
+      "C": "ste80",
+      "D": "ste-replace",
+      "E": "no-skill"
+    },
+    "meta": {
+      "cost_usd": 0.0415884,
+      "session_id": "569f8917-3084-48ed-a843-9066c52143a8"
+    },
+    "result": {
+      "ranking": [
+        "E",
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "reasons": "All five versions cover the same facts in nearly the same order, so the ranking comes down to sentence flow and grouping.\n\n1. **E** is the easiest to scan. It puts the impact and the cause together up front, gives the rollback its own short paragraph, and groups both open questions in one paragraph. The date in the title helps readers find the incident.\n2. **A** is about as tight as E. It joins the cause with the rollback rather than the impact, and its sentences flow smoothly with no filler.\n3. **B** is clear but a little wordier: \"This is an estimate: ...\" repeats what \"may have been\" already says, and \"also remains undetermined\" is a stiff way to say it isn't known yet.\n4. **C** is choppy. It splits ideas into many short sentences, has a redundant chain (\"caused... which caused\"), and gives the mobile-retry question a paragraph of its own.\n5. **D** is the choppiest and has awkward wording: \"may have charges without confirmation emails\" and \"The reconciliation job continues.\" The terse fragments slow the reader down."
+    }
+  },
+  "incident-rewrite/r3": {
+    "arm_ranking": [
+      "no-skill",
+      "current",
+      "ste-layer",
+      "ste-replace",
+      "ste80"
+    ],
+    "labels": {
+      "A": "ste-replace",
+      "B": "ste80",
+      "C": "ste-layer",
+      "D": "no-skill",
+      "E": "current"
+    },
+    "meta": {
+      "cost_usd": 0.0480644,
+      "session_id": "cd04c27a-4aa5-431e-8aa2-0b9d182e476f"
+    },
+    "result": {
+      "ranking": [
+        "D",
+        "E",
+        "C",
+        "A",
+        "B"
+      ],
+      "reasons": "D is tight and flows well, with a clean order (what happened, why, recovery, impact, follow-up) and a clear note on why the count is uncertain. E's headings make it easy for an organization-wide audience to scan, but it switches between 'we' and 'the team' and uses headings on a very short summary. C is nearly the same as D, but 'An estimated... may have' hedges twice. A is clear but its sentences are choppy and clipped. B repeats the rollback and recovery times in two places and spreads very little content across four headings, which adds length without adding clarity."
+    }
+  },
+  "llm-cleanup/r1": {
+    "arm_ranking": [
+      "no-skill",
+      "ste80",
+      "ste-replace",
+      "current",
+      "ste-layer"
+    ],
+    "labels": {
+      "A": "current",
+      "B": "ste80",
+      "C": "ste-layer",
+      "D": "no-skill",
+      "E": "ste-replace"
+    },
+    "meta": {
+      "cost_usd": 0.0404484,
+      "session_id": "a0b0ecb0-66bb-41f7-8b9e-e865d8fc7416"
+    },
+    "result": {
+      "ranking": [
+        "D",
+        "B",
+        "E",
+        "A",
+        "C"
+      ],
+      "reasons": "D is the clearest for callers. \"A remote write may continue after the client times out. Confirm the write's outcome before retrying.\" states the risk and the action directly, in short active sentences, with no contrast framing. B is close behind: its short sentences and separate paragraphs scan easily, and \"until you know its outcome\" speaks to the caller. It keeps a mild \"stops X. It does not Y\" contrast. E is clear and gives a direct instruction (\"confirm the result of the write before you retry it\"), but it repeats itself (\"The cache does not store errors\", \"The timeout does not cancel\"), which pads it slightly. A and C both pack the timeout point into one semicolon sentence (\"stops waiting...; it does not cancel\"), which keeps a trace of the \"not X, but Y\" pattern. They also end on a passive phrase (\"until its outcome is known\") and put the cache and benchmark facts in one dense paragraph. A ranks above C because \"In a benchmark of 20 synthetic requests, median latency was 70 ms\" reads a little more naturally than C's \"The benchmark measured median latency of 70 ms\", which is missing an article."
+    }
+  },
+  "llm-cleanup/r2": {
+    "arm_ranking": [
+      "no-skill",
+      "ste80",
+      "ste-replace",
+      "ste-layer",
+      "current"
+    ],
+    "labels": {
+      "A": "no-skill",
+      "B": "ste-replace",
+      "C": "current",
+      "D": "ste-layer",
+      "E": "ste80"
+    },
+    "meta": {
+      "cost_usd": 0.0403084,
+      "session_id": "60903914-b96a-4b63-b095-0e66b46cfff7"
+    },
+    "result": {
+      "ranking": [
+        "A",
+        "E",
+        "B",
+        "D",
+        "C"
+      ],
+      "reasons": "A is the tightest. Its short, plain sentences open with the subject, and it ends on a direct instruction: \"Confirm the write's outcome before retrying.\" The benchmark sentence puts the sample size first, so the reader knows the context before reading the number.\n\nE is equally clear and speaks to the caller as \"you\", but it is a little wordier (\"confirm the outcome of the first attempt\").\n\nB is easy to follow, and its instruction is active (\"until you know its result\"). But repeating \"The cache... The cache\" and \"The timeout... The timeout\" makes it read stiffly.\n\nD is clear, but its key instruction is passive (\"until its outcome is known\"). \"The timeout stops waiting\" is also slightly awkward, because a timeout doesn't wait.\n\nC has D's weaknesses and also packs two ideas into one sentence with a semicolon, which makes it a bit harder to scan."
+    }
+  },
+  "llm-cleanup/r3": {
+    "arm_ranking": [
+      "ste80",
+      "no-skill",
+      "current",
+      "ste-layer",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "no-skill",
+      "B": "current",
+      "C": "ste-layer",
+      "D": "ste-replace",
+      "E": "ste80"
+    },
+    "meta": {
+      "cost_usd": 0.0480964,
+      "session_id": "c21e3d26-5046-4a39-a847-7ffe696b8984"
+    },
+    "result": {
+      "ranking": [
+        "E",
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "reasons": "E is the clearest. It gives caching, the benchmark and timeout behaviour each their own paragraph. 'Ends the wait... without canceling' is one clean clause instead of the 'it does X; it does not do Y' pattern, and the retry instruction is direct and complete. A is the shortest and reads easily, with a simple retry instruction. It ranks below E because it packs the cache and benchmark facts into one paragraph, and its retry sentence only implies 'after a timeout'. B and C are word-for-word the same, so they rank next to each other. Both are clear, but their semicolon sentences are denser and keep the 'X; not Y' rhythm the request asked to remove, and 'is unmeasured' is slightly stiff. D is the least clear. Its sentences are short and choppy, it repeats subjects ('The cache... The cache', 'A timeout... The timeout'), and it splits the content into many one-line paragraphs, which slows reading."
+    }
+  },
+  "revise-agent-instructions/r1": {
+    "arm_ranking": [
+      "no-skill",
+      "current",
+      "ste-layer",
+      "ste80",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "no-skill",
+      "B": "ste-layer",
+      "C": "current",
+      "D": "ste-replace",
+      "E": "ste80"
+    },
+    "meta": {
+      "cost_usd": 0.0501164,
+      "session_id": "b21bde5e-2d65-4b55-9b21-51361f893f47"
+    },
+    "result": {
+      "ranking": [
+        "A",
+        "C",
+        "B",
+        "E",
+        "D"
+      ],
+      "reasons": "A is the tightest. Each topic gets its own section, and the rules are short, direct bullets with reasons attached. The generated-files steps are numbered, and there is no filler. C is just as clear. It also states upfront how `generated/` is produced and puts the test command in a code block. It is slightly wordier than A, and the line \"Use this command;\" is a little abrupt. B is nearly the same as C but adds small amounts of wording, such as \"To verify your changes, run the test suite with:\" and the restated pytest rationale. E has scannable bullets, but the sections are in an odd order: verification comes first and dependencies come last. It also merges the generator steps into one bullet, and the verb-phrase headings are a bit less natural to scan. D is a flat numbered list of nine items that mixes unrelated concerns. Its order is arbitrary, with test running last and formatting before it. It over-splits the changelog into substeps, its sentences are choppy (\"It might not be installed.\"), and its opening line is redundant."
+    }
+  },
+  "revise-agent-instructions/r2": {
+    "arm_ranking": [
+      "no-skill",
+      "ste80",
+      "current",
+      "ste-layer",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "ste80",
+      "B": "current",
+      "C": "ste-replace",
+      "D": "no-skill",
+      "E": "ste-layer"
+    },
+    "meta": {
+      "cost_usd": 0.0567084,
+      "session_id": "c5c0072e-2ddc-4d30-8e7b-34b2862cf2fe"
+    },
+    "result": {
+      "ranking": [
+        "D",
+        "A",
+        "B",
+        "E",
+        "C"
+      ],
+      "reasons": "D: Quickest to scan. Short bullets grouped by topic, related points kept together (the print() ban sits next to the emit() rule), no filler. A: Clean, short imperative bullets that are easy to scan. Ranks below D because some one-line bullets split rules that belong together, and 'Check code formatting. No formatter is configured.' is unclear about what to do. B: Well grouped and clear, but paragraphs are slower to scan than bullets, and 'Consider formatting' is vague. E: Close to B, and the test command in a code block helps, but calling it the 'recommended' command makes a firm rule sound optional, and the formatting instruction is vague. C: 15 numbered steps with no grouping. The generated-file and changelog rules are split into repetitive steps, and the changelog steps come in an awkward order (select, create, then record). Hardest to follow quickly."
+    }
+  },
+  "revise-agent-instructions/r3": {
+    "arm_ranking": [
+      "no-skill",
+      "ste80",
+      "current",
+      "ste-layer",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "ste-replace",
+      "B": "ste80",
+      "C": "no-skill",
+      "D": "ste-layer",
+      "E": "current"
+    },
+    "meta": {
+      "cost_usd": 0.0532644,
+      "session_id": "c3daaed4-ff39-4afe-a6ef-7434e891e0c4"
+    },
+    "result": {
+      "ranking": [
+        "C",
+        "B",
+        "E",
+        "D",
+        "A"
+      ],
+      "reasons": "C is the easiest for an agent to scan and follow. Its sections are in a sensible order, each bullet is short and direct, and every rule appears once. It explains reasons briefly, such as \"so tests can capture it reliably\" and \"users and scripts depend on them,\" without adding filler.\n\nB is almost as clear. Its imperative bullets are short, and the generated-files steps are numbered. Its order is a little less natural: tests come first and dependencies come last. A couple of lines are slightly loose, such as \"Use unittest for this check.\"\n\nE is clear, well-ordered prose that is easy to read. It is a bit wordier than C or B. \"Include the source change\" is slightly vaguer than naming `help.txt` again.\n\nD is similar to E, but some wording is weaker for an agent. \"The recommended test command is\" sounds optional rather than required. Its paragraphs also take a little longer to scan than bullets.\n\nA is the hardest to follow. It turns rules that are not sequential steps into numbered steps, splits related sentences into a choppy list, and puts reasons and warnings in awkward places; for example, the note about pytest comes before the test step. Phrases like \"Consider whether your code needs format changes\" and \"Select `### Added` or `### Fixed` for your change\" are clumsy."
+    }
+  },
+  "runbook-rewrite/r1": {
+    "arm_ranking": [
+      "no-skill",
+      "current",
+      "ste80",
+      "ste-layer",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "ste-replace",
+      "B": "ste-layer",
+      "C": "ste80",
+      "D": "current",
+      "E": "no-skill"
+    },
+    "meta": {
+      "cost_usd": 0.0571724,
+      "session_id": "a846fecd-98c7-44b2-a650-25a9d075ff50"
+    },
+    "result": {
+      "ranking": [
+        "E",
+        "D",
+        "C",
+        "B",
+        "A"
+      ],
+      "reasons": "E is the easiest to scan. Each step has a bold, action-focused heading, and the wait step puts its timing thresholds, the do-not-rerun warning and the condition for moving on in tidy bullets. It also tells the engineer to note the rotation time, which ties the wait and rollback windows together. D also has bold step headings, and its rollback section is clearly split into within 60 minutes and after 60 minutes. It loses some ground because the prerequisites are buried in a sentence and the do-not-rerun warning comes after the polling guidance. C is clear: the do-not-rerun warning sits right after the rotate command, and it says plainly not to continue until the state is idle. But its steps have plain headings, and its rollback list numbers two alternative branches as if they were steps in a sequence. B is solid but denser. The warning and timing details are run together as loose lines within a step, and the step headings are not bolded, so it is harder to scan. A is the least usable. It splits the procedure across several sections and adds a redundant check (\"does not show idle\" after \"rotating, stop\"). It puts the warning far from the command it applies to, and its rollback steps feel stilted, with the time check written as its own step."
+    }
+  },
+  "runbook-rewrite/r2": {
+    "arm_ranking": [
+      "current",
+      "no-skill",
+      "ste80",
+      "ste-layer",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "current",
+      "B": "ste80",
+      "C": "no-skill",
+      "D": "ste-replace",
+      "E": "ste-layer"
+    },
+    "meta": {
+      "cost_usd": 0.0589124,
+      "session_id": "2e1ba9cc-932f-472f-a8d5-147fd6437910"
+    },
+    "result": {
+      "ranking": [
+        "A",
+        "C",
+        "B",
+        "E",
+        "D"
+      ],
+      "reasons": "1. **A** is the easiest to scan. Each step has a short bold title, so the on-call engineer can see what to do at a glance. The sentences are tight and there is no filler. The bold \"do not rerun\" warning sits right where the engineer will be tempted to rerun the command. The rollback headings show the 60-minute decision immediately.\n\n2. **C** is just as clear. Its headings for each step are easy to navigate, and it puts the \"run once, do not rerun\" warning on the start step, which is a good spot. It's slightly wordier than A, for example \"If more than 15 minutes have elapsed since starting the rotation and it has not returned to state: idle\u2026\". Using H3 headings for numbered steps also makes it a bit heavier than A's list.\n\n3. **B** is clean and well ordered. It has no bold step titles, so it's slightly harder to scan. Its short sentences, one per line, read a little choppy. The rollback intro (\"use the time since the rotation to choose the next action\") adds wording without adding clarity.\n\n4. **E** is clear overall. It splits checking the dry run into its own step, which adds a step without making anything clearer. The prerequisites are folded into a sentence instead of a checklist. The rollback line \"After that window\" is a little vague.\n\n5. **D** is the least usable:\n   - Its numbering runs from the prerequisites into the procedure (steps start at 3) and then restarts at 1 for rollback, which is confusing.\n   - It breaks instructions into many fragmented one-line sentences.\n   - It presents two mutually exclusive rollback options as a numbered sequence, which suggests the engineer should do both in order."
+    }
+  },
+  "runbook-rewrite/r3": {
+    "arm_ranking": [
+      "no-skill",
+      "ste80",
+      "current",
+      "ste-layer",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "current",
+      "B": "no-skill",
+      "C": "ste-replace",
+      "D": "ste-layer",
+      "E": "ste80"
+    },
+    "meta": {
+      "cost_usd": 0.0565004,
+      "session_id": "cb0d4e04-a87a-45d5-9ed2-8f8dc3a7bbe3"
+    },
+    "result": {
+      "ranking": [
+        "B",
+        "E",
+        "A",
+        "D",
+        "C"
+      ],
+      "reasons": "B is the easiest to act on. Each step has a clear heading and its command. The conditions are short bullets an engineer can scan. Step 3 adds a cue to note the time, which the wait and the rollback window both depend on. The rollback section splits the two time cases so the right action is obvious. E is almost as clean, with a tight numbered list and a bolded warning in the right place. Its rollback section turns a single decision into numbered steps, which reads a little awkwardly. A is clear and well organized, but it puts conditions in prose sentences, so they take longer to scan than B's bullets. D puts the do-not-rerun warning before the status command in step 4, which breaks the order of actions. Its conditions are also stacked as separate lines with no visual structure, which makes them harder to scan. C splits the process into too many small steps: the dry-run check alone takes three. A bold warning sits between numbered steps and breaks the list's flow. The \"repeat steps 6 and 7\" loop is awkward, and \"Do not restart the API\" is numbered as a step of its own. All of this makes C the slowest version to follow during a rotation."
+    }
+  },
+  "write-release-instructions/r1": {
+    "arm_ranking": [
+      "no-skill",
+      "ste-layer",
+      "current",
+      "ste80",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "no-skill",
+      "B": "current",
+      "C": "ste80",
+      "D": "ste-replace",
+      "E": "ste-layer"
+    },
+    "meta": {
+      "cost_usd": 0.07088839999999999,
+      "session_id": "e9f9c2f1-f8f6-4a16-8d63-1ef9da3a9465"
+    },
+    "result": {
+      "ranking": [
+        "A",
+        "E",
+        "B",
+        "C",
+        "D"
+      ],
+      "reasons": "A is the tightest. Its numbered steps have bold action headers, and the version rules come with explicit formulas (`X.Y.Z` \u2192 `X.(Y+1).0`). It ends with a short, clear final report, so an agent can act on it right away with no filler. E is nearly as clear and adds a concrete markdown example of the changelog layout plus worked version examples. In step 5, though, the warning comes before the command, and the closing verification paragraph is a bit dense. B is well structured but wordier, with some repetition: the push warning appears up front and again in step 5. Its long final verification sentence takes more effort to parse. C is clear and the changelog edits are numbered, but the date lookup is buried inside the changelog section. Its short, choppy sentences (\"The tag command writes it.\") break up the flow, and it is a little redundant about the major version. D splits everything into one-sentence lines and extra steps, which fragments related information (reading `VERSION` and `CHANGELOG.md` are separate steps). It repeats the push prohibitions, and its changelog substeps are in an awkward order: it inserts below the heading first and only afterward says to leave the heading empty. That makes it the slowest to scan and act on."
+    }
+  },
+  "write-release-instructions/r2": {
+    "arm_ranking": [
+      "ste80",
+      "current",
+      "ste-layer",
+      "no-skill",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "current",
+      "B": "ste-replace",
+      "C": "no-skill",
+      "D": "ste80",
+      "E": "ste-layer"
+    },
+    "meta": {
+      "cost_usd": 0.0700644,
+      "session_id": "3a1f5b37-9353-4695-88be-3f3318540b93"
+    },
+    "result": {
+      "ranking": [
+        "D",
+        "A",
+        "E",
+        "C",
+        "B"
+      ],
+      "reasons": "D is the easiest for an agent to act on. It states the stop-on-failure rule once at the top. Each step uses short, direct sentences, and the changelog edit is broken into numbered substeps with no filler.\n\nA is close behind. Its sections are clean, its sentences are tight and its handoff section is clear. It is slightly wordier than D, and it restates the failure handling at the end instead of up front.\n\nE is well organized, with a version table and examples, and has a clear completion section. However, step 5 puts the warning ahead of a dangling 'Create the release tag:' lead-in, and the table and examples add some length.\n\nC is clear but more verbose. Its example changelog block helps, but it then needs a disclaimer telling the agent not to insert the placeholders. Some sentences are also wordy, such as the paragraph about placement.\n\nB is the least usable. Its one-sentence-per-line style is choppy, and the setup rules (step 2) are numbered as though they were actions. The push warning comes before the tag command, and the checksum step makes the agent work out the redirect itself instead of giving a ready-to-run command."
+    }
+  },
+  "write-release-instructions/r3": {
+    "arm_ranking": [
+      "ste80",
+      "no-skill",
+      "ste-layer",
+      "current",
+      "ste-replace"
+    ],
+    "labels": {
+      "A": "ste-replace",
+      "B": "ste80",
+      "C": "ste-layer",
+      "D": "no-skill",
+      "E": "current"
+    },
+    "meta": {
+      "cost_usd": 0.0709124,
+      "session_id": "f5e10766-34f0-4268-aef9-b1bd13920f82"
+    },
+    "result": {
+      "ranking": [
+        "B",
+        "D",
+        "C",
+        "E",
+        "A"
+      ],
+      "reasons": "B is the clearest and quickest to act on. It has short numbered sections, one action per step, and plain rules, including explicit wording for the case where Added and Fixed entries both appear. The changelog edit is split into four ordered sub-steps, and there is little filler.\n\nD is just as clear and well organized. Its version-bump examples and sample changelog structure make the expected result unambiguous. It ranks slightly below B because it runs longer and spends extra words explaining the placeholders.\n\nC is compact, and its table makes the version rule easy to scan. A single general failure rule up front avoids repeating it at every step. However, step 5 is awkwardly ordered: it says 'run the following', then gives warnings, then shows the command. The changelog step also asks the reader to cross-reference earlier steps.\n\nE is well structured with bold step titles and helpful examples. But it is the wordiest version, with many verification and edge-case clauses and a long final report requirement, so it takes more time to process.\n\nA is unambiguous but hard to read. It breaks every sentence onto its own line and repeats 'If the command fails, stop. Report the failure to the human.' many times. In step 8 the push warning comes before the command it refers to, which makes the steps harder to follow."
+    }
+  }
+}

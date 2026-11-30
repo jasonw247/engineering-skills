@@ -1,0 +1,1 @@
+Created [RELEASING.md](RELEASING.md) with self-contained release steps, version rules, changelog updates, tag limits, and checksum instructions. Checked it against `lead-notes.md`.

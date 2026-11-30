@@ -1,0 +1,1 @@
+Revised [agents-draft.md](/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-u498msl7/agents-draft.md) in place with clear, actionable instructions grouped by topic. Checked the revision against the original to preserve every rule, command, and file reference.

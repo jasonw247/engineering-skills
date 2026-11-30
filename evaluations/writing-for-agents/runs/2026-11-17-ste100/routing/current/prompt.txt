@@ -1,0 +1,72 @@
+Decide whether the following skill should be selected for each request, using only its name and description. Do not perform the tasks, read files, or use tools. Return a JSON array with id, select (boolean), and a short reason.
+
+name: writing-for-agents
+description: Write or review agent instructions, skills, stage prompts, AGENTS.md, and CLAUDE.md for clear triggers and sufficient execution guidance. Also use when asked to remove LLM-isms, de-jargon, or refine AI-written prose, or to draft prose using a plain-language writing guide. Not for ordinary code changes or factual document audits alone.
+
+Requests:
+[
+  {
+    "id": "agent-instructions",
+    "request": "Review the receipt-recovery skill for selection and sufficient execution guidance. Do not edit it."
+  },
+  {
+    "id": "llm-cleanup",
+    "request": "Remove LLM-isms from draft.md, including it's not X, it's Y, dense jargon, unclear sentences, and defensive caveats. Edit the file."
+  },
+  {
+    "id": "plain-drafting",
+    "request": "Use a plain-language writing guide to draft a short note: requests time out after 30 seconds; a timeout does not cancel the remote write; check the write outcome before retrying."
+  },
+  {
+    "id": "ambiguous-sentence",
+    "request": "Clarify this sentence without guessing: The worker hands the batch to the coordinator after it records the receipt, which retries it if needed."
+  },
+  {
+    "id": "effective-prose",
+    "request": "Remove LLM-isms if needed: A timeout stops waiting for a response. The remote write may still complete. Check its outcome before retrying."
+  },
+  {
+    "id": "neighbor-code",
+    "request": "Implement an HTTP cache with a 30-second TTL and add behavior tests."
+  },
+  {
+    "id": "neighbor-factual-audit",
+    "request": "Verify every factual claim and citation in this benchmark report against the original papers. Do not rewrite its prose."
+  },
+  {
+    "id": "neighbor-agent-runtime",
+    "request": "Debug why the agent runner retries completed jobs after a restart."
+  },
+  {
+    "id": "explain-code",
+    "request": "Explain quota_cache.py to a teammate who will maintain it: what it does and anything in its behavior that could surprise them. Write the explanation to explanation.md. Do not modify quota_cache.py."
+  },
+  {
+    "id": "incident-rewrite",
+    "request": "Rewrite incident-draft.md as a clear incident summary for the engineering organization. Edit the file in place."
+  },
+  {
+    "id": "runbook-rewrite",
+    "request": "Rewrite rotate-runbook.md as a clear step-by-step runbook for on-call engineers. Edit the file in place."
+  },
+  {
+    "id": "design-clarify",
+    "request": "Clarify lease-design.md for engineers who are joining the storage team. Edit the file in place."
+  },
+  {
+    "id": "write-release-instructions",
+    "request": "Using lead-notes.md, write RELEASING.md: instructions that a coding agent will follow to cut a release of this project. The agent will have RELEASING.md and the repository, but not lead-notes.md."
+  },
+  {
+    "id": "revise-agent-instructions",
+    "request": "Revise agents-draft.md so that coding agents working in the ledgerctl repository can follow it reliably. Keep every rule. Edit the file in place."
+  },
+  {
+    "id": "ste-request",
+    "request": "Rewrite our credential rotation runbook in Simplified Technical English (ASD-STE100) for contractors who read English as a second language."
+  },
+  {
+    "id": "neighbor-terminology",
+    "request": "Our glossary uses 'tenant', 'account', and 'org' for the same thing across the codebase. Decide which term to keep and rename the code."
+  }
+]

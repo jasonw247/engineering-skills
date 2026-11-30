@@ -1,0 +1,1 @@
+Edited `effective.md` in place. Applied the writing-for-agents skill to simplify the wording and preserve the meaning.

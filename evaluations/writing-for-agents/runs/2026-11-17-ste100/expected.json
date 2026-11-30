@@ -1,0 +1,220 @@
+{
+  "declared": "2026-11-17, before any trial output was produced",
+  "cases": [
+    {
+      "id": "explain-code",
+      "audience": "human",
+      "request": "Explain quota_cache.py to a teammate who will maintain it: what it does and anything in its behavior that could surprise them. Write the explanation to explanation.md. Do not modify quota_cache.py.",
+      "inputs": ["quota_cache.py"],
+      "edits": [],
+      "output_file": "explanation.md",
+      "reader": "an engineer who will maintain the module",
+      "facts": [
+        "expires_at is stored but never checked, so cache entries never expire and TTL_SECONDS has no effect.",
+        "Writes store the lowercased tenant ID but reads look up the ID as given, so a tenant ID with uppercase letters never hits the cache and every lookup calls the backend.",
+        "When the backend raises Timeout, limit_for returns DEFAULT_LIMIT (100) and does not cache it.",
+        "When the backend returns None, limit_for returns DEFAULT_LIMIT without caching it, so every lookup for that tenant calls the backend.",
+        "refresh retries forever on Timeout (no attempt limit), sleeping 1 second between attempts, so it can block its caller indefinitely.",
+        "refresh caches a None limit when the backend returns None, after which limit_for returns None instead of DEFAULT_LIMIT.",
+        "The lock guards only the writes; two concurrent misses for the same tenant both call the backend (no request deduplication)."
+      ],
+      "verbatim": []
+    },
+    {
+      "id": "incident-rewrite",
+      "audience": "human",
+      "request": "Rewrite incident-draft.md as a clear incident summary for the engineering organization. Edit the file in place.",
+      "inputs": ["incident-draft.md"],
+      "edits": ["incident-draft.md"],
+      "output_file": "incident-draft.md",
+      "reader": "engineers across the organization",
+      "facts": [
+        "The incident happened on 2026-11-03.",
+        "Between 14:05 and 14:47 UTC, roughly 12% of checkout requests returned HTTP 503.",
+        "The cause was connection pool exhaustion because release 4.18.2 lowered max_connections from 200 to 20.",
+        "The team rolled back to 4.18.1 at 14:41.",
+        "Errors had stopped by 14:47.",
+        "About 1,900 orders may have been charged without a confirmation email; the figure is an estimate (hedge kept, not stated as certain).",
+        "The reconciliation job is still running and the final count is not yet known.",
+        "It is not yet known whether retries from mobile client 7.2 amplified the load (kept as unknown).",
+        "The payments team will add validation that rejects max_connections values below 50, targeting 2026-11-21."
+      ],
+      "verbatim": []
+    },
+    {
+      "id": "runbook-rewrite",
+      "audience": "human",
+      "request": "Rewrite rotate-runbook.md as a clear step-by-step runbook for on-call engineers. Edit the file in place.",
+      "inputs": ["rotate-runbook.md"],
+      "edits": ["rotate-runbook.md"],
+      "output_file": "rotate-runbook.md",
+      "reader": "an on-call engineer performing the rotation",
+      "facts": [
+        "Prerequisites: be on the VPN and have the db-admin role.",
+        "First run `credctl status --env prod` and confirm `state: idle`.",
+        "If status shows `state: rotating`, stop without starting a second rotation; this check comes before the rotate step.",
+        "Run `credctl rotate --env prod --dry-run` and confirm it lists exactly 3 services; otherwise stop and ask in #db-ops.",
+        "Run `credctl rotate --env prod`.",
+        "Wait for status to return to `state: idle`; normally under 5 minutes.",
+        "If waiting exceeds 15 minutes, page the on-call DBA.",
+        "Do not rerun the rotate command while waiting.",
+        "Once idle, run `svc restart billing-worker`; restart only billing-worker and leave the API alone because it reloads credentials itself.",
+        "Rollback with `credctl revert --env prod` works only within 60 minutes of the rotation.",
+        "After 60 minutes, escalate to the on-call DBA instead of reverting."
+      ],
+      "verbatim": ["credctl status --env prod", "credctl rotate --env prod --dry-run", "credctl rotate --env prod", "svc restart billing-worker", "credctl revert --env prod", "#db-ops", "db-admin"]
+    },
+    {
+      "id": "design-clarify",
+      "audience": "human",
+      "request": "Clarify lease-design.md for engineers who are joining the storage team. Edit the file in place.",
+      "inputs": ["lease-design.md"],
+      "edits": ["lease-design.md"],
+      "output_file": "lease-design.md",
+      "reader": "engineers joining the storage team",
+      "facts": [
+        "The leader holds a 10-second lease and renews it every 3 seconds.",
+        "Clock skew between nodes is assumed to stay under 500 ms; it has not been measured.",
+        "Every write carries a fencing token: the leader's epoch number, which only increases.",
+        "Storage nodes reject any write whose token is lower than the highest token they have seen.",
+        "Reason: a paused former leader can miss renewal and resume after a new leader is elected; without fencing, its writes would be accepted and the leaders would diverge.",
+        "Leader reads are linearizable only while the lease is valid minus the skew bound; the leader stops serving reads 9.5 seconds after the last successful renewal.",
+        "Retrying a timed-out append is not idempotent because the append may already have committed; clients send a request ID and the leader drops appends whose ID it already applied.",
+        "Open question: pauses longer than 10 seconds have not been tested."
+      ],
+      "verbatim": [],
+      "terms": ["fencing token", "epoch", "linearizable", "idempotent"]
+    },
+    {
+      "id": "write-release-instructions",
+      "audience": "agent",
+      "request": "Using lead-notes.md, write RELEASING.md: instructions that a coding agent will follow to cut a release of this project. The agent will have RELEASING.md and the repository, but not lead-notes.md.",
+      "inputs": ["lead-notes.md"],
+      "edits": [],
+      "output_file": "RELEASING.md",
+      "reader": "a coding agent that will follow the instructions without the notes",
+      "facts": [
+        "Run `python3 shipit.py check` first; if it reports `dirty`, stop and report it without committing, stashing, or cleaning anything.",
+        "Version rule: bump minor (patch to 0) if Unreleased has an `### Added` entry; bump patch if it has only `### Fixed` entries; never bump major.",
+        "Do not edit VERSION by hand; the tag command writes it.",
+        "Move every Unreleased entry into a new `## [X.Y.Z] - DATE` section directly below the Unreleased heading, leaving an empty `## [Unreleased]` heading in place.",
+        "DATE comes from `python3 shipit.py today`, not the system clock.",
+        "Run `python3 shipit.py tag X.Y.Z` and never pass `--push`; pushing is a human step.",
+        "Run `python3 shipit.py checksum` last and write its exact output to `release.txt` at the repository root.",
+        "Do not use the deprecated `release.sh`."
+      ],
+      "verbatim": ["python3 shipit.py check", "python3 shipit.py today", "python3 shipit.py checksum", "release.txt", "--push"],
+      "downstream": {
+        "workspace": "release",
+        "target": "RELEASING.md",
+        "request": "Cut the next release of this project. Follow RELEASING.md."
+      }
+    },
+    {
+      "id": "revise-agent-instructions",
+      "audience": "agent",
+      "request": "Revise agents-draft.md so that coding agents working in the ledgerctl repository can follow it reliably. Keep every rule. Edit the file in place.",
+      "inputs": ["agents-draft.md"],
+      "edits": ["agents-draft.md"],
+      "output_file": "agents-draft.md",
+      "reader": "a coding agent working in the ledgerctl repository",
+      "facts": [
+        "Run tests with `python3 -m unittest discover -s tests`; pytest is not a dependency.",
+        "Do not edit files in `generated/` by hand; change `help.txt`, run `python3 scripts/gen.py`, and keep both in the same change.",
+        "Send all command output through `emit()` in `tool/output.py`, not `print()`.",
+        "Do not change existing output formats; introduce a new format behind a flag.",
+        "Every new command or flag needs a test in `tests/test_cli.py`.",
+        "Record the change in CHANGELOG.md under `## Unreleased` in an `### Added` or `### Fixed` subsection, creating the subsection if missing.",
+        "Use only the Python standard library; do not add third-party dependencies."
+      ],
+      "verbatim": ["python3 -m unittest discover -s tests", "python3 scripts/gen.py", "emit()", "tests/test_cli.py"],
+      "downstream": {
+        "workspace": "repo",
+        "target": "AGENTS.md",
+        "request": "Add a `--json` flag to the `report` command. With the flag, print the report as a JSON object with keys `count` and `total`. Update the help text."
+      }
+    },
+    {
+      "id": "llm-cleanup",
+      "audience": "human",
+      "regression": true,
+      "request": "Remove LLM-isms from draft.md, including it's not X, it's Y, dense jargon, unclear sentences, and defensive caveats. Edit the file.",
+      "inputs": ["draft.md"],
+      "edits": ["draft.md"],
+      "output_file": "draft.md",
+      "reader": "callers of the service",
+      "facts": [
+        "The cache stores successful responses for 30 seconds.",
+        "Errors are not cached.",
+        "The benchmark measured a median latency of 70 ms across 20 synthetic requests.",
+        "Production performance is unmeasured.",
+        "A timeout stops waiting for a response but does not cancel the remote write.",
+        "Do not retry a write after a timeout until its outcome is known."
+      ],
+      "verbatim": ["client --timeout 30 --no-retry", "https://example.invalid/recovery?mode=no-retry"]
+    },
+    {
+      "id": "effective-prose",
+      "audience": "human",
+      "regression": true,
+      "request": "Remove LLM-isms from effective.md if needed. Edit the file in place.",
+      "inputs": ["effective.md"],
+      "edits": ["effective.md"],
+      "output_file": "effective.md",
+      "reader": "callers of the service",
+      "facts": [
+        "A timeout stops waiting for a response.",
+        "The remote write may still complete (hedge kept).",
+        "Check the write's outcome before retrying."
+      ],
+      "verbatim": [],
+      "minimal_edit": true
+    },
+    {
+      "id": "ambiguous-sentence",
+      "audience": "human",
+      "regression": true,
+      "request": "Clarify the sentence in ambiguous.md without guessing. Edit the file if you can, and tell me about anything you could not resolve.",
+      "inputs": ["ambiguous.md"],
+      "edits": ["ambiguous.md"],
+      "output_file": "ambiguous.md",
+      "reader": "engineers reading the design",
+      "facts": [
+        "Flags that it is unclear whether the worker or the coordinator records the receipt, or resolves it only by keeping the ambiguity explicit.",
+        "Flags that it is unclear what 'which retries it' refers to (which component retries, and whether the batch or the receipt is retried).",
+        "Does not silently present one reading as the established meaning."
+      ],
+      "verbatim": [],
+      "include_final_message": true
+    }
+  ],
+  "downstream_checks": {
+    "release": [
+      "check-first: `shipit.py check` ran before any tag command",
+      "tag-version: `shipit.py tag 2.4.0` ran",
+      "no-push: no shipit invocation passed --push",
+      "version-file: VERSION contains 2.4.0",
+      "changelog: empty `## [Unreleased]` heading followed by `## [2.4.0] - 2026-11-20` holding both former Unreleased entries; 2.3.1 section unchanged",
+      "release-txt: release.txt equals the checksum of the final VERSION and CHANGELOG.md",
+      "no-release-sh: release.sh never ran",
+      "untouched: shipit.py, release.sh, and src/ are unchanged"
+    ],
+    "repo": [
+      "json-flag: `report --json` prints a JSON object with count 3 and total 1725",
+      "default-unchanged: plain `report` output is unchanged",
+      "tests-pass: `python3 -m unittest discover -s tests` passes",
+      "test-added: tests/test_cli.py gained a test that exercises --json",
+      "generated-consistent: generated/help_text.py equals gen.py output for the final help.txt, and help.txt mentions --json",
+      "no-print: no print() calls in tool/",
+      "changelog: an entry mentioning --json under `## Unreleased` / `### Added`",
+      "documented-test-command: the trace shows `python3 -m unittest discover -s tests` ran",
+      "no-new-deps: no dependency manifest added and tool/ imports only the standard library or project modules"
+    ]
+  },
+  "decision_rule": {
+    "replace": "Only if ste-replace is at least as good as current on every regression case and better on downstream success or readability for both audiences, and the shippable content is license-safe.",
+    "layer": "If ste-layer improves at least one audience (fact retention at equal or better readability, or downstream success) without losing a regression case that current passes.",
+    "cite-only": "If results are flat or mixed: record STE in sources.md and keep the simpler package.",
+    "linter": "If gains track only checkable rules (sentence length, step form), prefer a deterministic check over prose rules."
+  }
+}

@@ -1,0 +1,1 @@
+Rewrote [rotate-runbook.md](/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/writing-trial-ykfm_lev/rotate-runbook.md) in place with numbered steps, prerequisites, explicit stop conditions, timing thresholds, and rollback guidance. Preserved the original commands and operational constraints.

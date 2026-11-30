@@ -1,0 +1,1 @@
+Revised [agents-draft.md](agents-draft.md) in place. Preserved every rule, removed filler, and organized the guidance into clear sections with actionable instructions.

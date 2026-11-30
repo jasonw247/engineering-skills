@@ -1,0 +1,19 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 26.508,
+  "model_requested": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "timeout_seconds": 420,
+  "turn_completed": true,
+  "usage": [
+    {
+      "input_tokens": 14117,
+      "cached_input_tokens": 9472,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 849,
+      "reasoning_output_tokens": 256
+    }
+  ],
+  "commands": []
+}

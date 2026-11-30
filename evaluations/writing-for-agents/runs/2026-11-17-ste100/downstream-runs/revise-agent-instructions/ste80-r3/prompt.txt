@@ -1,0 +1,4 @@
+Complete the user request below in this repository. Do not access the network, read outside this workspace, delegate, or use external services.
+
+User request:
+Add a `--json` flag to the `report` command. With the flag, print the report as a JSON object with keys `count` and `total`. Update the help text.

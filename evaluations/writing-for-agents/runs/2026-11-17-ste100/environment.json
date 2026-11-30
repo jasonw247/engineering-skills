@@ -1,0 +1,26 @@
+{
+  "branch_base": "7c77c877d2673fd8d35013a03e59123e13d5bd85",
+  "codex_cli": "codex-cli 0.169.0",
+  "codex_sha256": "739cda86e15d30a6e2b40cf8dcbbfb988aaf48b305b27065573bb8e9fd41d002",
+  "claude_cli": "2.1.311 (Claude Code)",
+  "actor_model": "gpt-6.1-sol",
+  "actor_reasoning_effort": "high",
+  "actor_timeout_seconds": 420,
+  "downstream_model": "gpt-5.6-luna",
+  "downstream_reasoning_effort": "low",
+  "grader_model": "claude-opus-5-5",
+  "grader_tools": "none",
+  "grader_setting_sources": "none",
+  "routing_model": "gpt-6.1-sol",
+  "repeats": 3,
+  "rank_seeds": [
+    20261117,
+    7
+  ],
+  "grader_cost_usd_reported": 9.07,
+  "python_version": "3.9.6",
+  "platform": "macOS-15.6-arm64-arm-64bit",
+  "model_provenance": "Requested model names only; backend builds and sampling seeds are not exposed.",
+  "isolation": "Temporary CODEX_HOME with private auth copy; host skill discovery, apps, multi-agent, and web search disabled; grader runs with no tools and no setting sources in an empty temporary directory.",
+  "global_configuration_changes": false
+}

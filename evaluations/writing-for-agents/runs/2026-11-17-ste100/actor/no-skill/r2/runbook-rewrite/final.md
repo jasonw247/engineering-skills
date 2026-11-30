@@ -1,0 +1,1 @@
+Updated [rotate-runbook.md](rotate-runbook.md) in place with numbered steps, prerequisites, stop conditions, escalation timing, and rollback guidance. Preserved all commands and operational limits.

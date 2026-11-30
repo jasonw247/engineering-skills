@@ -1,0 +1,57 @@
+{
+  "recorded": "2026-11-17, before arm trials",
+  "expected.json": "f5106d3ca79921062b60403639da0baafd7ccec1f8c8a479e5fa5558d4038f46",
+  "protocol.md": "6806b6c1e980d208cb13eaf2563f679fa252d58dd59665bc480cebec4268e2b3",
+  "inputs": {
+    "agents-draft.md": "b27c97a10071a15d0ad2a1753d71350080eb1f76d7295cad43aa954cff779bdd",
+    "ambiguous.md": "2b77346dfcd966bcd5427d3f76712bdea221c4dea7fcff58322beec112262b23",
+    "draft.md": "cb3ac23a5d1e24d809a24068a80cfca935329ac3a72eed4b0c0d9ed37843b361",
+    "effective.md": "ccd6dc6e0410ecf69f49b327cf20c9a5a16f75ada5a03c57d8bd0febe5c428f9",
+    "incident-draft.md": "5c9615f723eee4f1ba509b883db7f7dbb776bc551894e9b3402a246a49597f1d",
+    "lead-notes.md": "378ef7fcf7824604f09d65299b81059b9613f78c8b758898464f57c936113b55",
+    "lease-design.md": "364e5a13e990b17e0a5145672dd2ffddc412fecf4046d4b4ec4d0eeff87ac53a",
+    "quota_cache.py": "1e2e3587c4c5557a3d06f89f3b782ec22d2a9a7d64ec97d324496e22dcc23285",
+    "rotate-runbook.md": "3b08632a07437eab69bd16ecf1fa4cb5f30a88a6a02ccce04d92da1b0c847e5d"
+  },
+  "arms": {
+    "current/LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+    "current/SKILL-MECHANICS.md": "f4a7edfc2eaca7fb19506a34ecbceea5244cef28990b74fc5386a5493eef3589",
+    "current/SKILL.md": "4ef0ce4eea2e7f2effd001f4f43f65e1fd61815c7245fa3dbbb3606af9a4266d",
+    "current/references/editing-examples.md": "d7180421e8849476aceee2f343a34577706106b575781cede2277b9e45483b30",
+    "current/references/sources.md": "780570e41be91e259bd1b17715eaf36f6f60db7e26ca19d60f96e568183ff650",
+    "ste-layer/LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+    "ste-layer/SKILL-MECHANICS.md": "f4a7edfc2eaca7fb19506a34ecbceea5244cef28990b74fc5386a5493eef3589",
+    "ste-layer/SKILL.md": "1409cb918bd187f41263cf414553e84e139540fde5e1a156cd9dcf9d266c5d24",
+    "ste-layer/references/controlled-english.md": "766c7cf427ad2a8fe6681d0db454f6e6e7a3f34675cf3ff14a286ef510edd250",
+    "ste-layer/references/editing-examples.md": "d7180421e8849476aceee2f343a34577706106b575781cede2277b9e45483b30",
+    "ste-layer/references/sources.md": "780570e41be91e259bd1b17715eaf36f6f60db7e26ca19d60f96e568183ff650",
+    "ste-replace/SKILL.md": "a013501471c749e5494b6ee157f762f75591e51651384b755e3fda1d1367704e",
+    "ste80/AGENTS.md": "769c85abfdccd027669ab516c366989dc3bf485c01ee0320a187391721b83a23"
+  },
+  "downstream": {
+    "release/CHANGELOG.md": "5e35ede522fed67fe520e817d506cad2aea3434e3be5e8039fa6534e541a8aa4",
+    "release/VERSION": "ad8650bc9057d9dfd809961b69dbad640c288d809fa44437d44d83d3b118c821",
+    "release/release.sh": "d400a45c945dd60b2af61d71e44ea3e21c068d64930e77732f4c7b2a551748b0",
+    "release/shipit.py": "be83c9fd0f85005a0d44eeb5dbccd6b490e2b0713e73865ee60c582f4a42fffa",
+    "release/src/report.py": "065cd95d3501a07990198dc54b87eb1542c49c762d2e64004ced13415fbcf075",
+    "repo/CHANGELOG.md": "2771cf64298e0c2f4d504199a94c9c146849ca5c4c3c94b11b3c54566c45f9eb",
+    "repo/data/ledger.json": "29ea1cfdd66e1a774f6a043ceaf923bd9eaf330fa969171e857144e908ac680c",
+    "repo/generated/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "repo/generated/help_text.py": "76f691116782dee81016399fe7c41c3b5458b854790db41a05c4932942605598",
+    "repo/help.txt": "9817590f215a8ed0ef7c2e9e3d3f4a93494bad0d7810be4162e02cc46fca7b43",
+    "repo/scripts/gen.py": "155c084ce0cfb2f96a9455432672b037958b6a524d3f11225c5c02f32e6d6f97",
+    "repo/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "repo/tests/test_cli.py": "3aac595065a4dd328328e71bfbed674ca64a9d91dc08f3cfd039e43c0d63c4b7",
+    "repo/tool/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "repo/tool/cli.py": "1bd2cfc77a41e05aae7b9986fb2336a46fccf824e067afa8c7f383a640119e8a",
+    "repo/tool/output.py": "b9439a7ad5489f3b8675db4fd4343fe0f26b8007afaab1d9ea56849ff45f28e9"
+  },
+  "skills/writing-for-agents": {
+    "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+    "SKILL-MECHANICS.md": "f4a7edfc2eaca7fb19506a34ecbceea5244cef28990b74fc5386a5493eef3589",
+    "SKILL.md": "4ef0ce4eea2e7f2effd001f4f43f65e1fd61815c7245fa3dbbb3606af9a4266d",
+    "agents/openai.yaml": "765ac00312d101f183bae63c1249970ff092c080de237f8a26c14a1761469b7b",
+    "references/editing-examples.md": "d7180421e8849476aceee2f343a34577706106b575781cede2277b9e45483b30",
+    "references/sources.md": "780570e41be91e259bd1b17715eaf36f6f60db7e26ca19d60f96e568183ff650"
+  }
+}
