@@ -766,7 +766,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertIn("existing directory", self.run_bootstrap(
             "--skill", "handoff", destination=("--target", str(Path(self.temp.name) / "no-repo")), expected=2))
 
-    @unittest.skipIf(os.geteuid() == 0, "root ignores directory permissions")
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
     def test_write_access_is_checked_for_what_the_plan_moves(self):
         self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
         package = self.target / ".agents/skills/handoff"
@@ -789,6 +789,37 @@ class BootstrapTests(unittest.TestCase):
         self.assertTrue(report["verified"])
         self.assertNotIn("lock", report)
         self.assertEqual(list(empty.iterdir()), [])
+
+    def test_package_swapped_for_a_link_during_prune_is_put_back(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        installed = self.target / ".agents/skills/handoff"
+        lock_before = (self.target / ".agents/skills.lock.json").read_bytes()
+        real_lock = installer.catalog_lock
+
+        @contextlib.contextmanager
+        def dotfile_manager_switches_the_package(agents):
+            shutil.rmtree(installed)
+            installed.symlink_to("../../profile/handoff")  # relative, so it dangles once moved into staging
+            with real_lock(agents):
+                yield
+
+        installer.catalog_lock = dotfile_manager_switches_the_package
+        with contextlib.redirect_stdout(None), self.assertRaisesRegex(ValueError, "changed during this install"):
+            installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
+        self.assertEqual(os.readlink(installed), "../../profile/handoff")
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
+
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
+    def test_adopting_an_identical_folder_needs_no_write_access_to_the_skills_folder(self):
+        skills = self.target / ".agents/skills"
+        skills.mkdir(parents=True)
+        shutil.copytree(ROOT / "skills/handoff", skills / "handoff")
+        skills.chmod(0o555)
+        self.addCleanup(skills.chmod, 0o755)
+        report = self.run_bootstrap("--skill", "handoff", "--apply")
+        self.assertEqual(([a["action"] for a in report["actions"]], report["verified"]), (["adopt-identical"], True))
 
     def test_unknown_skill_does_not_write(self):
         self.run_bootstrap("--skill", "../../escape", "--apply", expected=2)

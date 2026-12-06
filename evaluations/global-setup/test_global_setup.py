@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -114,11 +115,8 @@ class GlobalSetupTests(unittest.TestCase):
 
     def test_real_home_uses_the_portable_tilde_import(self):
         tool = load_tool()
-        tool.Path.home = staticmethod(lambda: self.home)
-        try:
+        with mock.patch.object(tool.Path, "home", return_value=self.home):
             plan = tool.build_plan({"skills": ["handoff"], "hosts": ["claude"]}, ROOT, self.home, [], False)
-        finally:
-            del tool.Path.home
         self.assertEqual(plan["line"], "@~/.agents/AGENTS.md")
 
     def test_host_without_a_directory_is_skipped_unless_named(self):
@@ -266,7 +264,7 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertTrue(self.run_tool("--prune", "--apply")["verified"])
         self.assertEqual((self.home / ".agents/AGENTS.md").read_text(), "# Mine\n")
 
-    @unittest.skipIf(os.geteuid() == 0, "root reads any file")
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
     def test_unreadable_shared_instructions_are_a_conflict(self):
         (self.home / ".agents").mkdir()
         shared = self.home / ".agents/AGENTS.md"
@@ -296,6 +294,47 @@ class GlobalSetupTests(unittest.TestCase):
         with self.assertRaises(OSError):
             tool.apply_plan(plan, setup, ROOT, False)
         self.assertEqual(list(other.iterdir()), [])
+
+    def test_apply_held_to_a_reviewed_preview_stops_when_the_catalog_changed(self):
+        self.manifest(["handoff"])
+        preview = self.run_tool("--host", "codex", "--prune")
+        # Another process installs packages after the preview was read.
+        (self.home / ".agents").mkdir()
+        subprocess.run([sys.executable, str(ROOT / "skills/bootstrap-repo/scripts/bootstrap.py"), "--source", str(ROOT),
+                        "--host", str(self.home / ".agents"), "--skill", "retro", "--apply"], check=True, capture_output=True)
+        report = self.run_tool("--host", "codex", "--prune", "--apply", "--expect-plan", preview["plan"], expected=2)
+        self.assertIn("no longer the previewed one", report["conflicts"][-1])
+        self.assertEqual(report["catalogs"][0]["skills"]["retro"], "remove")
+        self.assertEqual(sorted(p.name for p in (self.home / ".agents/skills").iterdir()), ["retro", "writing-for-agents"])
+        self.assertFalse((self.home / ".codex/AGENTS.md").exists())
+        fresh = self.run_tool("--host", "codex")
+        self.assertTrue(self.run_tool("--host", "codex", "--apply", "--expect-plan", fresh["plan"])["verified"])
+
+    def test_removal_that_would_strand_an_unselected_hosts_instructions_is_a_conflict(self):
+        self.run_tool("--apply")
+        claude = self.home / ".claude/CLAUDE.md"
+        claude.unlink()
+        claude.symlink_to(self.home / ".agents/skills/handoff/SKILL.md")
+        self.manifest(["retro"])
+        before = tree(self.home)
+        report = self.run_tool("--host", "codex", "--prune", "--apply", expected=2)
+        self.assertTrue(any("CLAUDE.md: resolves into" in conflict for conflict in report["conflicts"]))
+        self.assertEqual(tree(self.home), before)
+
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
+    def test_host_directory_that_cannot_be_opened_is_a_conflict_before_any_write(self):
+        (self.home / ".codex").chmod(0o300)
+        self.addCleanup((self.home / ".codex").chmod, 0o755)
+        report = self.run_tool("--host", "codex", "--apply", expected=2)
+        self.assertTrue(any(".codex is not readable and writable" in conflict for conflict in report["conflicts"]))
+        self.assertFalse((self.home / ".agents").exists())
+
+    def test_unreadable_lock_is_reported_for_an_empty_selection(self):
+        self.run_tool("--host", "claude", "--apply")
+        (self.home / ".claude/skills.lock.json").write_text("not json")
+        self.manifest([])
+        report = self.run_tool("--host", "claude", expected=2)
+        self.assertTrue(any(".claude: cannot read the lock" in conflict for conflict in report["conflicts"]))
 
     def test_repeated_host_argument_is_one_host(self):
         report = self.run_tool("--host", "claude", "--host", "claude", "--apply")
@@ -341,17 +380,17 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual(self.run_tool()["conflicts"], [])
         self.assertTrue(self.run_tool("--apply")["verified"])
 
-    @unittest.skipIf(os.geteuid() == 0, "root ignores directory permissions")
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
     def test_read_only_host_directory_is_a_conflict_in_preview_and_nothing_is_written(self):
         (self.home / ".codex").chmod(0o555)
         self.addCleanup((self.home / ".codex").chmod, 0o755)
         before = tree(self.home)
         for extra in ((), ("--apply",)):
             report = self.run_tool(*extra, expected=2)
-            self.assertTrue(any(".codex is not writable" in conflict for conflict in report["conflicts"]))
+            self.assertTrue(any(".codex is not readable and writable" in conflict for conflict in report["conflicts"]))
             self.assertEqual(tree(self.home), before)
 
-    @unittest.skipIf(os.geteuid() == 0, "root ignores directory permissions")
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
     def test_read_only_claude_catalog_is_a_conflict_before_the_shared_catalog_is_written(self):
         (self.home / ".claude/skills").mkdir()
         (self.home / ".claude/skills").chmod(0o555)

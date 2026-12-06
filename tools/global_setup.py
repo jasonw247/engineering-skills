@@ -15,6 +15,7 @@ it keeps no state of its own. Nothing is written without --apply.
 
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -28,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 BOOTSTRAP = Path("skills/bootstrap-repo/scripts/bootstrap.py")
 STARTER = HERE / "global-AGENTS.md"
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+LOCKS = ("skills.lock.json", "skill-repo.lock.json")
 SHARED = ".agents"  # Codex and Copilot CLI read <home>/.agents/skills themselves.
 # host: (directory, instructions file, whether it needs its own copy of the skills)
 HOSTS = {
@@ -101,8 +103,9 @@ def cannot_create(path):
         parent = parent.parent
     if not parent.is_dir():
         return f"{parent} is not a directory"
-    if not os.access(parent, os.W_OK | os.X_OK):
-        return f"{parent} is not writable"
+    # Read access too: the entry is created through a handle on the directory.
+    if not os.access(parent, os.R_OK | os.W_OK | os.X_OK):
+        return f"{parent} is not readable and writable"
     return None
 
 
@@ -134,14 +137,17 @@ def build_plan(setup, source, home, requested, prune):
     # The shared catalog's packages serve the hosts that read it; a Claude-only run leaves them alone.
     native = [host for host in hosts if not HOSTS[host][2]]
     for catalog in ([shared] if native else []) + [home / HOSTS[host][0] for host in hosts if HOSTS[host][2]]:
-        # With an empty skill list and no --prune nothing is selected or removed, so only the inventory is read.
-        inventory = bootstrap(source, catalog, [], True, apply=False) if not setup["skills"] and not prune else None
-        outcome = inventory or bootstrap(source, catalog, setup["skills"], prune, apply=False)
-        plan["catalogs"].append({
-            "path": str(catalog), "skills": {} if inventory else outcome["skills"],
-            "pending": False if inventory else outcome["pending"], "plan": None if inventory else outcome["plan"],
-            "not_in_manifest": [] if prune else outcome["not_selected"]})
-        plan["conflicts"] += [] if inventory else outcome["conflicts"]
+        outcome = bootstrap(source, catalog, setup["skills"], prune, apply=False)
+        if not setup["skills"] and not prune:
+            # Nothing is selected or removed, so bootstrap.py is not run; the inventory comes from the lock.
+            try:
+                locks = [catalog / name for name in LOCKS if (catalog / name).is_file()]
+                outcome["not_selected"] = sorted(json.loads(locks[0].read_text(encoding="utf-8"))["skills"]) if locks else []
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                outcome["conflicts"].append(f"{catalog}: cannot read the lock: {error}")
+        plan["catalogs"].append({"path": str(catalog), "skills": outcome["skills"], "pending": outcome["pending"],
+                                 "plan": outcome["plan"], "not_in_manifest": [] if prune else outcome["not_selected"]})
+        plan["conflicts"] += outcome["conflicts"]
 
     # A package folder that this run replaces or removes must not hold a file a host reads as its instructions.
     replaced = [Path(catalog["path"]) / "skills" / name for catalog in plan["catalogs"]
@@ -160,6 +166,11 @@ def build_plan(setup, source, home, requested, prune):
         plan["conflicts"].append(f"{instructions}: exists and is not a readable file")
     elif usable(instructions):
         entry(instructions, "instructions", "ok")
+    # Every known host is checked, selected or not: a removal must not leave any of them without instructions.
+    for host in HOSTS:
+        other = home / HOSTS[host][0] / HOSTS[host][1]
+        if host not in hosts and os.path.lexists(other):
+            usable(other)
     for host in hosts:
         path = home / HOSTS[host][0] / HOSTS[host][1]
         claude = host == "claude"
@@ -178,6 +189,13 @@ def build_plan(setup, source, home, requested, prune):
         else:
             entry(path, "yours", "kept", f"not changed; merge by hand, or replace it with a symlink to {instructions}")
     return plan
+
+
+def plan_id(plan):
+    """Name what a reader of this preview was shown, so a later apply can be held to it."""
+    shown = [plan["hosts"], plan["conflicts"], [[item["path"], item["kind"], item["status"]] for item in plan["entries"]],
+             [[catalog["path"], catalog["plan"], catalog["skills"]] for catalog in plan["catalogs"]]]
+    return hashlib.sha256(json.dumps(shown, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
 
 def create_in(folder, name, data=None, link=None):
@@ -239,6 +257,8 @@ def main():
                         help="set up only this host, creating its directory if missing; repeat to add more")
     parser.add_argument("--prune", action="store_true",
                         help="also remove lock-managed packages that the manifest does not name")
+    parser.add_argument("--expect-plan", metavar="ID",
+                        help="stop unless the setup matches this `plan` value from an earlier preview")
     parser.add_argument("--apply", action="store_true", help="write the previewed setup")
     args = parser.parse_args()
     try:
@@ -246,9 +266,14 @@ def main():
         source, home = args.source.expanduser().resolve(), args.user_home.expanduser().resolve()
         if not home.is_dir():
             raise ValueError(f"Not a directory: {home}")
-        if home == source or source in home.parents:
+        # Compared by identity: on a case-insensitive filesystem another spelling reaches the same checkout.
+        if any(os.path.samefile(folder, source) for folder in (home, *home.parents)):
             raise ValueError(f"The home directory is inside the engineering-skills checkout: {home}")
         plan = build_plan(setup, source, home, args.host, args.prune)
+        previewed = plan_id(plan)
+        if args.expect_plan and args.expect_plan != previewed:
+            plan["conflicts"].append(f"The setup is no longer the previewed one ({args.expect_plan}); "
+                                     "read this preview before applying")
         if args.apply and not plan["conflicts"]:
             notes = apply_plan(plan, setup, source, args.prune)
             plan = build_plan(setup, source, home, args.host, args.prune)
@@ -256,7 +281,7 @@ def main():
             plan["verified"] = not plan["conflicts"] and all(
                 item["status"] != "create" for item in plan["entries"]) and not any(
                 catalog["pending"] for catalog in plan["catalogs"])
-        report = {"mode": "apply" if args.apply else "preview", "home": str(home)}
+        report = {"mode": "apply" if args.apply else "preview", "home": str(home), "plan": previewed}
         report.update({key: plan[key] for key in ("hosts", "skipped_hosts", "catalogs", "entries", "conflicts", "notes")})
         if "verified" in plan:
             report["verified"] = plan["verified"]

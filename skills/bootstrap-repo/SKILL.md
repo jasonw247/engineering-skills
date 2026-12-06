@@ -10,7 +10,7 @@ Copy complete, hash-locked skill packages from a local `engineering-skills` chec
 ## 1. Inspect and choose packages
 
 1. Identify `--source` (the `engineering-skills` checkout; always pass it when running `bootstrap.py` from an installed copy) and list what it offers with `bootstrap.py --source <engineering-skills> --list`. Select from the source, because an installed copy's own registry can be older than the checkout. A request only to list what is available ends here.
-2. Identify one existing destination: `--target <repo>` for a project catalog or `--host <dir>` for a host catalog. Ask only if a path is ambiguous. Read its existing catalog (`skills/` folders and `skills.lock.json`) and, for a repository, its `AGENTS.md` and README, so local conventions stay intact and nothing is installed twice.
+2. Identify one destination: `--target <repo>` for an existing repository's project catalog, or `--host <dir>` for a host catalog, which may be new when its parent exists. Ask only if a path is ambiguous. Read its existing catalog (`skills/` folders and `skills.lock.json`) and, for a repository, its `AGENTS.md` and README, so local conventions stay intact and nothing is installed twice.
 3. Pick the smallest profile or `--skill` list for the task; dependencies are included automatically. When the request is to integrate the catalog into an agent harness, or the choice depends on harness stages, also read [the integration profile](references/agent-harness.md).
 4. A request to recommend or preview ends with the selection and the preview output. Run `--apply` only when the request is to install, update, or remove.
 

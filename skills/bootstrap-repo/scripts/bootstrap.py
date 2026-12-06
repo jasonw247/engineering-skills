@@ -75,8 +75,8 @@ def hashes(files):
 def unwritable(agents, destination, actions):
     """Directories this plan writes into that the account cannot, so a clean preview does not end in a partial apply."""
     needed = [agents]  # the writer marker, staging, and the lock
-    if any(action["action"] != "unchanged" for action in actions):
-        needed.append(destination)
+    if any(action["action"] in ("install", "update", "remove") for action in actions):
+        needed.append(destination)  # Adopting a folder as it stands publishes only the lock.
     for action in actions:
         package = Path(action["path"])
         if action["action"] in ("update", "remove") and package.is_dir() and not package.is_symlink():
@@ -380,7 +380,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                     dest.rename(backup)
                     # The lock does not change when someone edits a package, so compare the copy
                     # that actually moved with the one the plan was checked against.
-                    if hashes(snapshot(backup, ignore_caches=False)) != planned_against[name]:
+                    if not still(backup, planned_against[name]):
                         raise ValueError(f"{name}: the installed copy changed during this install")
 
                 def late_edits():
@@ -390,6 +390,9 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                     return (f"{', '.join(edited)} changed after it was set aside; the install is complete and "
                             f"that copy is kept in {stage / 'old'}") if edited else None
 
+                # From the first move until the copies set aside have been checked, any exit that
+                # does not say otherwise leaves staging in place.
+                keep = f"the install was interrupted; previous packages are kept in {stage}"
                 try:
                     for name in removed:
                         set_aside(name)
@@ -424,13 +427,13 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                             if not still(withdrawn, hashes(packages[dest.name])):
                                 changed.append(dest.name)
                     for backup, dest in reversed(moved):
-                        if backup.exists():
+                        # lexists: a folder swapped for a link is still someone's entry, even if the
+                        # link dangles from inside staging.
+                        if os.path.lexists(backup):
                             backup.rename(dest)
                     keep = (f"{', '.join(changed)} changed after it was published; that copy is kept in "
                             f"{stage / 'withdrawn'}") if changed else None
                     raise
-                # Until the copies set aside have been checked, an interrupt leaves staging in place.
-                keep = f"the install is complete; the previous packages are kept in {stage / 'old'}"
                 keep = late_edits()
             finally:
                 if keep:
@@ -457,7 +460,7 @@ def main():
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[3], help="engineering-skills checkout")
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--target", type=Path, help="existing target repository")
-    destination.add_argument("--host", type=Path, help="existing host catalog directory")
+    destination.add_argument("--host", type=Path, help="host catalog directory; may be new when its parent exists")
     parser.add_argument("--profile", help="registry profile")
     parser.add_argument("--skill", action="append", default=[], help="select a skill; repeat to add more")
     parser.add_argument("--expect-plan", metavar="ID",
@@ -483,7 +486,9 @@ def main():
         target = supplied.resolve()
         # A host catalog may be new: it previews as empty and is created by the apply.
         new_host = args.host is not None and not os.path.lexists(supplied) and target.parent.is_dir()
-        if not (target.is_dir() or new_host) or target == source or source in target.parents:
+        # Compared by identity: on a case-insensitive filesystem another spelling reaches the same checkout.
+        inside = any(folder.exists() and os.path.samefile(folder, source) for folder in (target, *target.parents))
+        if not (target.is_dir() or new_host) or inside:
             raise ValueError("Destination must be an existing directory outside the engineering-skills checkout; "
                              "a --host directory may be new when its parent exists")
         selected = select(registry, args.profile, args.skill, allow_empty=args.prune)
