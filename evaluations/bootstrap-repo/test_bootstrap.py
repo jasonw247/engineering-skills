@@ -2,8 +2,8 @@
 
 import contextlib
 import hashlib
-import importlib.util
 import io
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -567,130 +567,233 @@ class BootstrapTests(unittest.TestCase):
         self.assertIn("no longer the previewed one", report["conflicts"][-1])
         self.assertEqual(list(other.iterdir()), [])
 
+    def test_unchanged_files_with_a_rewritten_lock_record_are_flagged(self):
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        same = self.run_bootstrap("--skill", "handoff", source=source)
+        self.assertEqual([(a["action"], a.get("record")) for a in same["actions"]], [("unchanged", None)])
+        registry_path = source / "skills/bootstrap-repo/references/registry.json"
+        registry = json.loads(registry_path.read_text())
+        registry["skills"]["handoff"]["version"] = "99.0.0"
+        registry_path.write_text(json.dumps(registry))
+        raised = self.run_bootstrap("--skill", "handoff", source=source)
+        recorded = json.loads((self.target / ".agents/skills.lock.json").read_text())["skills"]["handoff"]["version"]
+        self.assertEqual([(a["action"], a.get("record")) for a in raised["actions"]],
+                         [("unchanged", {"version": {"recorded": recorded, "new": "99.0.0"}})])
+
+    def test_source_older_than_the_catalog_is_a_conflict_for_every_action(self):
+        def newer_source(label, edit_files):
+            source = Path(self.temp.name) / label
+            shutil.copytree(ROOT / "skills", source / "skills")
+            registry_path = source / "skills/bootstrap-repo/references/registry.json"
+            registry = json.loads(registry_path.read_text())
+            registry["skills"]["handoff"]["version"] = "9.1.0"
+            registry_path.write_text(json.dumps(registry))
+            if edit_files:
+                package = source / "skills/handoff/SKILL.md"
+                package.write_text(package.read_text() + "\nNewer instruction.\n")
+            return source
+
+        installed = self.target / ".agents/skills/handoff"
+        # The checkout at ROOT is the older source in each state.
+        for action, edit_files, remove_folder in (("unchanged", False, False), ("update", True, False), ("install", False, True)):
+            with self.subTest(action=action):
+                shutil.rmtree(self.target / ".agents", ignore_errors=True)
+                self.run_bootstrap("--skill", "handoff", "--apply", source=newer_source(action, edit_files))
+                if remove_folder:
+                    shutil.rmtree(installed)
+                files = installed.joinpath("SKILL.md").read_bytes() if installed.exists() else None
+                lock = (self.target / ".agents/skills.lock.json").read_bytes()
+                for extra in ((), ("--apply",)):
+                    report = self.run_bootstrap("--skill", "handoff", *extra, expected=2)
+                    self.assertEqual([a["action"] for a in report["actions"]], [action])
+                    self.assertTrue(any("records version 9.1.0, newer than the source's" in c for c in report["conflicts"]))
+                self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock)
+                self.assertEqual(installed.joinpath("SKILL.md").read_bytes() if installed.exists() else None, files)
+
+    def test_null_field_the_source_omits_is_listed_as_a_change(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "code-review", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        self.assertNotIn("upstream", lock["skills"]["code-review"])
+        lock["skills"]["code-review"]["upstream"] = None
+        lock["catalog_label"] = "kept for another tool"
+        lock_path.write_text(json.dumps(lock))
+        self.assertTrue(any("code-review: upstream must be an object" in c
+                            for c in self.run_bootstrap("--skill", "handoff", expected=2)["conflicts"]))
+        preview = self.run_bootstrap("--skill", "handoff", "--skill", "code-review")
+        records = {a["skill"]: a.get("record") for a in preview["actions"]}
+        self.assertEqual(records, {"handoff": None, "code-review": {"upstream": {"recorded": None}}})
+        self.run_bootstrap("--skill", "handoff", "--skill", "code-review", "--apply")
+        repaired = json.loads(lock_path.read_text())
+        self.assertNotIn("upstream", repaired["skills"]["code-review"])
+        # A top-level field this installer does not know survives the rewrite.
+        self.assertEqual(repaired["catalog_label"], "kept for another tool")
+
+    def test_record_changes_are_compared_as_json_values(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        source_upstream = lock["skills"]["handoff"]["upstream"]
+        for label, value in (("a string that looks like a marker", "<absent>"), ("a number where the source has text", 1)):
+            with self.subTest(label):
+                lock["skills"]["handoff"]["upstream"] = dict(source_upstream, path=value)
+                lock_path.write_text(json.dumps(lock))
+                preview = self.run_bootstrap("--skill", "handoff")
+                self.assertEqual(preview["actions"][0]["record"]["upstream"]["recorded"]["path"], value)
+        lock["skills"]["handoff"]["upstream"] = dict(source_upstream, adapted=1)
+        source = Path(self.temp.name) / "typed-source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        registry_path = source / "skills/bootstrap-repo/references/registry.json"
+        registry = json.loads(registry_path.read_text())
+        registry["sources"][registry["skills"]["handoff"]["source"]]["adapted"] = True
+        registry_path.write_text(json.dumps(registry))
+        lock_path.write_text(json.dumps(lock))
+        typed = self.run_bootstrap("--skill", "handoff", source=source)["actions"][0]["record"]["upstream"]
+        self.assertEqual((typed["recorded"]["adapted"], typed["new"]["adapted"]), (1, True))
+        self.assertIsNot(typed["recorded"]["adapted"], True)
+
+    def test_version_and_dependencies_are_diagnosed_separately(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "code-review", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        lock["skills"]["code-review"]["version"] = " "
+        lock_path.write_text(json.dumps(lock))
+        conflicts = self.run_bootstrap("--skill", "handoff", expected=2)["conflicts"]
+        self.assertIn("code-review: invalid version", conflicts)
+        self.assertFalse(any("dependencies" in conflict for conflict in conflicts))
+
+    def test_boolean_schema_version_is_not_version_one(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        lock["schema_version"] = True
+        lock_path.write_text(json.dumps(lock))
+        before = lock_path.read_bytes()
+        self.assertIn("Unsupported or invalid installation lock", self.run_bootstrap("--skill", "handoff", "--apply", expected=2))
+        self.assertEqual(lock_path.read_bytes(), before)
+
+    def test_metadata_conflict_names_each_invalid_field(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "code-review", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        del lock["skills"]["code-review"]["roles"]
+        lock["skills"]["code-review"]["cues"] = ["a local cue"]
+        lock_path.write_text(json.dumps(lock))
+        report = self.run_bootstrap("--skill", "handoff", expected=2)
+        self.assertIn("code-review: missing or invalid roles; include --skill code-review in this upgrade", report["conflicts"])
+        widened = self.run_bootstrap("--skill", "handoff", "--skill", "code-review")
+        record = {a["skill"]: a.get("record") for a in widened["actions"]}["code-review"]
+        self.assertEqual(sorted(record), ["cues", "roles"])
+        self.assertNotIn("recorded", record["roles"])
+        self.assertEqual(record["cues"]["recorded"], ["a local cue"])
+
+    def test_versions_are_compared_only_when_both_are_usable(self):
+        check = load_installer().version_conflict
+        for recorded in (None, 7, "", "   ", "0.2.0", "0.1.9"):
+            with self.subTest(recorded=recorded):
+                self.assertIsNone(check("handoff", "0.2.0", recorded))
+        self.assertIsNone(check("handoff", "0.10.0", "0.9.9"))
+        self.assertIn("newer than the source's 0.2.0", check("handoff", "0.2.0", "0.3.0"))
+        unordered = check("handoff", "0.1.3", "0.1.3-rc.1")
+        self.assertIn("cannot order them", unordered)
+        self.assertNotIn("newer", unordered)
+        for source_version in (None, 3, " "):
+            with self.subTest(source_version=source_version), self.assertRaisesRegex(ValueError, "source registry"):
+                check("handoff", source_version, "0.2.0")
+
+    def test_invalid_source_version_is_reported_without_a_traceback(self):
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        registry_path = source / "skills/bootstrap-repo/references/registry.json"
+        registry = json.loads(registry_path.read_text())
+        registry["skills"]["handoff"]["version"] = 3
+        registry_path.write_text(json.dumps(registry))
+        error = self.run_bootstrap("--skill", "handoff", source=source, expected=2)
+        self.assertEqual(error.strip(), "bootstrap: Invalid version for handoff in the source registry")
+
     def test_apply_held_to_its_own_preview_proceeds(self):
         preview = self.run_bootstrap("--skill", "handoff")
         report = self.run_bootstrap("--skill", "handoff", "--apply", "--expect-plan", preview["plan"])
         self.assertTrue(report["verified"])
-    def test_prune_removes_unselected_managed_packages_and_nothing_else(self):
-        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
-        skills = self.target / ".agents/skills"
-        (skills / "mine").mkdir()
-        (skills / "mine/SKILL.md").write_text("---\nname: mine\ndescription: Hand-made.\n---\n")
-        preview = self.run_bootstrap("--skill", "retro", "--prune")
-        self.assertEqual({a["skill"]: a["action"] for a in preview["actions"]},
-                         {"writing-for-agents": "unchanged", "retro": "unchanged", "handoff": "remove"})
-        self.assertTrue((skills / "handoff").is_dir())
-        report = self.run_bootstrap("--skill", "retro", "--prune", "--apply")
-        self.assertTrue(report["verified"])
-        # retro's dependency stays; the unmanaged folder is not the installer's to remove.
-        self.assertEqual(sorted(p.name for p in skills.iterdir()), ["mine", "retro", "writing-for-agents"])
-        lock = json.loads((self.target / ".agents/skills.lock.json").read_text())
-        self.assertEqual(sorted(lock["skills"]), ["retro", "writing-for-agents"])
-        self.assertEqual(sorted(p.name for p in (self.target / ".agents").iterdir()), ["skills", "skills.lock.json"])
 
-    def test_without_prune_an_unselected_package_stays(self):
-        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
-        report = self.run_bootstrap("--skill", "retro", "--apply")
-        self.assertNotIn("remove", [a["action"] for a in report["actions"]])
-        self.assertTrue((self.target / ".agents/skills/handoff").is_dir())
+    def older_install(self):
+        """Install handoff from a source copy whose SKILL.md differs, so the checkout at ROOT updates it."""
+        source = Path(self.temp.name) / "older-source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        package = source / "skills/handoff/SKILL.md"
+        package.write_text(package.read_text() + "\nEarlier instruction.\n")
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
 
-    def test_prune_refuses_a_package_with_local_edits(self):
-        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
-        edited = self.target / ".agents/skills/handoff/SKILL.md"
-        edited.write_text(edited.read_text() + "\nLocal instruction.\n")
-        lock = (self.target / ".agents/skills.lock.json").read_bytes()
-        report = self.run_bootstrap("--skill", "retro", "--prune", "--apply", expected=2)
-        self.assertIn("handoff: managed copy has local edits", report["conflicts"])
-        self.assertTrue(edited.read_text().endswith("Local instruction.\n"))
-        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock)
-
-    def test_prune_with_an_empty_selection_removes_every_managed_package(self):
-        self.run_bootstrap("--skill", "handoff", "--apply")
-        self.assertIn("at least one --skill", self.run_bootstrap("--apply", expected=2))
-        self.run_bootstrap("--prune", "--apply")
-        self.assertEqual(list((self.target / ".agents/skills").iterdir()), [])
-        self.assertEqual(json.loads((self.target / ".agents/skills.lock.json").read_text())["skills"], {})
-
-    def test_interrupt_while_pruning_restores_the_package_and_lock(self):
-        installer = load_installer()
-        registry = json.loads((ROOT / installer.REGISTRY).read_text())
-        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
-        installed = self.target / ".agents/skills/handoff/SKILL.md"
-        before, lock_before = installed.read_bytes(), (self.target / ".agents/skills.lock.json").read_bytes()
-
-        def interrupted(*_):
-            raise KeyboardInterrupt
-
-        real_replace, installer.os.replace = installer.os.replace, interrupted
-        self.addCleanup(setattr, installer.os, "replace", real_replace)
-        with contextlib.redirect_stdout(None), self.assertRaises(KeyboardInterrupt):
-            installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
-        installer.os.replace = real_replace
-        self.assertEqual(installed.read_bytes(), before)
-        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
-        self.assertEqual(sorted(p.name for p in (self.target / ".agents").iterdir()), ["skills", "skills.lock.json"])
-
-    def test_edit_saved_while_pruning_is_kept_and_reported(self):
-        installer = load_installer()
-        registry = json.loads((ROOT / installer.REGISTRY).read_text())
-        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
-        installed = self.target / ".agents/skills/handoff/SKILL.md"
-        lock_before = (self.target / ".agents/skills.lock.json").read_bytes()
-        real_lock = installer.catalog_lock
-
-        @contextlib.contextmanager
-        def editor_saves_after_planning(agents):
-            installed.write_text(installed.read_text() + "\nLocal instruction.\n")
-            with real_lock(agents):
-                yield
-
-        installer.catalog_lock = editor_saves_after_planning
-        with contextlib.redirect_stdout(None), self.assertRaisesRegex(ValueError, "changed during this install"):
-            installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
-        self.assertTrue(installed.read_text().endswith("Local instruction.\n"))
-        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
-
-    def test_prune_never_uses_an_invalid_lock_key_as_a_path(self):
-        self.run_bootstrap("--skill", "handoff", "--apply")
-        outside = self.target / ".agents/outside"
-        shutil.copytree(self.target / ".agents/skills/handoff", outside)
-        lock_path = self.target / ".agents/skills.lock.json"
-        lock = json.loads(lock_path.read_text())
-        for key in ("../outside", "Invalid Name"):
-            with self.subTest(key=key):
-                damaged = dict(lock["skills"], **{key: lock["skills"]["handoff"]})
-                lock_path.write_text(json.dumps({"schema_version": 1, "skills": damaged}))
-                before = lock_path.read_bytes()
-                for extra in ((), ("--apply",)):
-                    report = self.run_bootstrap("--skill", "handoff", "--prune", *extra, expected=2)
-                    self.assertIn(f"Invalid catalog record: {key}", report["conflicts"])
-                    self.assertNotIn("remove", [a["action"] for a in report["actions"]])
-                self.assertTrue((outside / "SKILL.md").is_file())
-                self.assertEqual(lock_path.read_bytes(), before)
+    def late_save(self):
+        # The editor opened the file before the update; its save lands in the copy now in staging.
+        for copy in (self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"):
+            copy.write_text(copy.read_text() + "\nSaved late.\n")
 
     def test_save_through_an_open_file_after_the_package_was_set_aside_is_kept(self):
         installer = load_installer()
         registry = json.loads((ROOT / installer.REGISTRY).read_text())
-        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        self.older_install()
         real_replace = installer.os.replace
 
         def editor_saves_just_before_the_lock_is_published(origin, destination):
-            # The editor opened the file before the prune; its save lands in the copy now in staging.
-            for copy in (self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"):
-                copy.write_text(copy.read_text() + "\nSaved late.\n")
+            self.late_save()
             return real_replace(origin, destination)
 
         installer.os.replace = editor_saves_just_before_the_lock_is_published
         self.addCleanup(setattr, installer.os, "replace", real_replace)
         errors = io.StringIO()
         with contextlib.redirect_stdout(None), contextlib.redirect_stderr(errors):
-            status = installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
+            status = installer.install(ROOT, self.target, registry, ["handoff"], None, True)
         self.assertEqual(status, 0)
         kept = list((self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"))
         self.assertEqual(len(kept), 1)
         self.assertTrue(kept[0].read_text().endswith("Saved late.\n"))
         self.assertIn(str(kept[0].parents[1]), errors.getvalue())
 
+    def test_interrupt_just_after_the_lock_is_published_keeps_a_late_save(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        self.older_install()
+        real_replace = installer.os.replace
+
+        def save_then_publish_then_interrupt(origin, destination):
+            self.late_save()
+            real_replace(origin, destination)
+            raise KeyboardInterrupt
+
+        installer.os.replace = save_then_publish_then_interrupt
+        self.addCleanup(setattr, installer.os, "replace", real_replace)
+        with contextlib.redirect_stdout(None), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(KeyboardInterrupt):
+            installer.install(ROOT, self.target, registry, ["handoff"], None, True)
+        kept = list((self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"))
+        self.assertEqual(len(kept), 1)
+        self.assertTrue(kept[0].read_text().endswith("Saved late.\n"))
+
+    def test_package_swapped_for_a_link_during_an_update_is_put_back(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        self.older_install()
+        installed = self.target / ".agents/skills/handoff"
+        lock_before = (self.target / ".agents/skills.lock.json").read_bytes()
+        real_lock = installer.catalog_lock
+
+        @contextlib.contextmanager
+        def dotfile_manager_switches_the_package(agents):
+            shutil.rmtree(installed)
+            installed.symlink_to("../../profile/handoff")  # relative, so it dangles once moved into staging
+            with real_lock(agents):
+                yield
+
+        installer.catalog_lock = dotfile_manager_switches_the_package
+        with contextlib.redirect_stdout(None), self.assertRaisesRegex(ValueError, "changed during this install"):
+            installer.install(ROOT, self.target, registry, ["handoff"], None, True)
+        self.assertEqual(os.readlink(installed), "../../profile/handoff")
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
+
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
     def test_apply_with_nothing_to_do_does_not_touch_the_catalog(self):
         self.run_bootstrap("--skill", "handoff", "--apply")
         lock_path = self.target / ".agents/skills.lock.json"
@@ -702,43 +805,6 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual((report["pending"], report["verified"]), (False, True))
         after = lock_path.stat()
         self.assertEqual((before.st_ino, before.st_mtime_ns), (after.st_ino, after.st_mtime_ns))
-
-    def test_prune_needs_a_valid_package_record_before_it_removes_a_folder(self):
-        self.run_bootstrap("--skill", "handoff", "--apply")
-        notes = self.target / ".agents/skills/notes"
-        notes.mkdir()
-        (notes / "mine.md").write_text("my notes\n")
-        digest = hashlib.sha256(b"my notes\n").hexdigest()
-        lock_path = self.target / ".agents/skills.lock.json"
-        lock = json.loads(lock_path.read_text())
-        template = dict(lock["skills"]["handoff"])
-        for label, files in (("no SKILL.md", {"mine.md": digest}), ("not a digest", {"SKILL.md": "abc", "mine.md": digest})):
-            with self.subTest(label):
-                lock["skills"]["notes"] = dict(template, files=files)
-                lock_path.write_text(json.dumps(lock))
-                report = self.run_bootstrap("--skill", "handoff", "--prune", "--apply", expected=2)
-                self.assertIn("notes: cannot be pruned; its lock record is not a valid package record", report["conflicts"])
-                self.assertEqual((notes / "mine.md").read_text(), "my notes\n")
-
-    def test_interrupt_just_after_the_lock_is_published_keeps_a_late_save(self):
-        installer = load_installer()
-        registry = json.loads((ROOT / installer.REGISTRY).read_text())
-        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
-        real_replace = installer.os.replace
-
-        def save_then_publish_then_interrupt(origin, destination):
-            for copy in (self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"):
-                copy.write_text(copy.read_text() + "\nSaved late.\n")
-            real_replace(origin, destination)
-            raise KeyboardInterrupt
-
-        installer.os.replace = save_then_publish_then_interrupt
-        self.addCleanup(setattr, installer.os, "replace", real_replace)
-        with contextlib.redirect_stdout(None), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(KeyboardInterrupt):
-            installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
-        kept = list((self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"))
-        self.assertEqual(len(kept), 1)
-        self.assertTrue(kept[0].read_text().endswith("Saved late.\n"))
 
     def test_selected_package_whose_folder_went_missing_is_restored(self):
         self.run_bootstrap("--skill", "handoff", "--apply")
@@ -754,62 +820,32 @@ class BootstrapTests(unittest.TestCase):
     def test_new_host_catalog_previews_as_empty_and_its_plan_is_held(self):
         host = Path(self.temp.name) / "new-host"
         destination = ("--host", str(host))
-        preview = self.run_bootstrap("--skill", "handoff", "--prune", destination=destination)
+        preview = self.run_bootstrap("--skill", "handoff", destination=destination)
         self.assertEqual([a["action"] for a in preview["actions"]], ["install"])
         self.assertFalse(host.exists())
-        # Another install sets the catalog up first; the held plan never previewed removing its packages.
+        # Another install sets the catalog up first, so the previewed plan no longer describes it.
         self.run_bootstrap("--skill", "retro", "--apply", destination=destination)
-        report = self.run_bootstrap("--skill", "handoff", "--prune", "--apply", "--expect-plan", preview["plan"],
+        report = self.run_bootstrap("--skill", "handoff", "--apply", "--expect-plan", preview["plan"],
                                     destination=destination, expected=2)
         self.assertIn("no longer the previewed one", report["conflicts"][-1])
         self.assertEqual(sorted(p.name for p in (host / "skills").iterdir()), ["retro", "writing-for-agents"])
+        self.assertEqual(report["not_selected"], ["retro", "writing-for-agents"])
         self.assertIn("existing directory", self.run_bootstrap(
             "--skill", "handoff", destination=("--target", str(Path(self.temp.name) / "no-repo")), expected=2))
 
     @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
     def test_write_access_is_checked_for_what_the_plan_moves(self):
-        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        self.older_install()
         package = self.target / ".agents/skills/handoff"
         package.chmod(0o555)
         self.addCleanup(package.chmod, 0o755)
         lock = (self.target / ".agents/skills.lock.json").read_bytes()
         for extra in ((), ("--apply",)):
-            report = self.run_bootstrap("--skill", "retro", "--prune", *extra, expected=2)
+            report = self.run_bootstrap("--skill", "handoff", *extra, expected=2)
             self.assertIn(f"{package.resolve()}: is not writable", report["conflicts"])
         self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock)
-        # A plan that moves nothing needs only the catalog directory.
-        self.assertEqual(self.run_bootstrap("--skill", "retro", "--skill", "handoff")["conflicts"], [])
-
-    def test_reports_unselected_packages_and_names_a_lock_only_when_one_exists(self):
-        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
-        self.assertEqual(self.run_bootstrap("--skill", "handoff")["not_selected"], ["retro", "writing-for-agents"])
-        empty = Path(self.temp.name) / "empty-host"
-        empty.mkdir()
-        report = self.run_bootstrap("--prune", "--apply", destination=("--host", str(empty)))
-        self.assertTrue(report["verified"])
-        self.assertNotIn("lock", report)
-        self.assertEqual(list(empty.iterdir()), [])
-
-    def test_package_swapped_for_a_link_during_prune_is_put_back(self):
-        installer = load_installer()
-        registry = json.loads((ROOT / installer.REGISTRY).read_text())
-        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
-        installed = self.target / ".agents/skills/handoff"
-        lock_before = (self.target / ".agents/skills.lock.json").read_bytes()
-        real_lock = installer.catalog_lock
-
-        @contextlib.contextmanager
-        def dotfile_manager_switches_the_package(agents):
-            shutil.rmtree(installed)
-            installed.symlink_to("../../profile/handoff")  # relative, so it dangles once moved into staging
-            with real_lock(agents):
-                yield
-
-        installer.catalog_lock = dotfile_manager_switches_the_package
-        with contextlib.redirect_stdout(None), self.assertRaisesRegex(ValueError, "changed during this install"):
-            installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
-        self.assertEqual(os.readlink(installed), "../../profile/handoff")
-        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
+        # A plan that leaves the folder where it is needs only the catalog directory.
+        self.assertEqual(self.run_bootstrap("--skill", "retro")["conflicts"], [])
 
     @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
     def test_adopting_an_identical_folder_needs_no_write_access_to_the_skills_folder(self):

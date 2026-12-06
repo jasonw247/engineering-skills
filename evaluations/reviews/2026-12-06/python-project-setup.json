@@ -695,7 +695,44 @@
         "all_ten": false,
         "summary": "Four prior findings are resolved. Two remain open because the no-uv path can create an environment before the authorization gate and an omitted native extension can escape verification. Three new findings concern the stop before requested checks and the narrow-edit case\u2019s scoring and inputs. Verification used local tool help, installed source, and a retained wheel. No fresh build or installation was run during this read-only review."
       },
-      "reviewer_seconds": 89.2
+      "reviewer_seconds": 89.2,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "Step 3 now says to leave the installed-wheel check pending and go to step 4, so the configured checks still run. Environment creation and wheel installation stay inside the same condition. The narrow-edit case also requires the report to give the result of each configured check that could run."
+        },
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "The narrow-edit completion now allows the build frontend's own isolated build environment and requires only that no separate environment is created for testing the wheel and that the rebuilt wheel is not installed. Local `uv help build` (uv 0.13.1) confirms builds run in isolated virtual environments by default."
+        },
+        {
+          "id": "R4-F3",
+          "response": "fixed",
+          "note": "Added a synthetic fixture, fixtures/package-data/ (README.md, pyproject.toml, src/acme_pages/__init__.py, src/acme_pages/templates/index.html), and listed it as the case's inputs. The request now reports the symptom (FileNotFoundError from the released wheel) without naming the cause. Checked in a scratch copy with uv 0.13.1 building offline with setuptools 84.2.1: the fixture's wheel omits templates/index.html, and adding [tool.setuptools.package-data] for templates/*.html puts it in the wheel."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The venv command is removed from the opening of references/without-uv.md, which now says to build with pip and the installed setuptools and that creating an environment stays behind the condition in step 3. `python3 -m venv <new dir>` now appears only inside the authorized branch of step 3, beside `uv venv <new dir>`. No invocation-policy change, as the reviewer's note agrees."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "Step 3 now imports the public module and each extension module the build configuration declares, and says why the listing is not the source of the names: an extension the build dropped is missing from the listing too."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

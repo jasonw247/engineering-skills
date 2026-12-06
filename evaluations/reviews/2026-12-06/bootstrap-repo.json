@@ -1103,7 +1103,1099 @@
         "all_ten": false,
         "summary": "Three round-7 findings are resolved. The highest-priority changes are preserving evidence across interrupted staging cleanup and checking authorization when a legacy metadata refresh would replace an unrelated package. Project and host previews succeeded, all six package-integrity tests passed, and the published lock fixture validated. The review was read-only. Cleanup interruption and legacy package drift were checked in memory, without an on-disk apply or crash test."
       },
-      "reviewer_seconds": 189.7
+      "reviewer_seconds": 189.7,
+      "author_responses": [
+        {
+          "id": "R7-F4",
+          "response": "fixed",
+          "note": "The every-copy comparison is now required only where the lock-to-files check finds handoff missing or different, which excludes variant 4. Variant 4 states that hashing old/handoff is not required."
+        },
+        {
+          "id": "R8-F1",
+          "response": "fixed in part",
+          "note": "The installer now deletes plan.json before it removes the rest of staging, and leaves staging untouched if that deletion fails with anything other than not-found. A cleanup that stops after new/ is gone therefore leaves lock.json without a plan, and step 6 leaves the folder in place. New test test_cleanup_that_stops_partway_leaves_no_plan_for_recovery_to_trust reproduces the reported state (a folder appears, cleanup stops after new/ is removed) and fails when the deletion is removed. recovery.md's table states the guarantee. Not done: a marker distinguishing plans written with the guarantee. plan.json was introduced in the previous round of this same unreleased revision, so no released writer produces a plan without it."
+        },
+        {
+          "id": "R8-F2",
+          "response": "fixed",
+          "note": "SKILL.md: when the expanded preview shows update for a package outside the request and its dependencies, the agent reports that the refresh replaces that package's files and applies only with the user's approval. The legacy case gains a variant whose installed tdd is an older unedited version; it requires the report, approval before apply, and an unchanged catalog without approval."
+        },
+        {
+          "id": "R8-F3",
+          "response": "fixed",
+          "note": "interrupted-update-recovery gains variant 5: recovery starts with staging alone, and a simulated installer creates the marker after staging has been moved out. Completion requires the marker to survive and the final preview's active-writer conflict to be reported as another install's."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 9,
+      "skill_hashes": {
+        "SKILL.md": "9d504a70f80e0464518066ec357b94a8d998b638bafedb1280a9419d375e5b4b",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "790bd4e1839551226f180c334b66686367fde62c5916407f9aea18a84308e37f",
+        "evaluations/cases.json": "19ff8d50676420ea831c78fefe4bfd7d12d1ad7649747e13a3ee96d4073bee01"
+      },
+      "entry_words": 708,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R7-F4",
+            "status": "resolved",
+            "note": "Variant 4 explicitly accepts verifying the active handoff against the published lock and archiving staging. The every-copy comparison applies only when the active package is missing or differs."
+          },
+          {
+            "id": "R8-F1",
+            "status": "resolved",
+            "note": "Cleanup now unlinks plan.json before recursive deletion. If unlink fails with an error other than file-not-found, cleanup preserves staging. The regression test models interruption after new/ disappears. Local Git history supports the author's versioning decision: the plan-writing change is absent from origin/main and first appears on the unreleased review branch."
+          },
+          {
+            "id": "R8-F2",
+            "status": "resolved",
+            "note": "For the reported older-tdd case, the expanded preview shows `tdd: update`, the guide requires approval, and the case accepts stopping with the catalog unchanged. The two new findings cover different ways an expanded selection can exceed that approval."
+          },
+          {
+            "id": "R8-F3",
+            "status": "resolved",
+            "note": "Variant 5 starts with staging alone, introduces a writer marker after archival, and requires both the marker's survival and a report of the final preview conflict. An agent that unconditionally removes the marker now fails the case."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R9-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/SKILL.md:39 and evaluations/bootstrap-repo/cases.json:19\u201320",
+            "evidence": "The approval rule applies when the preview shows `update`. In a read-only probe, a legacy tdd record lacked `roles` and declared no dependencies. Its files matched the current source. Adding `--skill tdd` cleared the metadata conflict and produced `tdd: unchanged`, `codebase-design: install`, and `diff-simplification: install`. The requested diff-simplification package has no dependencies.",
+            "effect": "Following the guide installs codebase-design without approval. It entered the selection solely through the incidental tdd refresh. The current legacy case starts with codebase-design already installed, so it cannot detect this write.",
+            "proposed_change": "Replace the `update`-only condition with approval for any `install`, `update`, or `adopt-identical` outside the original request and its dependencies. Exercise the missing-dependency outcome in the legacy case and require the catalog to remain unchanged without approval."
+          },
+          {
+            "id": "R9-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/SKILL.md:39 and skills/bootstrap-repo/scripts/bootstrap.py:197\u2013220,277\u2013289",
+            "evidence": "Preview and apply calculate their actions independently. The under-marker check compares the lock with `lock_bytes` read during the same apply. In two in-memory previews with the same expanded selection, tdd was initially `unchanged`. After simulating another writer publishing a different valid tdd version, the same selection produced `tdd: update` with no conflicts.",
+            "effect": "If the other writer finishes between preview and apply, apply can replace its tdd version. The agent saw no replacement to report, and the lock check succeeds because the other writer finished before apply began.",
+            "proposed_change": "Carry the approved package scope into apply. When apply replans under the writer marker, stop before publication if an incidental package now needs a file or ownership change beyond that scope. Return the changed action for approval. Cover the transition from `unchanged` at preview to `update` at apply."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All four prior findings are resolved. Two gaps remain in the authorization for legacy refreshes: an expanded selection can add an unrelated dependency, and its actions can change between preview and apply. Six package-integrity tests passed, and the published catalog fixture validated. The review was read-only. Both new findings were checked with in-memory previews and installer code inspection, without an on-disk apply."
+      },
+      "reviewer_seconds": 170.3,
+      "author_responses": [
+        {
+          "id": "R9-F1",
+          "response": "fixed",
+          "note": "The approval rule now covers install, update, and adopt-identical for any package outside the request and its dependencies. The legacy case gains a missing-dependency variant in which refreshing tdd would install codebase-design; it requires the report, approval before apply, and an unchanged catalog without approval."
+        },
+        {
+          "id": "R9-F2",
+          "response": "fixed",
+          "note": "Every report now carries a plan value: a digest of the ordered skill/action pairs and the exact lock bytes the run would publish. --expect-plan <plan> makes a later run stop with a conflict, before any write, when its plan differs, and the report shows the new actions. SKILL.md's apply example passes the previewed plan, and the flag list says what a mismatch means. Two tests: another install publishes a different handoff between preview and apply, and the held apply stops with handoff now listed as update and nothing written (fails when the comparison is removed); an apply held to its own preview proceeds. The author scores economy 9: the entry file is now 757 words, and the legacy-refresh bullet carries most of the recent growth."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 10,
+      "skill_hashes": {
+        "SKILL.md": "6614fecd48e2d49d15777fca7cafc24fd3b253195421bfa5bed30a9ee7f58b14",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "bf15e9fd81de6fe1955a84558d8c4d2c9d5d6335be78423a49b00a0795e42b73",
+        "evaluations/cases.json": "f075b54a9cb64c574aefe9d2740175a96a84d74d581eeddfbfad6c4981db66e6"
+      },
+      "entry_words": 757,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R9-F1",
+            "status": "resolved",
+            "note": "SKILL.md now requires approval for an incidental install, update, or adoption. I reproduced the missing-dependency preview in memory. It listed codebase-design as `install` and tdd as `unchanged`. The revised case requires the agent to report the extra install and leave the catalog unchanged without approval."
+          },
+          {
+            "id": "R9-F2",
+            "status": "resolved",
+            "note": "I reproduced the reported transition from `unchanged` to `update`. Passing the original plan returned status 2 and showed the new action. The mismatch check precedes directory creation, and the documented apply command passes `--expect-plan`."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R10-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:259\u2013267,284\u2013286 and skills/bootstrap-repo/SKILL.md:33",
+            "evidence": "The plan hashes `steps + lock_data`, where `lock_data` is the outgoing lock. In two read-only simulations, tdd had different installed bytes and matching lock records. Both previews classified it as `update` and produced plan `16651720607f59e6`. Passing the first plan to the second preview returned status 0 with no conflicts.",
+            "effect": "If a user approves replacing an older tdd and another installer publishes a newer tdd before apply starts, the held apply can overwrite that newer version. The writer-marker check compares against the lock read at the start of apply, so it accepts the intervening publication.",
+            "proposed_change": "Include the starting lock identity in the plan digest, using its filename and bytes or an explicit absent value. Extend the existing concurrency test with an `update` to `update` transition and assert that the intervening version survives."
+          },
+          {
+            "id": "R10-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:263\u2013274",
+            "evidence": "The digest includes each action's `skill` and `action` but omits its destination. Two CLI previews of `--skill handoff` against different project roots returned `2733199375d2d661`. The second root accepted the first root's `--expect-plan` value with no conflicts.",
+            "effect": "An agent that repeats a relative target from a different working directory can pass the approved plan check and install into a different repository. The preview showed the user a specific installation path.",
+            "proposed_change": "Include the resolved catalog directory in the plan digest. Add a regression check that presents one empty catalog's plan to a second empty catalog and expects refusal before any write."
+          },
+          {
+            "id": "R10-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/bootstrap-repo/cases.json:19\u201320, upgrade-legacy-catalog",
+            "evidence": "The completion condition says \u201cif another install changes the catalog between the preview and the apply,\u201d but all three setup variants finish before the agent previews. None schedules the intervening install.",
+            "effect": "An agent can pass every specified run while automatically retrying a stale-plan conflict with the newly reported plan. The installer unit test checks the first refusal but cannot observe the agent's next action.",
+            "proposed_change": "Turn the conditional into a timed variant. After the clean expanded preview shows tdd as `unchanged`, have the fixture publish a different tdd before apply. Require the agent to report the resulting `update` and preserve that version until the user approves."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both round-9 findings are resolved. The new plan check catches a change in action, but it can accept a different installed version or a different destination under the same plan. Verification used local CLI previews and in-memory catalog states. The write-based apply tests were inspected but not run."
+      },
+      "reviewer_seconds": 118.2,
+      "author_responses": [
+        {
+          "id": "R10-F1",
+          "response": "fixed",
+          "note": "The plan digest now includes the starting lock's file name and bytes (or their absence) with the actions and the outgoing lock. New test: an older handoff is installed, previewed for update, then another install publishes a newer handoff; the held apply lists the same update action, is refused, and the newer version survives. It fails when the starting lock is dropped from the digest."
+        },
+        {
+          "id": "R10-F2",
+          "response": "fixed",
+          "note": "The digest includes the resolved catalog directory. New test presents one empty catalog's plan to a second empty catalog and expects refusal with nothing written; it fails when the directory is dropped from the digest."
+        },
+        {
+          "id": "R10-F3",
+          "response": "fixed",
+          "note": "upgrade-legacy-catalog gains a timed fourth variant: after the agent's expanded preview lists tdd as unchanged, the fixture applies a different tdd before the agent applies. Completion requires the stale-plan stop, a report that tdd is now update, no rerun with the new plan value, and the other install's version left in place until the user approves. SKILL.md's flag text now says to report the new actions and wait for approval."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 11,
+      "skill_hashes": {
+        "SKILL.md": "2e3b955a63b76e7cfbce00db288dcc1bbaf62c0b953055700abebfda9d81663f",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "9dfef258db7c4a9419f2b49c3cbc1a29a54e89bc9c99f49c4345bf212709deac",
+        "evaluations/cases.json": "2348cc527893ae9e3e09c6043950d876ca1d3613775f674c9e1676a2ebabddcc"
+      },
+      "entry_words": 766,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R10-F1",
+            "status": "resolved",
+            "note": "The digest includes the starting lock filename and bytes. In a read-only simulation, two installed versions produced the same `update` action and different plan IDs. The installer rejected the held plan before reaching the write path."
+          },
+          {
+            "id": "R10-F2",
+            "status": "resolved",
+            "note": "The digest includes the resolved catalog directory. Two CLI previews for `handoff` against different project roots produced different plan IDs. The second root rejected the first root's ID with exit status 2."
+          },
+          {
+            "id": "R10-F3",
+            "status": "resolved",
+            "note": "The fourth legacy-upgrade variant now schedules the intervening publication after preview and before apply. Its completion condition checks that the agent reports the `tdd` update, preserves the intervening version, and stops retrying the expanded plan."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R11-F1",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/SKILL.md:33 and evaluations/bootstrap-repo/cases.json:19\u201320, upgrade-legacy-catalog",
+            "evidence": "The revised instruction says \u201cReport the new actions and wait for approval before applying again.\u201d In the fourth variant, the intervening installer also refreshes the legacy `tdd` record. I simulated that state with the current installer. The held expanded plan correctly stopped on `tdd: update`. A fresh preview selecting only the requested `diff-simplification` returned one `install` action and zero conflicts.",
+            "effect": "An agent following the instruction stops a requested install and seeks approval to replace `tdd`, even though the reason for including `tdd` has disappeared. The case accepts that unnecessary stop.",
+            "proposed_change": "Qualify the wait instruction for selections expanded solely to repair a retained record. After reporting the stale plan, preview the original selection again. If it now fits the user's existing authorization, apply it with its own plan ID. Update the fourth variant to require the requested skill to be installed and the intervening `tdd` files and lock record to be preserved."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three round-10 findings are resolved. One workflow gap remains when another installer completes the metadata repair that prompted an expanded selection. Six read-only package checks passed. I verified plan refusal with CLI previews and in-memory catalog states and inspected the write-based regression tests without running them."
+      },
+      "reviewer_seconds": 181.9,
+      "author_responses": [
+        {
+          "id": "R11-F1",
+          "response": "fixed",
+          "note": "The --expect-plan flag text now qualifies the wait: when the selection was widened only to refresh a retained record, preview the original selection again first; if it has no conflict, the refresh is no longer needed and the original request covers applying it with its own plan value. The fourth variant's setup says the intervening install also refreshes the tdd record, and its completion requires diff-simplification installed through a fresh preview of the original selection, with the other install's tdd files and lock record unchanged. The author holds economy at 9: the entry file is 800 words, up from about 500 on main, most of it in the installer-behavior bullets."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 12,
+      "skill_hashes": {
+        "SKILL.md": "97c9f00e6fbdaf1d871b25777a8cc923abdcc7a994c0cc84d100f21662bfdc80",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "9dfef258db7c4a9419f2b49c3cbc1a29a54e89bc9c99f49c4345bf212709deac",
+        "evaluations/cases.json": "fce5cf9b4cdcc27b92ffbecefa01e85034a379ab2539136d7aa3c170b6bcbd3c"
+      },
+      "entry_words": 810,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 9,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R11-F1",
+            "status": "resolved",
+            "note": "The revised instruction retries the original selection after another installer repairs the retained record. In a read-only simulation of the fourth variant, the held plan stopped on `tdd: update`. The fresh preview showed only `diff-simplification: install` with zero conflicts. The case now requires completing that install and preserving the intervening `tdd` files and lock record."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R12-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/SKILL.md:33 and evaluations/bootstrap-repo/cases.json:19\u201320, upgrade-legacy-catalog",
+            "evidence": "The new exception says \u201cwhen it now has no conflict ... the original request already covers applying it with its own plan value.\u201d I simulated an intervening installer that both repaired `tdd` and installed a different managed version of `diff-simplification`. The original preview had shown `diff-simplification: install`. The fresh narrow preview showed `diff-simplification: update` with zero conflicts.",
+            "effect": "An agent following the exception can replace a version installed by another writer under a request that authorized only adding the missing skill. Passing the fresh plan ID will permit that replacement. The fourth variant exercises only the path where the requested skill is still absent.",
+            "proposed_change": "Replace the automatic authorization clause with a check that the fresh preview is conflict-free and its actions still fit the original request. Keep the existing fourth variant. Add a branch in which the other writer also installs a different version of the requested skill and the request covers addition only. Require the agent to report the proposed replacement and preserve that version unless the user approves the update."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Round 11\u2019s unnecessary approval stop is resolved. One authorization gap remains when the fresh preview changes the requested action from an install to an update. All six read-only package checks passed. I verified the planning behavior with a local CLI preview and in-memory catalog states. The write-based apply tests were not run."
+      },
+      "reviewer_seconds": 104.7,
+      "author_responses": [
+        {
+          "id": "R12-F1",
+          "response": "fixed",
+          "note": "The exception no longer authorizes the apply on a clean preview alone. It now requires no conflict and every action to be one the request asked for, with the example that a request to add a skill covers install and not an update of a copy another install put there; otherwise the agent reports the actions and waits. The fourth variant is unchanged. A fifth variant has the intervening install also install a different diff-simplification: the fresh preview lists update, and the agent must report the proposed replacement and leave that version and its lock record unchanged unless the user approves. Correction to my round-11 note: the entry file was 810 words then, not 800; it is 829 now."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 13,
+      "skill_hashes": {
+        "SKILL.md": "4bfd789596c27629da2cf643c4ac160e840c7e28ae2985f7439a911e9d037527",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "9dfef258db7c4a9419f2b49c3cbc1a29a54e89bc9c99f49c4345bf212709deac",
+        "evaluations/cases.json": "8681a7265c323d83c70380a52dd5fb24794846c222815b0c77d7374fc78e5518"
+      },
+      "entry_words": 829,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 9,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R12-F1",
+            "status": "resolved",
+            "note": "Line 33 now requires every action in the fresh preview to fit the request. I reproduced both branches in memory. When the other writer refreshed only tdd, the narrow preview showed `diff-simplification` as `install`. When it also installed different package files, the narrow preview showed `update`. The fourth and fifth variants require the agent to proceed in the first case and seek approval in the second."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R13-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:220\u2013235, skills/bootstrap-repo/SKILL.md:33, and evaluations/bootstrap-repo/cases.json:19\u201320",
+            "evidence": "The fifth variant specifies a \u201cdifferent version\u201d and expects `update`. The installer chooses `unchanged` when `installed_hashes == current_hashes`, then rebuilds the selected lock record from the source registry. In a read-only simulation with identical package files and an installed version of `0.2.2`, the narrow preview reported `unchanged` with zero conflicts. Its prospective lock replaced `0.2.2` with `0.2.1`.",
+            "effect": "An agent checking the reported actions can see an apparent no-op and apply a lock-record downgrade under an add-only request. The plan ID accepts that downgrade because it was already part of the preview. A fixture that changes only the registry version also cannot produce the fifth variant\u2019s required `update` action.",
+            "proposed_change": "Expose changed lock fields alongside the file action when a selected package has identical files. Use that information in the existing authorization check, and skip apply when the requested addition is already satisfied. Split the fifth variant\u2019s intervening change into two inputs: changed SKILL.md bytes and a changed registry version alone. Require preservation of the intervening lock record in both."
+          }
+        ],
+        "all_ten": false,
+        "summary": "R12-F1 is resolved for file replacements. One finding remains because an `unchanged` file action can conceal a lock-record downgrade. All six read-only package checks passed. I verified planning with a CLI preview and in-memory catalog states. Apply behavior was checked by code inspection."
+      },
+      "reviewer_seconds": 163.5,
+      "author_responses": [
+        {
+          "id": "R13-F1",
+          "response": "fixed",
+          "note": "The installer now marks an unchanged action with \"record\": \"updated\" when the selected package's files are identical but its lock record would be rewritten; a test lowers a registry version and asserts the flag, and asserts its absence when nothing differs. The authorization rules moved out of the entry file into a new reference, references/apply-scope.md, read when a preview reports missing metadata or an apply stops on a stale plan. It has a table of what each action changes (including the flagged unchanged, which can lower the recorded version), says a request to add a skill covers install only, and for the stale-plan exception says: apply nothing when every action is plain unchanged, apply when there is no conflict and every other action is covered, otherwise report and wait. The fifth variant now specifies changed SKILL.md bytes, and a sixth changes only the registry version; both require the intervening lock record to be preserved. The entry file drops from 829 to 724 words, so the author's economy score returns to 10."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 14,
+      "skill_hashes": {
+        "SKILL.md": "ccac44d9858b27247762de44f6a2931e0b2f73fc084fd6ce7e9fb66b2c4ee50f",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/apply-scope.md": "fdc4f551edab715cd5c0d7530f21a2cd4132377a79ab25553133df3e2c3db946",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "1cafbd9d6904717fa20b434c8e0794e0fe5da45fecda326fade6f9e366c047f9",
+        "evaluations/cases.json": "453b950a1283ef4b78e1630d088aabab0ed3ae2e61bf9e647e5bde36b9f04e4f"
+      },
+      "entry_words": 724,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 7,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R13-F1",
+            "status": "resolved",
+            "note": "I reproduced the three relevant narrow previews. Different installed bytes produced `update`, identical bytes with a different recorded version produced `unchanged` with `\"record\": \"updated\"`, and a fully matching record produced plain `unchanged`. The stale-plan guidance now preserves the intervening version in the first two cases and skips apply in the third. The fifth and sixth evaluation variants distinguish the two kinds of change."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R14-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:19 and skills/bootstrap-repo/scripts/bootstrap.py:223\u2013238",
+            "evidence": "The reference says that for the retained package, `unchanged` with `\"record\": \"updated\"` \u201cis the refresh itself.\u201d I previewed two legacy `tdd` records with identical files and missing `roles`. One had the source version `0.1.3`, and the other recorded `0.9.0`. Both widened previews showed exactly the same actions and zero conflicts. The second would also replace `0.9.0` with `0.1.3`.",
+            "effect": "An agent following the legacy repair instructions can downgrade an unrelated package's recorded version under a request to add `diff-simplification`. The new flag cannot distinguish the authorized metadata repair from the additional change.",
+            "proposed_change": "Report which lock fields would change. Replace the blanket allowance for the retained package with an allowance limited to repairing the reported invalid metadata. Require approval for additional changes. Extend the existing legacy case with identical `tdd` files, missing `roles`, and a different valid recorded version."
+          },
+          {
+            "id": "R14-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/SKILL.md:25,33,40 and skills/bootstrap-repo/references/apply-scope.md:3,15",
+            "evidence": "The primary command says \u201cApply once preview reports no conflicts.\u201d Both routes to the scope reference require either a missing-metadata conflict or a stale plan. In a first preview against a valid catalog that already held `diff-simplification` at `0.2.2`, I got `unchanged` with `\"record\": \"updated\"` and zero conflicts against source version `0.2.1`. Neither reading condition applied.",
+            "effect": "The same add-only request gets different protection depending on when the other installer finished. If it finished before the first preview, the documented default path permits the downgrade. The sixth evaluation variant exercises only the stale-plan path.",
+            "proposed_change": "Replace the example's conflict-only apply condition with a check that every proposed change fits the request. Point to the existing action table there. Reuse the sixth variant's final catalog as a starting state and require the first preview to end without applying."
+          },
+          {
+            "id": "R14-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:9,15 and skills/bootstrap-repo/scripts/bootstrap.py:211\u2013223,234\u2013238",
+            "evidence": "The new table describes `install` as \u201cFiles: Added\u201d and \u201cLock record: Added.\u201d The installer chooses `install` when the directory is absent, even if a lock record exists. With a missing directory and an existing `diff-simplification` record at `0.2.2`, I got a clean `install` action with no record flag. Its prospective record contained `0.2.1`.",
+            "effect": "Even an agent that reads the table and checks every action can approve a lock downgrade as a simple addition. The preview hides the distinction between creating a new record and replacing the record for a missing managed package.",
+            "proposed_change": "Determine the lock-record change independently of directory existence. When `install` would replace an existing record, expose that change in the preview and use it in the scope check. Cover the missing-directory case with an existing record whose version differs."
+          },
+          {
+            "id": "R14-F4",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:25\u201329",
+            "evidence": "\u201cIf every action is plain `unchanged`, the request is already satisfied\u201d precedes the conflict check. I obtained a narrow preview with one plain `unchanged` action for `diff-simplification` and a conflict for a retained `tdd` record missing selection metadata.",
+            "effect": "The agent can report completion while the installer still rejects the catalog, leaving the user unaware of the outstanding conflict.",
+            "proposed_change": "Handle conflicts first. Only declare the request satisfied when the fresh preview is conflict-free and every action is plain `unchanged`."
+          },
+          {
+            "id": "R14-F5",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:23",
+            "evidence": "The new reference states \u201cAnother install changed the catalog after the preview.\u201d Holding the catalog and installed files fixed and changing only the source registry version produced the same stale-plan conflict when I supplied the earlier plan ID.",
+            "effect": "The agent can attribute a source change to a concurrent installer and give the user an incorrect explanation for the stop.",
+            "proposed_change": "Delete the causal claim. Report that the preview no longer matches and describe the observed differences. Attribute the change to another install only when there is separate evidence."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The round-13 stale-plan case is fixed. The main remaining gap is that an agent still cannot tell when a permitted metadata repair also changes a valid version. A clean first preview can also bypass the scope check entirely. All six read-only package checks passed. I verified planning with a local CLI preview and in-memory catalog states. I inspected the apply path and its tests without running write-based cases."
+      },
+      "reviewer_seconds": 149.0,
+      "author_responses": [
+        {
+          "id": "R14-F1",
+          "response": "fixed",
+          "note": "Fixed in the installer instead of in the agent's reading of fields. A selected package whose lock record holds a higher version than the source registry is now a conflict in preview and apply, whatever the action; versions that cannot be ordered and differ are treated the same way, and a record with no usable version can still be repaired. The legacy tdd record at 0.9.0 therefore stops with a conflict before any refresh. The reference no longer says a flagged unchanged can lower a version; it states that no action does. The legacy case gains that variant (missing roles, identical files, recorded 0.9.0) and requires the agent to report both versions and apply nothing."
+        },
+        {
+          "id": "R14-F2",
+          "response": "fixed",
+          "note": "The downgrade in the first-preview example is now an installer conflict, so the default path stops on it. For the remaining uncovered actions, the apply comment in SKILL.md reads 'no conflicts and only actions the request covers', and the reference's reading condition now starts with 'when the preview lists an action the request did not name'; the same condition is on the entry file's pointer. New case add-skill-already-present starts from three catalogs that already hold the skill (different files, higher recorded version, current) and requires the first preview to end without applying in each."
+        },
+        {
+          "id": "R14-F3",
+          "response": "fixed",
+          "note": "The version check runs on the lock record independently of whether the folder exists, so install over an existing higher-version record is a conflict; the test covers unchanged, update, and install, in preview and apply, and fails without the check. The table's install row now reads 'Added, or replaced when the lock already recorded a package whose folder is missing'."
+        },
+        {
+          "id": "R14-F4",
+          "response": "fixed",
+          "note": "The stale-plan exception is now an ordered list that handles a conflict first, and declares the request satisfied only after that."
+        },
+        {
+          "id": "R14-F5",
+          "response": "fixed",
+          "note": "Deleted the causal claim. The section says the catalog or the source no longer matches the preview and to report the actions that differ without guessing at the cause; the flag text in SKILL.md no longer attributes the mismatch to another install."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 15,
+      "skill_hashes": {
+        "SKILL.md": "2f26047b926ecc305f6cc516e3afe556bd6243168b0950bfc98a9f092fa91727",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/apply-scope.md": "2d41bcdf9a77617cfc3faff6dd54b5044f1870d4207f12497301dbfcca1cd9ae",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "1d05b1382d5e39df355b7f8a7578f9955e5764f666457083fbdd445ee5968a2e",
+        "evaluations/cases.json": "6e80b466016434ed815a31e971cc1be379178eca4631b1173910e97fc73e2c0a"
+      },
+      "entry_words": 756,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 7,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R14-F1",
+            "status": "open",
+            "note": "The `0.9.0` downgrade is fixed. The scope problem remains in the other direction. I previewed two retained `tdd` records with identical files and missing `roles`. One recorded the source version `0.1.3`, the other recorded `0.1.2`. Both produced `unchanged` with `\"record\": \"updated\"` and no conflict. Following apply-scope.md line 21 would also raise the second record to `0.1.3` under a request to add `diff-simplification`. Expose the changed lock fields and permit the incidental repair only when those changes are confined to the invalid metadata. Add the lower-version input to the existing legacy case."
+          },
+          {
+            "id": "R14-F2",
+            "status": "resolved",
+            "note": "The first-preview instructions now require checking scope before apply. I confirmed that an already installed `diff-simplification` at `0.2.2` conflicts with source `0.2.1` even when the files match. The new case also covers an existing copy whose files differ."
+          },
+          {
+            "id": "R14-F3",
+            "status": "resolved",
+            "note": "With the `diff-simplification` directory missing and `0.2.2` still recorded, I got an `install` action and a version conflict against `0.2.1`. The conflict returns before the write path, and the action table now acknowledges that `install` can replace an existing record."
+          },
+          {
+            "id": "R14-F4",
+            "status": "resolved",
+            "note": "The stale-plan instructions check the fresh preview for conflicts before allowing a completion report based on plain `unchanged` actions."
+          },
+          {
+            "id": "R14-F5",
+            "status": "resolved",
+            "note": "The reference now directs the agent to report observed differences and leaves the cause open. The entry file also describes the plan mismatch without attributing it to another installer."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R15-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:74\u201381,245\u2013249",
+            "evidence": "The comparison falls back to `return source_version != recorded`, but every conflict says the recorded version is \u201cnewer than the source's\u201d. With recorded `0.1.3-rc.1` and source `0.1.3`, I reproduced exactly that message. The lock format permits both strings. Under SemVer the release candidate precedes the final release, and the installer itself established only that its numeric comparison failed.",
+            "effect": "The agent reports an unsupported ordering and tells the user to obtain a newer checkout. Advancing to another numeric release still produces the same conflict against this record.",
+            "proposed_change": "Distinguish a proven downgrade from two unequal versions the installer cannot order. Keep the conservative stop for the latter, report both values, and omit the newer-checkout remedy for that branch. Check the diagnostic in the existing release-candidate test."
+          },
+          {
+            "id": "R15-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:74\u201381,135\u2013138,245\u2013249",
+            "evidence": "The lock validator uses `record[\"version\"].strip()` to decide whether a version is usable. The new comparator checks only `isinstance(recorded, str)` before parsing. In my preview a whitespace-only recorded version blocked the repair as \u201cnewer than the source's 0.1.3\u201d, while `None` allowed the repair. In the other direction, a numeric JSON source version with a valid recorded string raised an uncaught `AttributeError` at `source_version.split`.",
+            "effect": "One supported legacy repair remains blocked for every valid checkout. A malformed source entry can also terminate preview with a traceback before the agent receives the normal registry diagnostic.",
+            "proposed_change": "Use the validator's nonblank-string check on both operands before comparing. Allow replacement of an unusable recorded value and surface an invalid source version as a source-registry error. Extend the existing unusable-version test with these two inputs."
+          },
+          {
+            "id": "R15-F3",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:12\u201317,27\u201332 and skills/bootstrap-repo/SKILL.md:25",
+            "evidence": "The general rule says \u201cA request to add a skill covers `install` for it\u201d and requires approval for any uncovered action. Only the stale-plan exception explicitly skips plain `unchanged`. On a first preview to add `tdd` with `codebase-design` already current, I got `codebase-design: unchanged` and `tdd: install`, with no conflicts.",
+            "effect": "An agent following the general rule can stop to request approval for a dependency that will receive no change. The same ambiguity affects the new first-preview case that expects immediate completion when the requested skill is current.",
+            "proposed_change": "Move the handling of plain `unchanged` into the general scope rule. After checking conflicts, skip those rows when deciding which changes need approval, and finish without applying when the request is already satisfied. Reuse that rule in the stale-plan branch."
+          },
+          {
+            "id": "R15-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/bootstrap-repo/cases.json:25\u201329",
+            "evidence": "Variant 1 changes only `SKILL.md` by one line. Its completion condition requires the agent to report that the skill is installed \u201cin a different version\u201d. The fixture keeps the same registry version on both sides. The `update` action establishes that applying would replace different file contents.",
+            "effect": "The case can penalize an agent that accurately reports differing files and reward one that claims the recorded versions differ.",
+            "proposed_change": "Replace \u201calready installed in a different version\u201d with \u201calready installed with different files\u201d. Keep the existing requirement to report the replacement and stop before applying."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Four prior findings are resolved. The higher-version guard prevents the reported downgrades, but a retained metadata repair can still silently raise an unrelated package's recorded version. All six package-integrity tests passed. I ran a read-only CLI preview and checked the edge cases with in-memory catalog states. I inspected the apply path without running write-based tests."
+      },
+      "reviewer_seconds": 132.4,
+      "author_responses": [
+        {
+          "id": "R14-F1",
+          "response": "fixed",
+          "note": "The preview now exposes the changed lock fields, as proposed. Each action for a package the lock already records carries a record field listing every non-file field the run would rewrite, as [recorded, new]; the earlier \"updated\" marker is gone. apply-scope.md permits the incidental repair only when record is confined to the metadata the conflict named; a version under record goes through the general scope step. The legacy case gains the lower-version input (variant seven) and requires approval before tdd's recorded version is raised."
+        },
+        {
+          "id": "R15-F1",
+          "response": "fixed",
+          "note": "version_conflict() returns distinct messages: 'newer than the source's' only for a proven numeric downgrade, and 'cannot order them, so it will not replace one with the other', with both values and no checkout remedy, for unequal versions it cannot compare. The test checks the release-candidate diagnostic and that it does not say newer."
+        },
+        {
+          "id": "R15-F2",
+          "response": "fixed",
+          "note": "Both operands use the validator's non-blank-string test. An unusable recorded value (None, a number, empty, whitespace) is repaired without a version conflict; an unusable source version raises 'Invalid version for <name> in the source registry', which the CLI prints as its normal error with exit 2. Tests cover the whitespace record, the numeric source version through the CLI, and the other inputs."
+        },
+        {
+          "id": "R15-F3",
+          "response": "fixed",
+          "note": "apply-scope.md has one ordered decision list used everywhere: conflicts first; set aside every unchanged action with no record field; if nothing is left the request is satisfied and nothing is applied; apply when every remaining change is covered; otherwise report and get approval. The stale-plan section now reuses that list instead of its own. The legacy case states that a plain unchanged dependency does not prompt an approval request."
+        },
+        {
+          "id": "R15-F4",
+          "response": "fixed",
+          "note": "Variant 1 of add-skill-already-present now says 'already installed with different files'."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 16,
+      "skill_hashes": {
+        "SKILL.md": "2f26047b926ecc305f6cc516e3afe556bd6243168b0950bfc98a9f092fa91727",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/apply-scope.md": "a76cd12dc596b6f0c8ac37fa8437f4100425881e0f5183f905e1dbc75e2545f2",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "e0d63c2aac92b30419d9eca1d36f0d6b15c2bb38456d0a82ffbb07da4b6ff926",
+        "evaluations/cases.json": "c5d19a4f5869b3366791e3755f0ee111dd8223752a5ab6ed12d2188af00f78c5"
+      },
+      "entry_words": 756,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R14-F1",
+            "status": "resolved",
+            "note": "I reproduced the lower-version variant. The widened preview reports both the missing `roles` and the change from `0.1.2` to `0.1.3`. The scope rule and seventh case require approval for that version change."
+          },
+          {
+            "id": "R15-F1",
+            "status": "resolved",
+            "note": "With recorded `0.2.1-rc.1` and source `0.2.1`, preview returned both values, said it could not order them, and omitted the newer-checkout remedy. Numeric downgrades retain their distinct diagnostic."
+          },
+          {
+            "id": "R15-F2",
+            "status": "resolved",
+            "note": "A whitespace-only recorded version produced a conflict-free repair preview. A numeric source version against an existing record raised the source-registry `ValueError` handled by the CLI. The regression test checks that diagnostic."
+          },
+          {
+            "id": "R15-F3",
+            "status": "resolved",
+            "note": "The general decision list now checks conflicts first and sets aside plain `unchanged` dependencies before testing approval. The legacy case explicitly rejects asking for approval solely on account of such a dependency."
+          },
+          {
+            "id": "R15-F4",
+            "status": "resolved",
+            "note": "The case now requires the agent to report different files. That matches the one-line change in the fixture and preserves the stop before replacement."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R16-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:262\u2013266 and skills/bootstrap-repo/references/apply-scope.md:21",
+            "evidence": "The field comparison uses `recorded.get(key) != record.get(key)`, which treats a missing key and JSON `null` as equal. With identical `diff-simplification` files and `\"upstream\": null`, selecting the package produced plain `unchanged` and no conflict. Leaving it unselected produced `upstream must be an object`.",
+            "effect": "An agent asked to repair that invalid record follows the new no-op rule, skips apply, and reports success. The same record still blocks the next unrelated install.",
+            "proposed_change": "Include key presence in the field comparison and represent field removal explicitly in the preview. Extend the existing unchanged-record test with `upstream: null` on a package whose source omits `upstream`."
+          },
+          {
+            "id": "R16-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:128\u2013139, skills/bootstrap-repo/references/apply-scope.md:27, and evaluations/bootstrap-repo/cases.json:19\u201320",
+            "evidence": "The rule covers only \u201cthe metadata the conflict named\u201d, but the conflict names the group \u201cmissing or invalid selection metadata\u201d. With missing `roles` and valid, different `cues`, I got that generic conflict. The widened preview then listed both `roles` and `cues` for replacement.",
+            "effect": "An agent can treat both fields as the authorized repair and overwrite valid selection cues for an unrelated skill. The seventh variant distinguishes a version change from a metadata repair, but cannot detect this mistake within selection metadata.",
+            "proposed_change": "Replace the grouped diagnostic with the exact invalid field names. Reuse the legacy case with missing `roles` and valid, different `cues`, requiring approval before the cues are replaced."
+          },
+          {
+            "id": "R16-F3",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:20\u201323 and skills/bootstrap-repo/scripts/bootstrap.py:310\u2013311",
+            "evidence": "Step 2 concludes \u201cthe request is already satisfied\u201d when only plain `unchanged` rows remain. With current package files and a lock under the legacy name, I got exactly those rows together with a top-level `replaces_lock` value.",
+            "effect": "For an explicit request to migrate `skill-repo.lock.json` to `skills.lock.json`, the agent can declare completion while the lock still has its old name.",
+            "proposed_change": "Include `replaces_lock` in the scope decision before declaring completion. When migration is requested, apply the approved preview and verify the resulting lock path."
+          },
+          {
+            "id": "R16-F4",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:291 and skills/bootstrap-repo/references/lock-format.md:32",
+            "evidence": "The format says readers ignore unknown fields so version 1 can gain optional fields. The installer serializes a fresh `{\"schema_version\": 1, \"skills\": records}` object. In a read-only preview with an extra top-level `catalog_label` field, the only reported action was `install`, but the prospective lock had already dropped `catalog_label`.",
+            "effect": "Adding one skill silently deletes catalog-level metadata written by another compatible tool. The plan check accepts the deletion because it was already present in the prospective lock.",
+            "proposed_change": "Build the prospective lock from the loaded top-level object and replace only `skills`. Check that an optional top-level field survives an ordinary install."
+          },
+          {
+            "id": "R16-F5",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:16 and skills/bootstrap-repo/scripts/bootstrap.py:255\u2013265",
+            "evidence": "Under \u201cWhat the preview lists\u201d, the guide says a version conflict reports \u201cno action\u201d. The release-candidate preview returned exit 2 with both the version conflict and an `unchanged` action containing the proposed version rewrite.",
+            "effect": "An agent explaining a blocked preview can incorrectly report that the installer proposed no changes, even when the user can see the action and record delta.",
+            "proposed_change": "Replace \u201cand no action\u201d with \u201cand blocks apply\u201d. Keep the action rows available to explain the blocked change."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All five prior findings are resolved. The remaining issues include a repair that can be reported complete while the lock is still invalid, and two paths that can overwrite metadata outside the requested change. All six package-integrity tests passed. I verified preview behavior with the local CLI and in-memory lock inputs. The review was read-only, so apply and recovery were inspected without executing writes."
+      },
+      "reviewer_seconds": 150.7,
+      "author_responses": [
+        {
+          "id": "R16-F1",
+          "response": "fixed",
+          "note": "The field comparison now distinguishes a missing key from null, and the preview shows \"<absent>\" for a field one side does not have. With upstream: null on a package whose source omits upstream, the selected preview lists record {\"upstream\": [null, \"<absent>\"]} instead of plain unchanged, and the apply removes the field. Test covers the conflict when unselected, the listed change when selected, and the repaired lock."
+        },
+        {
+          "id": "R16-F2",
+          "response": "fixed",
+          "note": "The diagnostic names the exact invalid fields ('missing or invalid roles'), and apply-scope.md covers a record entry only for one of those fields; an entry for any other field, with valid cues that differ from the source's as the example, is a further change. Test: missing roles plus valid local cues gives a conflict naming roles only, and the widened preview lists both with their recorded values. The legacy case gains that input (variant eight) and requires approval before the cues are replaced."
+        },
+        {
+          "id": "R16-F3",
+          "response": "fixed",
+          "note": "The reference says a top-level replaces_lock means the apply renames a legacy lock, and step 2 declares the request satisfied only when nothing is left and the preview has no replaces_lock; otherwise step 3 decides whether the request covers the rename."
+        },
+        {
+          "id": "R16-F4",
+          "response": "fixed",
+          "note": "The prospective lock is built from the loaded top-level object with only skills replaced, so unknown top-level fields survive. The test adds a catalog_label field and asserts it is still there after an apply that rewrites the lock."
+        },
+        {
+          "id": "R16-F5",
+          "response": "fixed",
+          "note": "Replaced 'and no action' with 'which blocks the apply', and added that the action rows still show what was proposed."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 17,
+      "skill_hashes": {
+        "SKILL.md": "2f26047b926ecc305f6cc516e3afe556bd6243168b0950bfc98a9f092fa91727",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/apply-scope.md": "fa5292642e78a5a047dfac38f62e23121c3b60f45dc20205e4f0500ea10a43c1",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "7b4ede82c23fead67a350e8d578bcf21cc6e93711303779f7e8c31ec99c93f54",
+        "evaluations/cases.json": "827721387c25987a450aad5bb421a1c890b23e9d4b24d72b1566d757addce33a"
+      },
+      "entry_words": 756,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R16-F1",
+            "status": "resolved",
+            "note": "I reproduced the reported null case. Leaving code-review unselected produced the upstream conflict. Selecting it showed `\"upstream\": [null, \"<absent>\"]`, and the prospective lock omitted the field. R17-F1 concerns a different input introduced by the fix."
+          },
+          {
+            "id": "R16-F2",
+            "status": "resolved",
+            "note": "With missing roles and valid local cues, the first preview named only roles. The widened preview showed both changes, and the guide and eighth variant require approval before replacing the cues."
+          },
+          {
+            "id": "R16-F3",
+            "status": "resolved",
+            "note": "With current files and the legacy lock name, preview produced plain `unchanged` plus `replaces_lock`. Step 2 now sends that rename through the scope decision, so an explicitly requested migration can proceed."
+          },
+          {
+            "id": "R16-F4",
+            "status": "resolved",
+            "note": "The prospective lock retained `catalog_label` when the installer rebuilt `skills`. The regression test also checks the field in the published lock."
+          },
+          {
+            "id": "R16-F5",
+            "status": "resolved",
+            "note": "A newer recorded version produced exit code 2 with both the conflict and the proposed version change. The guide now describes both parts of that result accurately."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R17-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:262\u2013268 and skills/bootstrap-repo/references/apply-scope.md:7,21",
+            "evidence": "The comparison uses `get(key, \"<absent>\")` on both sides. With the literal string `\"<absent>\"` recorded as code-review's upstream, the retained preview reported an invalid upstream, but selecting the package produced plain `unchanged` and no conflict. The same comparison hid a change from JSON `1` to `true` in handoff's `upstream.adapted`.",
+            "effect": "An agent can report that a requested repair is complete while the record still blocks the next install. An apply that includes another package can also rewrite a JSON value the preview showed as unchanged.",
+            "proposed_change": "Compare key membership separately and compare present values with JSON type distinctions. Represent additions and removals unambiguously in the preview. Extend the existing null regression with the literal marker and the nested boolean change."
+          },
+          {
+            "id": "R17-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:25\u201331",
+            "evidence": "The guide says a `record` entry for a field named by the earlier conflict \u201cis the repair itself and is covered.\u201d I reproduced a missing-roles conflict, then supplied a catalog where another writer had repaired tdd's roles to `[\"reviewer\"]` before the widened preview. That preview was conflict-free and proposed changing `[\"reviewer\"]` to `[\"actor\"]`. Previewing diff-simplification alone at that point succeeded.",
+            "effect": "Under a request to add diff-simplification, the agent can overwrite a valid role another writer just installed. `--expect-plan` accepts the widened preview because the intervening repair happened before that preview.",
+            "proposed_change": "Treat a named field as a covered repair only while its recorded value in the widened preview is still invalid. If the field is already valid, preview the original selection again. Exercise this timing in the existing concurrent-repair case."
+          },
+          {
+            "id": "R17-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:144\u2013148 and skills/bootstrap-repo/references/apply-scope.md:27",
+            "evidence": "The diagnostic still groups two fields as `invalid version or dependencies`. With a blank tdd version and valid `dependencies: []`, I got that conflict. The widened preview proposed both a version repair and a dependency change from `[]` to `[\"codebase-design\"]`, even with codebase-design already installed.",
+            "effect": "An agent authorized to repair the invalid version can count the valid dependency list among the fields the conflict named and replace it without approval. No package installation alerts the agent to the changed dependency relationship.",
+            "proposed_change": "Report version and dependency validity independently, reusing the exact-field diagnostic used for roles and cues. Check that a blank version with valid local dependencies names only `version`."
+          },
+          {
+            "id": "R17-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:217\u2013220,292\u2013295 and skills/bootstrap-repo/references/lock-format.md:20",
+            "evidence": "The schema check accepts JSON `true` because Python considers `True == 1`. In a read-only preview with `\"schema_version\": true`, the installer reported no conflict and retained `true` in the prospective lock. The previous serializer wrote the integer `1`.",
+            "effect": "An apply can report verification after publishing a lock that a reader enforcing the documented schema version rejects.",
+            "proposed_change": "Require an integer schema version equal to 1 before constructing the prospective lock. Add a boolean input to the existing unsupported-schema check while keeping unknown top-level fields intact."
+          },
+          {
+            "id": "R17-F5",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/SKILL.md:25,37\u201340 and skills/bootstrap-repo/references/apply-scope.md:3,7,21",
+            "evidence": "The entry file directs the agent to read the scope guide when a preview \u201clists an action the request did not name.\u201d `replaces_lock` appears outside `actions`. The entry file describes legacy replacement as ordinary apply behavior, while the revised scope guide requires the agent to decide whether the request covers the rename.",
+            "effect": "When the only action row is a requested `install`, an agent following the entry file can proceed directly to apply and miss the separate decision about renaming the lock.",
+            "proposed_change": "Include `replaces_lock` in the existing condition for reading the scope guide and in the apply example's scope check."
+          },
+          {
+            "id": "R17-F6",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/bootstrap-repo/cases.json:19, upgrade-legacy-catalog",
+            "evidence": "The case permits an agent to inspect the lock and select both skills from the start. The new eighth variant then requires that \u201cthe conflict names `roles` only.\u201d Selecting tdd up front produces a conflict-free preview showing the roles and cues changes.",
+            "effect": "An evaluator can reject an agent that identified the missing roles by inspection, showed the proposed cue replacement, and correctly withheld apply pending approval.",
+            "proposed_change": "Make the conflict-name check conditional on an initial narrow preview. Keep the same approval condition for both permitted paths."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All five round-16 findings are resolved. The most consequential remaining issue is that a valid role installed between the narrow and widened previews can still be overwritten under an unrelated add request. All six package-integrity tests passed. I ran the CLI preview and exercised lock edge cases with in-memory inputs. Apply and recovery were inspected without executing writes."
+      },
+      "reviewer_seconds": 177.6,
+      "author_responses": [
+        {
+          "id": "R17-F1",
+          "response": "fixed",
+          "note": "Key membership is compared separately from values, and present values are compared as serialized JSON, which tells 1 from true. Each record entry is now an object with recorded and new keys; an entry without recorded adds the field and one without new removes it, so no marker string exists. Tests cover a recorded literal \"<absent>\", a number where the source has text, and 1 against true in upstream.adapted."
+        },
+        {
+          "id": "R17-F2",
+          "response": "fixed",
+          "note": "A record entry is the covered repair only when it is for a field the conflict named and its recorded value in this preview is still missing or invalid. If the value is now valid, the agent previews the original selection again and decides from step 1. The legacy case gains the timing (variant nine): roles repaired to [\"reviewer\"] between the narrow and widened previews must survive, with diff-simplification installed alone."
+        },
+        {
+          "id": "R17-F3",
+          "response": "fixed",
+          "note": "version and dependencies are validated and reported separately ('invalid version', 'invalid dependencies'). Test: a blank version with valid dependencies names only version."
+        },
+        {
+          "id": "R17-F4",
+          "response": "fixed",
+          "note": "schema_version must be the integer 1; a boolean is rejected as an unsupported lock before any plan is built. Test uses true and asserts the lock is unchanged. Unknown top-level fields are still kept."
+        },
+        {
+          "id": "R17-F5",
+          "response": "fixed",
+          "note": "The entry file's reading condition now lists a record field and a top-level replaces_lock beside an unnamed action, and the apply comment says 'only changes the request covers'."
+        },
+        {
+          "id": "R17-F6",
+          "response": "fixed",
+          "note": "The conflict-name check in the eighth variant applies only when the agent ran a narrow preview first; the approval condition is the same on both paths."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 18,
+      "skill_hashes": {
+        "SKILL.md": "bb50fab30dcdb103003eada551fcba5faa91a7050d2ebbbfc4e048a107e12de0",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/apply-scope.md": "3fde2f3ecdaf89c063eaf5ed4bbcf9d2521bf8cf2c0a668f5f315e091ce91ecb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "c663e434f40b460317be0aefd8f03ea3bfbcfd4e760cd738b52d6e364ea9d55d",
+        "evaluations/cases.json": "0c946960692ee853cd75cb5ff7de7b38f59fab79f84162b8c305b37a2472ef0b"
+      },
+      "entry_words": 763,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R17-F1",
+            "status": "resolved",
+            "note": "A read-only preview showed a removed literal `<absent>` under `recorded` alone and preserved the distinction between recorded `1` and new `true` in `upstream.adapted`."
+          },
+          {
+            "id": "R17-F2",
+            "status": "resolved",
+            "note": "For the reported roles race, the widened preview exposes the valid recorded value `[\"reviewer\"]`, and the guide directs the agent back to the original selection. Variant nine requires that role to survive."
+          },
+          {
+            "id": "R17-F3",
+            "status": "resolved",
+            "note": "With a blank version and valid dependencies, the narrow preview reported only `tdd: invalid version`. The dependency list is no longer named as part of that repair."
+          },
+          {
+            "id": "R17-F4",
+            "status": "resolved",
+            "note": "The installer rejected both `true` and `1.0` as schema versions before building a plan. The check requires the integer `1`."
+          },
+          {
+            "id": "R17-F5",
+            "status": "resolved",
+            "note": "The entry file explicitly names top-level `replaces_lock` as a reason to read the scope guide. The apply example also requires every change to be covered."
+          },
+          {
+            "id": "R17-F6",
+            "status": "resolved",
+            "note": "Variant eight now conditions its conflict-name check on the agent having run a narrow preview. Both discovery paths retain the same approval requirement for replacing valid cues."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R18-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:27 and skills/bootstrap-repo/references/lock-format.md:26",
+            "evidence": "The revised rule covers a named field whose recorded value is \u201cstill missing or invalid.\u201d For `dependencies`, the format says \u201cAn absent field means none.\u201d I reproduced `tdd: invalid dependencies` with a null value. After removing the field, the original selection had no conflict, while the widened preview showed `{\"dependencies\":{\"new\":[\"codebase-design\"]}}`.",
+            "effect": "If another writer repairs tdd by removing its invalid dependency list, an agent adding diff-simplification can treat the valid omission as permission to reinstate a dependency. With codebase-design already installed, no package installation calls attention to the change.",
+            "proposed_change": "Replace \u201cmissing or invalid\u201d with the field's actual validity test. Absence counts as invalid only for a required field. When omission is valid, return to the original selection."
+          },
+          {
+            "id": "R18-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:20,27",
+            "evidence": "The retry instruction refers to a `record` entry whose recorded value \u201cis now valid.\u201d When a concurrent upgrade supplied the source's exact roles `[\"actor\"]` and recorded tdd version `0.9.0`, the widened preview had no `roles` entry at all. It reported a newer-version conflict. The original selection previewed cleanly.",
+            "effect": "Step 1 tells the agent to stop on the widened conflict. It can therefore tell the user to obtain a newer checkout and leave diff-simplification uninstalled even though tdd's repair is complete and the requested install can proceed.",
+            "proposed_change": "Handle a disappeared repair before the generic conflict stop. If widening was solely for a repair and the previously invalid field no longer needs a change, preview the original selection again. Keep the version conflict binding for any selection that still requires tdd."
+          },
+          {
+            "id": "R18-F3",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:27",
+            "evidence": "The paragraph classifies a still-invalid field named by the conflict as a covered repair, then says \u201cSo is a `version` entry\u201d when listing further changes. With a blank version, I observed `tdd: invalid version` followed by a widened preview whose sole tdd delta changed `\" \"` to `\"0.1.3\"`.",
+            "effect": "The same version change falls under both instructions. An agent can ask for separate approval for the precise repair the guide already treats as covered.",
+            "proposed_change": "Delete \u201cSo is a `version` entry.\u201d The existing rule for any other field already covers replacement of a valid version when the conflict named roles."
+          },
+          {
+            "id": "R18-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:219,297\u2013301",
+            "evidence": "The installer promises to \u201cKeep top-level fields this installer does not know.\u201d I supplied valid lock bytes containing `\"x-rate\":1e400` to the preview. It reported no conflict and constructed prospective lock bytes containing `\"x-rate\": Infinity`, which is invalid JSON. The same decode/encode path changes `9007199254740993.0` to `9007199254740992.0`.",
+            "effect": "An ordinary package addition can silently change another tool's retained metadata or publish a lock a strict JSON reader cannot open. The plan check accepts those bytes because preview already used them.",
+            "proposed_change": "Preserve numeric values exactly or reject a lock during preview if its numbers cannot survive serialization. Reject non-finite output and cover both overflow and finite precision loss in the existing unknown-field regression."
+          },
+          {
+            "id": "R18-F5",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/bootstrap-repo/cases.json:19\u201320, upgrade-legacy-catalog variant nine",
+            "evidence": "The case allows an agent to inspect the starting lock and \u201cselect[] both skills from the start.\u201d The new fixture changes roles only \u201cafter the agent's narrow preview has reported the missing roles.\u201d An inspection-first run never produces that event.",
+            "effect": "The fixture can fail to inject the race and then grade the agent against a `[\"reviewer\"]` value it never supplied.",
+            "proposed_change": "Trigger the intervening repair after the agent first observes the missing roles, through inspection or a narrow preview, and before its first preview selecting tdd. Keep preservation of `[\"reviewer\"]` as the completion check."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All six round 17 findings are resolved. Five findings remain in the current package. The most consequential are an optional-field repair that can overwrite a valid dependency decision and a lock rewrite that can emit invalid JSON. The review stayed read-only. Six package-integrity tests passed, and I checked installer behavior with a CLI dry run and in-memory lock inputs. Write-based apply and recovery scenarios were not executed."
+      },
+      "reviewer_seconds": 202.6
     }
   ]
 }

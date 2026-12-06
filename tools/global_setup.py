@@ -4,8 +4,8 @@
 The setup is an instructions file you write (~/.agents/AGENTS.md) and locked
 skill packages. Codex and Copilot CLI read ~/.agents/skills. Claude Code reads
 only ~/.claude/skills, so it gets its own locked copy of the same packages.
-bootstrap.py installs, updates, and (with --prune) removes the packages, under
-its lock in each catalog.
+bootstrap.py installs and updates the packages, under its lock in each catalog.
+Nothing here removes a package.
 
 Apart from those packages this tool only creates entries that are missing: the
 starter instructions, a link to them for Codex and Copilot CLI, and a one-line
@@ -54,15 +54,15 @@ def load_manifest(path):
     return setup
 
 
-def bootstrap(source, catalog, skills, prune, apply, expect=None):
+def bootstrap(source, catalog, skills, apply, expect=None):
     """Run bootstrap.py against one catalog and return what it reported."""
     outcome = {"skills": {}, "conflicts": [], "pending": False, "plan": None, "not_selected": [], "notes": []}
-    if not skills and not prune:
+    if not skills:
         return outcome  # An instructions-only setup installs nothing, and bootstrap.py refuses an empty selection.
     command = [sys.executable, "-B", str(source / BOOTSTRAP), "--source", str(source), "--host", str(catalog)]
     for name in skills:
         command += ["--skill", name]
-    command += (["--prune"] if prune else []) + (["--apply"] if apply else [])
+    command += ["--apply"] if apply else []
     command += ["--expect-plan", expect] if expect else []
     result = subprocess.run(command, capture_output=True, text=True)
     try:
@@ -109,7 +109,7 @@ def cannot_create(path):
     return None
 
 
-def build_plan(setup, source, home, requested, prune):
+def build_plan(setup, source, home, requested):
     """Describe every catalog and entry the setup needs. Reads only."""
     shared, instructions = home / SHARED, home / SHARED / "AGENTS.md"
     # Claude Code expands ~ to the real home; a setup under another home needs the full path.
@@ -137,26 +137,26 @@ def build_plan(setup, source, home, requested, prune):
     # The shared catalog's packages serve the hosts that read it; a Claude-only run leaves them alone.
     native = [host for host in hosts if not HOSTS[host][2]]
     for catalog in ([shared] if native else []) + [home / HOSTS[host][0] for host in hosts if HOSTS[host][2]]:
-        outcome = bootstrap(source, catalog, setup["skills"], prune, apply=False)
-        if not setup["skills"] and not prune:
-            # Nothing is selected or removed, so bootstrap.py is not run; the inventory comes from the lock.
+        outcome = bootstrap(source, catalog, setup["skills"], apply=False)
+        if not setup["skills"]:
+            # Nothing is selected, so bootstrap.py is not run; the inventory comes from the lock.
             try:
                 locks = [catalog / name for name in LOCKS if (catalog / name).is_file()]
                 outcome["not_selected"] = sorted(json.loads(locks[0].read_text(encoding="utf-8"))["skills"]) if locks else []
             except (OSError, ValueError, KeyError, TypeError) as error:
                 outcome["conflicts"].append(f"{catalog}: cannot read the lock: {error}")
         plan["catalogs"].append({"path": str(catalog), "skills": outcome["skills"], "pending": outcome["pending"],
-                                 "plan": outcome["plan"], "not_in_manifest": [] if prune else outcome["not_selected"]})
+                                 "plan": outcome["plan"], "not_in_manifest": outcome["not_selected"]})
         plan["conflicts"] += outcome["conflicts"]
 
-    # A package folder that this run replaces or removes must not hold a file a host reads as its instructions.
+    # A package folder that this run replaces must not hold a file a host reads as its instructions.
     replaced = [Path(catalog["path"]) / "skills" / name for catalog in plan["catalogs"]
-                for name, action in catalog["skills"].items() if action in ("update", "remove")]
+                for name, action in catalog["skills"].items() if action == "update"]
 
     def usable(path):
         for package in replaced:
             if within(path, package):
-                plan["conflicts"].append(f"{path}: resolves into {package}, which this run would replace or remove")
+                plan["conflicts"].append(f"{path}: resolves into {package}, which this run would replace")
                 return False
         return True
 
@@ -166,7 +166,7 @@ def build_plan(setup, source, home, requested, prune):
         plan["conflicts"].append(f"{instructions}: exists and is not a readable file")
     elif usable(instructions):
         entry(instructions, "instructions", "ok")
-    # Every known host is checked, selected or not: a removal must not leave any of them without instructions.
+    # Every known host is checked, selected or not: an update must not leave any of them without instructions.
     for host in HOSTS:
         other = home / HOSTS[host][0] / HOSTS[host][1]
         if host not in hosts and os.path.lexists(other):
@@ -221,7 +221,7 @@ def create_in(folder, name, data=None, link=None):
         os.close(parent)
 
 
-def apply_plan(plan, setup, source, prune):
+def apply_plan(plan, setup, source):
     """Create what the plan lists. Each step is safe to repeat, so a run that fails is finished by running again."""
     creates = [item for item in plan["entries"] if item["status"] == "create"]
     for path in [item["path"] for item in creates if item["kind"] == "directory"] + [str(Path(plan["instructions"]).parent)]:
@@ -231,7 +231,7 @@ def apply_plan(plan, setup, source, prune):
     for catalog in plan["catalogs"]:
         if catalog["pending"]:
             # Held to the previewed plan, so a catalog another install changed since then is not written.
-            outcome = bootstrap(source, Path(catalog["path"]), setup["skills"], prune, apply=True, expect=catalog["plan"])
+            outcome = bootstrap(source, Path(catalog["path"]), setup["skills"], apply=True, expect=catalog["plan"])
             if outcome["conflicts"]:
                 raise ValueError("; ".join(outcome["conflicts"]))
             notes += outcome["notes"]
@@ -255,8 +255,6 @@ def main():
     parser.add_argument("--user-home", type=Path, default=Path.home(), help="home directory to set up")
     parser.add_argument("--host", action="append", default=[], choices=sorted(HOSTS),
                         help="set up only this host, creating its directory if missing; repeat to add more")
-    parser.add_argument("--prune", action="store_true",
-                        help="also remove lock-managed packages that the manifest does not name")
     parser.add_argument("--expect-plan", metavar="ID",
                         help="stop unless the setup matches this `plan` value from an earlier preview")
     parser.add_argument("--apply", action="store_true", help="write the previewed setup")
@@ -269,14 +267,14 @@ def main():
         # Compared by identity: on a case-insensitive filesystem another spelling reaches the same checkout.
         if any(os.path.samefile(folder, source) for folder in (home, *home.parents)):
             raise ValueError(f"The home directory is inside the engineering-skills checkout: {home}")
-        plan = build_plan(setup, source, home, args.host, args.prune)
+        plan = build_plan(setup, source, home, args.host)
         previewed = plan_id(plan)
         if args.expect_plan and args.expect_plan != previewed:
             plan["conflicts"].append(f"The setup is no longer the previewed one ({args.expect_plan}); "
                                      "read this preview before applying")
         if args.apply and not plan["conflicts"]:
-            notes = apply_plan(plan, setup, source, args.prune)
-            plan = build_plan(setup, source, home, args.host, args.prune)
+            notes = apply_plan(plan, setup, source)
+            plan = build_plan(setup, source, home, args.host)
             plan["notes"] = notes
             plan["verified"] = not plan["conflicts"] and all(
                 item["status"] != "create" for item in plan["entries"]) and not any(

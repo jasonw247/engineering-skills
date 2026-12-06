@@ -15,7 +15,6 @@ import tempfile
 
 REGISTRY = Path("skills/bootstrap-repo/references/registry.json")
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
-SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 # Lock format version 1 (references/lock-format.md). Writers use the generic
 # name and replace a lock still stored under the original name.
 LOCK, LEGACY_LOCK = "skills.lock.json", "skill-repo.lock.json"
@@ -75,11 +74,11 @@ def hashes(files):
 def unwritable(agents, destination, actions):
     """Directories this plan writes into that the account cannot, so a clean preview does not end in a partial apply."""
     needed = [agents]  # the writer marker, staging, and the lock
-    if any(action["action"] in ("install", "update", "remove") for action in actions):
+    if any(action["action"] in ("install", "update") for action in actions):
         needed.append(destination)  # Adopting a folder as it stands publishes only the lock.
     for action in actions:
         package = Path(action["path"])
-        if action["action"] in ("update", "remove") and package.is_dir() and not package.is_symlink():
+        if action["action"] == "update" and package.is_dir() and not package.is_symlink():
             # The folder is moved into staging and deleted there, which writes to every directory in it.
             needed += [Path(folder) for folder, _, _ in os.walk(package)]
     blocked = []
@@ -99,7 +98,27 @@ def still(path, expected):
         return False
 
 
-def select(registry, profile, requested, allow_empty=False):
+def version_conflict(name, source_version, recorded):
+    """Why the source must not replace a recorded version, or None. An unusable recorded value is repaired."""
+    def usable(version):
+        return isinstance(version, str) and version.strip()
+
+    if not usable(source_version):
+        raise ValueError(f"Invalid version for {name} in the source registry")
+    if not usable(recorded) or recorded == source_version:
+        return None
+    try:
+        lower = tuple(map(int, source_version.split("."))) < tuple(map(int, recorded.split(".")))
+    except ValueError:
+        return (f"{name}: the catalog records version {recorded} and the source has {source_version}; "
+                "the installer cannot order them, so it will not replace one with the other")
+    if lower:
+        return (f"{name}: the catalog records version {recorded}, newer than the source's {source_version}; "
+                "use a source checkout at least that new")
+    return None
+
+
+def select(registry, profile, requested):
     entries = registry["skills"]
     if profile and profile not in registry["profiles"]:
         raise ValueError(f"Unknown profile: {profile}")
@@ -121,7 +140,7 @@ def select(registry, profile, requested, allow_empty=False):
 
     for name in list(roots) + requested:
         visit(name)
-    if not selected and not allow_empty:
+    if not selected:
         raise ValueError("Choose --profile or at least one --skill")
     return selected
 
@@ -135,25 +154,26 @@ def catalog_conflicts(records, destination, selected):
             continue
         roles, cues = record.get("roles"), record.get("cues")
         use_when = record.get("use_when")
-        if not (
-            isinstance(roles, list) and roles
-            and all(role in ("actor", "reviewer") for role in roles)
-            and isinstance(use_when, str) and use_when.strip()
-            and isinstance(cues, list) and cues
-            and all(isinstance(cue, str) and cue.strip() for cue in cues)
-        ):
+        invalid = [field for field, valid in (
+            ("roles", isinstance(roles, list) and roles and all(role in ("actor", "reviewer") for role in roles)),
+            ("use_when", isinstance(use_when, str) and use_when.strip()),
+            ("cues", isinstance(cues, list) and cues and all(isinstance(cue, str) and cue.strip() for cue in cues)),
+        ) if not valid]
+        if invalid:
             remedy = (f"include --skill {name} in this upgrade"
                       if name not in selected else "fix the source registry entry")
-            conflicts.append(f"{name}: missing or invalid selection metadata; {remedy}")
+            # Name the fields: a repair is authorized for these and no others.
+            conflicts.append(f"{name}: missing or invalid {', '.join(invalid)}; {remedy}")
         if "upstream" in record and not isinstance(record["upstream"], dict):
             remedy = (f"include --skill {name} in this upgrade"
                       if name not in selected else "fix the source registry entry")
             conflicts.append(f"{name}: upstream must be an object; {remedy}")
         dependencies = record.get("dependencies", [])
-        if not (isinstance(record.get("version"), str) and record["version"].strip()
-                and isinstance(dependencies, list)
+        if not (isinstance(record.get("version"), str) and record["version"].strip()):
+            conflicts.append(f"{name}: invalid version")
+        if not (isinstance(dependencies, list)
                 and all(isinstance(dep, str) and NAME.fullmatch(dep) for dep in dependencies)):
-            conflicts.append(f"{name}: invalid version or dependencies")
+            conflicts.append(f"{name}: invalid dependencies")
         if name not in selected:
             try:
                 root = destination / name
@@ -165,7 +185,7 @@ def catalog_conflicts(records, destination, selected):
                 conflicts.append(f"{name}: retained package is invalid: {error}")
     if not conflicts:
         try:
-            select({"skills": records, "profiles": {}}, None, list(records), allow_empty=True)
+            select({"skills": records, "profiles": {}}, None, list(records))
         except ValueError as error:
             conflicts.append(f"Invalid catalog dependency closure: {error}")
     return conflicts
@@ -210,7 +230,7 @@ def current_lock(lock_path, legacy_path):
     return path, data
 
 
-def install(source, target, registry, selected, profile, apply, host=False, expect=None, prune=False):
+def install(source, target, registry, selected, profile, apply, host=False, expect=None):
     agents = target if host else target / ".agents"
     destination = agents / "skills"
     lock_path, legacy_path = agents / LOCK, agents / LEGACY_LOCK
@@ -224,7 +244,8 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
         raise ValueError(f"Both {LOCK} and {LEGACY_LOCK} exist in {agents}; remove the stale one")
     current, lock_bytes = current_lock(lock_path, legacy_path)
     lock = json.loads(lock_bytes.decode("utf-8")) if current else {"schema_version": 1, "skills": {}}
-    if lock.get("schema_version") != 1 or not isinstance(lock.get("skills"), dict):
+    # JSON true equals 1 in Python; the lock is republished as loaded, so only the integer will do.
+    if type(lock.get("schema_version")) is not int or lock["schema_version"] != 1 or not isinstance(lock.get("skills"), dict):
         raise ValueError(f"Unsupported or invalid installation lock: {current}")
 
     actions, conflicts, packages, records = [], [], {}, dict(lock["skills"])
@@ -261,28 +282,22 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
             record["upstream"]["path"] = entry["upstream_path"]
         records[name] = record
         actions.append({"skill": name, "action": action, "path": str(dest), "files": len(current_hashes)})
-
-    # Pruning removes only what the lock records and only while the copy still matches its record.
-    removed = []
-    for name in sorted(name for name in lock["skills"] if name not in selected) if prune else []:
-        record = lock["skills"][name]
-        files = record.get("files") if isinstance(record, dict) else None
-        if not NAME.fullmatch(name) or not isinstance(files, dict) or "SKILL.md" not in files or not all(
-                isinstance(digest, str) and SHA256.fullmatch(digest) for digest in files.values()):
-            # A lock key becomes a path below, and matching hashes are the only evidence that the folder
-            # is a package this installer wrote. A record that is not a valid file map authorizes nothing.
-            conflicts.append(f"{name}: cannot be pruned; its lock record is not a valid package record")
-            continue
-        removed.append(name)
-        dest = destination / name
-        planned_against[name] = None
-        if dest.exists() or dest.is_symlink():
-            # The copy that later moves into staging is compared with the record itself.
-            planned_against[name] = files
-            if not still(dest, files):
-                conflicts.append(f"{name}: managed copy has local edits")
-        del records[name]
-        actions.append({"skill": name, "action": "remove", "path": str(dest)})
+        recorded = lock["skills"].get(name)
+        if isinstance(recorded, dict):
+            # A source older than what the catalog holds would undo another install's work, whatever the action.
+            problem = version_conflict(name, entry["version"], recorded.get("version"))
+            if problem:
+                conflicts.append(problem)
+            # Every other lock field this run would rewrite, so nothing changes unseen. Each entry holds
+            # the recorded value and the new one; a side that lacks the field lacks the key. Values are
+            # compared as JSON, which tells 1 from true.
+            fields = {}
+            for key in sorted((set(recorded) | set(record)) - {"files"}):
+                sides = {side: value[key] for side, value in (("recorded", recorded), ("new", record)) if key in value}
+                if len(sides) < 2 or json.dumps(sides["recorded"], sort_keys=True) != json.dumps(sides["new"], sort_keys=True):
+                    fields[key] = sides
+            if fields:
+                actions[-1]["record"] = fields
 
     conflicts.extend(catalog_conflicts(records, destination, selected))
 
@@ -307,7 +322,8 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
         conflicts.append(INTERRUPTED.format(", ".join(leftovers(agents))))
 
     # Encode once: these exact bytes are sized, published, and compared, on every platform.
-    lock_data = (json.dumps({"schema_version": 1, "skills": records}, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    # Keep top-level fields this installer does not know: version 1 lets other tools add them.
+    lock_data = (json.dumps(dict(lock, skills=records), indent=2, sort_keys=True) + "\n").encode("utf-8")
     if len(lock_data) > MAX_LOCK_BYTES:
         raise ValueError("The catalog lock would exceed 1 MiB")
     # Names the catalog, the lock it starts from, the actions, and the lock they lead to,
@@ -328,10 +344,10 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
     }
     if current == legacy_path:
         report["replaces_lock"] = str(legacy_path)
-    # Nothing is written when the lock on disk already reads exactly as this run would publish it.
+    # Nothing is written when every action is unchanged and the lock on disk already reads as this run would publish it.
     report["pending"] = (current == legacy_path or (lock_data != lock_bytes and bool(current or records))
                          or any(action["action"] != "unchanged" for action in actions))
-    # Lock-recorded packages this selection leaves out; --prune would remove them.
+    # Lock-recorded packages this selection leaves out.
     report["not_selected"] = sorted(name for name in lock["skills"] if name not in selected)
     if report["pending"]:
         conflicts.extend(f"{folder}: is not writable" for folder in unwritable(agents, destination, actions))
@@ -368,21 +384,6 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                 staged_lock.write_bytes(lock_data)
                 moved, published = [], []
 
-                def set_aside(name):
-                    dest = destination / name
-                    if not (dest.exists() or dest.is_symlink()):
-                        return
-                    if planned_against[name] is None:
-                        raise ValueError(f"{name}: a folder appeared at {dest} during this install")
-                    backup = stage / "old" / name
-                    backup.parent.mkdir(parents=True, exist_ok=True)
-                    moved.append((backup, dest))
-                    dest.rename(backup)
-                    # The lock does not change when someone edits a package, so compare the copy
-                    # that actually moved with the one the plan was checked against.
-                    if not still(backup, planned_against[name]):
-                        raise ValueError(f"{name}: the installed copy changed during this install")
-
                 def late_edits():
                     # An editor that already had a file open can save into a copy after it was set aside
                     # and checked. Cleanup would delete that save, so look once more before it runs.
@@ -394,12 +395,20 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                 # does not say otherwise leaves staging in place.
                 keep = f"the install was interrupted; previous packages are kept in {stage}"
                 try:
-                    for name in removed:
-                        set_aside(name)
                     for action in changed:
                         name = action["skill"]
                         dest = destination / name
-                        set_aside(name)
+                        if dest.exists() or dest.is_symlink():
+                            if planned_against[name] is None:
+                                raise ValueError(f"{name}: a folder appeared at {dest} during this install")
+                            backup = stage / "old" / name
+                            backup.parent.mkdir(parents=True, exist_ok=True)
+                            moved.append((backup, dest))
+                            dest.rename(backup)
+                            # The lock does not change when someone edits a package, so compare the copy
+                            # that actually moved with the one the plan was checked against.
+                            if not still(backup, planned_against[name]):
+                                raise ValueError(f"{name}: the installed copy changed during this install")
                         staged = stage / "new" / name
                         published.append((staged, dest))
                         staged.rename(dest)
@@ -449,8 +458,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                         print(f"bootstrap: could not clean up {stage}; it is left as it was: {error}", file=sys.stderr)
     if apply:
         report["verified"] = True
-        if lock_path.is_file():
-            report["lock"] = str(lock_path)
+        report["lock"] = str(lock_path)
     print(json.dumps(report, indent=2))
     return 0
 
@@ -465,8 +473,6 @@ def main():
     parser.add_argument("--skill", action="append", default=[], help="select a skill; repeat to add more")
     parser.add_argument("--expect-plan", metavar="ID",
                         help="stop unless the plan matches this `plan` value from an earlier preview")
-    parser.add_argument("--prune", action="store_true",
-                        help="also remove lock-managed packages that are not selected")
     parser.add_argument("--apply", action="store_true", help="apply the previewed selection")
     parser.add_argument("--list", action="store_true", help="list packages and profiles without writes")
     args = parser.parse_args()
@@ -491,9 +497,9 @@ def main():
         if not (target.is_dir() or new_host) or inside:
             raise ValueError("Destination must be an existing directory outside the engineering-skills checkout; "
                              "a --host directory may be new when its parent exists")
-        selected = select(registry, args.profile, args.skill, allow_empty=args.prune)
+        selected = select(registry, args.profile, args.skill)
         return install(source, target, registry, selected, args.profile, args.apply, args.host is not None,
-                       args.expect_plan, args.prune)
+                       args.expect_plan)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"bootstrap: {error}", file=sys.stderr)
         return 2
