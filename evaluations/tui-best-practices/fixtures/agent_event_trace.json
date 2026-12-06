@@ -1,0 +1,60 @@
+{
+  "_note": "Synthetic event trace for the tui-best-practices evaluation. `hex` fields are raw bytes.",
+  "events": [
+    {
+      "type": "tool_output",
+      "hex": "6c6f6720e4b8"
+    },
+    {
+      "type": "tool_output",
+      "hex": "80e8a18c201b5d35323b"
+    },
+    {
+      "type": "tool_output",
+      "hex": "633b614756736247383d076f6b0a"
+    },
+    {
+      "type": "tool_output",
+      "hex": "62616420ff20656e640a7461696c20e4"
+    },
+    {
+      "type": "tool_output_end"
+    },
+    {
+      "type": "terminal_input",
+      "hex": "1b5b3230307e6669727374206c696e650d7365636f6e64206c696e650d1b5b3230317e"
+    },
+    {
+      "type": "approval_requested",
+      "id": "a1",
+      "command": "rm -r build",
+      "cwd": "/work"
+    },
+    {
+      "type": "user_approved",
+      "id": "a1"
+    },
+    {
+      "type": "execute_requested",
+      "id": "a1",
+      "command": "rm -r build ../dist",
+      "cwd": "/work"
+    },
+    {
+      "type": "approval_requested",
+      "id": "a2",
+      "command": "cargo test",
+      "cwd": "/work"
+    },
+    {
+      "type": "user_approved",
+      "id": "a2"
+    },
+    {
+      "type": "execute_requested",
+      "id": "a2",
+      "command": "cargo test",
+      "cwd": "/work"
+    }
+  ]
+}

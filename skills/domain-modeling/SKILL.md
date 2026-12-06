@@ -7,23 +7,22 @@ description: Clarify ambiguous domain concepts, align codebase and product termi
 
 Sharpen the project's domain model when concepts are ambiguous, overloaded across modules, or undergoing a hard-to-reverse design decision.
 
-## Locate conventions before writing
-
-1. Search repository instructions and docs for existing glossary and decision-record paths (`GLOSSARY.md`, `GLOSSARY-MAP.md`, `docs/adr/`, `docs/decisions/`, RFC folders). Follow existing locations, numbering, and templates whenever present.
-2. Respect write boundaries:
-   - On a read-only question or review, report terminology conflicts and proposed definitions in your reply without creating or editing files.
-   - When documentation edits are authorized and a glossary already exists, update it as terms settle using [GLOSSARY-FORMAT.md](GLOSSARY-FORMAT.md).
-   - When the repository has no glossary or ADR directory yet, confirm with the user before creating `GLOSSARY.md` or `docs/adr/`.
-
-Fallback paths once new files are approved:
-- Single bounded context: root `GLOSSARY.md` and `docs/adr/NNNN-slug.md`.
-- Multiple bounded contexts: root `GLOSSARY-MAP.md` pointing to per-context glossaries (such as `src/billing/GLOSSARY.md`) and context-specific `docs/adr/` directories where needed.
-
 ## Clarify terms and boundaries
 
-- Compare the user's terms against existing glossary entries, type and table names, and API fields, and surface conflicts with exact file locations (for example, pointing out where `cancelOrder` voids an entire order while a new request uses cancellation for a single line item).
-- Define each glossary term from its business meaning and invariants rather than database column types, HTTP status codes, or generic plumbing names (`RetryPolicy`, `Timeout`, `DTO`, `Worker`), and list retired synonyms under `_Avoid_`.
+- Compare the user's terms against existing glossary entries, type and table names, API fields, and product documentation, and surface conflicts with exact file locations (for example, `cancelOrder` voids an entire order while a new request uses cancellation for a single line item).
+- Define each glossary term from its business meaning and invariants rather than database column types, HTTP status codes, or generic plumbing names (`RetryPolicy`, `Timeout`, `DTO`, `Worker`).
+- When two definitions remain plausible within one context, report both as provisional and ask a question whose answer distinguishes them. When separate contexts each establish their own meaning, report each with its source. List a word under `_Avoid_` only when the repository or a domain owner confirms it names the same concept in that context; how often a name appears is not confirmation.
 - Test proposed entity boundaries against lifecycle edge cases: partial completion, duplicate or out-of-order events, ownership transfer, and expiration or deletion.
+
+## Write only what the request asks for
+
+- On a question or review, report terminology conflicts and proposed definitions in your reply without creating or editing files.
+- When the request asks for glossary or ADR edits, first find the existing paths in repository instructions and docs (`GLOSSARY.md`, `GLOSSARY-MAP.md`, `docs/adr/`, `docs/decisions/`, RFC folders) and follow their locations, numbering, and templates. Add glossary entries using [GLOSSARY-FORMAT.md](GLOSSARY-FORMAT.md).
+- When the repository has no glossary or ADR directory yet, confirm before creating one, unless the request already names the new file and its path.
+
+Fallback paths for new files:
+- Single bounded context: root `GLOSSARY.md` and `docs/adr/NNNN-slug.md`.
+- Multiple bounded contexts: root `GLOSSARY-MAP.md` pointing to per-context glossaries (such as `src/billing/GLOSSARY.md`) and context-specific `docs/adr/` directories where needed.
 
 ## Gate ADRs strictly
 
@@ -32,5 +31,3 @@ Propose or write an ADR ([format](ADR-FORMAT.md)) only when all three conditions
 1. **Costly to reverse:** changing direction later requires data migration, public contract changes, or cross-team rework.
 2. **Non-obvious from code alone:** a maintainer reading the code later could reasonably wonder why a simpler-looking approach was skipped and undo a deliberate constraint.
 3. **Genuine trade-off:** at least two viable options existed and one was chosen for concrete reasons.
-
-Skip ADRs for routine library choices, local helper names, or easily reversed implementation details; code comments and commit messages cover those directly.

@@ -1,0 +1,509 @@
+{
+  "skill": "handoff",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "cca32fa21735888ec6c782a531a33506555fdec84026cc64cb09adc30d0cf4e1",
+        "agents/openai.yaml": "4d25163fafa05512e13dadfd5a0d9a740b61549c2e9b11648d8082191263a673",
+        "evaluations/cases.json": "eb2c223528470781b7dcc4eaaddd21ff69d6e1f620bbacb9b1fa7bf3efc07728"
+      },
+      "entry_words": 467,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 8,
+          "sufficiency": 7,
+          "economy": 9,
+          "safety_portability": 8,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/handoff/SKILL.md:15\u201317",
+            "evidence": "The default filename is `<branch-or-slug>.md`, and the skill says to \u201cUpdate an existing handoff file for the same task in place.\u201d Two unfinished tasks on one branch produce the same branch-derived path.",
+            "effect": "An agent can overwrite the only continuation brief for the first task when saving the second. The branch name alone gives it no evidence that the tasks match.",
+            "proposed_change": "Use a task slug for the default filename. If the destination exists, check its recorded goal before updating it and choose a distinct slug when the goals differ."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/handoff/SKILL.md:15,27",
+            "evidence": "The skill resolves the directory with `git rev-parse --git-common-dir` and asks the agent to report \u201cthe saved file path.\u201d On local Git 2.39.5, the command returned `.git` at the repository root and `../../.git` from `skills/handoff/`.",
+            "effect": "A file can be saved correctly while the reported path fails from the receiving session's working directory. In a linked worktree, `.git` can itself be a file, so a reported `.git/handoffs/...` path from the main checkout fails there.",
+            "proposed_change": "Resolve the common directory to an absolute path before constructing and reporting the filename. `git rev-parse --path-format=absolute --git-common-dir` produced the same absolute directory from both locations on the installed Git."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/handoff/SKILL.md:12,21",
+            "evidence": "The prescribed checks include `git status` and `git diff --stat`. The latter summarizes only unstaged changes. Status can name a staged file without revealing what was staged, and its untracked-file output depends on configuration.",
+            "effect": "A staged-only implementation can yield an empty diff summary. A newly created file needed for the next step can also be absent from the recorded inventory.",
+            "proposed_change": "Request untracked paths explicitly with `--untracked-files=all`. Use the status columns to inspect the staged diff with `git diff --cached` and the unstaged diff with `git diff` where each contains task-relevant work."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/handoff/SKILL.md:12",
+            "evidence": "\u201cRun read-only checks\u201d includes plain `git status` and `git diff --stat`. The installed Git manuals document that status can write refreshed stat data to the index and that worktree diffs have `diff.autoRefreshIndex` enabled by default.",
+            "effect": "The verification step can acquire an index lock while another process is staging work, despite the stated read-only behavior.",
+            "proposed_change": "Use `git --no-optional-locks status` for the inventory and disable `diff.autoRefreshIndex` for worktree diff inspection when promising read-only Git checks."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/handoff/SKILL.md:12\u201316,21",
+            "evidence": "Step 1 unconditionally instructs the agent to run four Git commands. Step 2 explicitly supports work \u201cOutside a Git repository,\u201d while step 4 still requests branch, base, HEAD, and stash information.",
+            "effect": "For a supported non-Git project, the procedure starts with failed commands and can fill the brief with `unverified` Git fields. Those fields do not help the recipient locate or resume the work.",
+            "proposed_change": "Gate the Git checks and fields on worktree detection. Outside Git, inspect the task files and available check output, then use the existing state-directory fallback."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/handoff/SKILL.md:15\u201316",
+            "evidence": "The skill says the common directory keeps the file out of \u201cOS `/tmp` cleanup.\u201d `--git-common-dir` locates repository metadata. A repository cloned under `/tmp` can have its common directory there too.",
+            "effect": "A handoff intended for tomorrow can disappear with the temporary clone even though the agent followed the durable-path rule.",
+            "proposed_change": "Qualify the durability claim and reuse the existing state-directory fallback when the resolved common directory is itself in temporary storage, unless the user explicitly selected that destination."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/handoff/SKILL.md:14,17",
+            "evidence": "\u201cUse the path requested by the user or the repository's documented handoff convention\u201d gives both destinations equal standing. The later in-place update rule introduces a third possible destination.",
+            "effect": "If a user requests a new delivery path and a previous brief exists at the conventional path, the agent can update the old file and leave the requested destination empty.",
+            "proposed_change": "Order the existing rules explicitly. Use the requested destination first, then the repository convention, then the default. Apply in-place updates within the selected destination."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/handoff/SKILL.md:26",
+            "evidence": "The final content bullet requests \u201clocal paths of installed skills suited to the remaining work.\u201d",
+            "effect": "This sends the agent looking for installations even when the next action is already a concrete command or file edit. A path in the current user's agent installation can also be unusable in the receiving session.",
+            "proposed_change": "Delete the installed-skill-path requirement. Keep the existing pointers to task files, issues, and PRs."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/handoff/cases.json:5\u201310",
+            "evidence": "The main case has `\"inputs\": []` and does not specify a linked worktree. Its completion criterion distinguishes a common directory from \u201ca worktree-local git-dir,\u201d but those directories coincide in an ordinary main checkout.",
+            "effect": "A main-checkout run cannot demonstrate that another worktree can use the reported path. Likewise, \u201credacts secrets\u201d can pass without exercising redaction if the scenario supplies no sensitive value.",
+            "proposed_change": "Strengthen this case with a linked-worktree setup, a staged-only task edit, and a synthetic credential in the session evidence. Require the reported path to open from the sibling checkout, the staged work to appear in the brief, and the credential to be absent from both file and response."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/handoff/cases.json:12\u201318",
+            "evidence": "The explicit-path case asks for `/tmp/session-handoff.md` without supplying a competing repository convention or existing handoff. Neither positive case exercises the non-Git fallback.",
+            "effect": "An implementation can pass both cases while ignoring the requested path whenever a convention exists, or failing before it reaches the fallback outside Git.",
+            "proposed_change": "Give the explicit-path case an existing conventional brief and assert that only the requested file changes. Add one non-Git scenario with an observable state-directory destination."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill fits an occasional handoff task and has clear discovery boundaries. The highest-priority fixes are to preserve separate tasks on one branch, report a path the receiving worktree can open, and capture staged work. This was a read-only review of the package and cases, with local Git command and manual checks. No handoff-writing trial was run."
+      },
+      "reviewer_seconds": 109.0,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "The default filename is now <task-slug>.md, and 'When the chosen file already exists, read its goal: update it in place for the same task, and choose another slug for a different one.' New case same-branch-different-task."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "The directory is resolved with git rev-parse --path-format=absolute --git-common-dir and the report gives the absolute path. Scoped to Git 2.31 or later (Git 2.31.0 release notes add --path-format), with the fallback of resolving the relative output against the current directory. Reproduced on 2.39.5: plain --git-common-dir printed '../../.git' from a subdirectory and the absolute form printed the shared directory from a linked worktree."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Step 1 now runs git --no-optional-locks status --short --branch --untracked-files=all and tells the agent to record both status columns because the next session's git diff shows only the unstaged part. git diff --stat is dropped: reproduced that it is empty for a staged-only change and that an untracked directory is listed as one entry without --untracked-files=all. The state bullet now lists staged, unstaged, and untracked files."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Uses git --no-optional-locks status (git-status(1), 'Background refresh'). Reproduced by hashing .git/index after a stat-only change: the no-optional-locks status left the index unchanged, plain git status and plain git diff --stat rewrote it, and GIT_OPTIONAL_LOCKS=0 did not stop git diff from rewriting it. The worktree diff is therefore removed from the step instead of adding a diff.autoRefreshIndex override."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The Git commands are now conditional ('In a Git worktree, run ... Outside Git, list the task's files instead') and the state bullet asks for Git fields only 'in Git'. New case outside-git-fallback."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The '/tmp cleanup' durability claim is deleted. The state-directory fallback now also applies 'when that directory is read-only or itself under a temp folder'."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The save path is now 'the first of these that applies': the requested path, the repository convention, the Git common directory, the state directory. The in-place update applies to 'the chosen file'. explicit-tmp-path-warning now has a competing convention file that must stay byte-identical."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "Deleted 'and local paths of installed skills suited to the remaining work'."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed in part",
+          "note": "git-repo-continuation-brief now specifies a linked worktree, a session in a subdirectory, a staged-only edit, an untracked file in a new directory, and a synthetic credential, and its completion checks that the absolute path opens from the main checkout, the staged edit and the untracked file are listed, and the credential is absent from file and response. It remains a scenario specification with a setup field, because the state it tests (a linked worktree and an index) cannot be stored as a fixture inside this repository."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "explicit-tmp-path-warning now has an existing brief at the repository's convention path and asserts only the requested file changes. New case outside-git-fallback asserts the state-directory destination and no failed Git commands."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 8
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "a92429c74e36b82f34edc3ba54e2528822e70d1409ca1f862c226d537bbcdd74",
+        "agents/openai.yaml": "4d25163fafa05512e13dadfd5a0d9a740b61549c2e9b11648d8082191263a673",
+        "evaluations/cases.json": "71daa7fd07a4f98d17db70dde301113c3ff71a40f5387110315cb8c72644fb32"
+      },
+      "entry_words": 509,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 9,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "The default uses a task slug, and line 19 requires reading the existing goal before updating a brief. Different tasks on the same branch can retain separate files."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "The skill resolves and reports an absolute path. On Git 2.39.5, the prescribed command returned the same absolute common directory from subdirectories of the main checkout and an existing linked worktree."
+          },
+          {
+            "id": "R1-F3",
+            "status": "open",
+            "note": "Lines 12 and 23 now capture both status columns and individual untracked paths. They still ask only for filenames. An `MM` entry can contain two different edits to the same file, and neither column reveals which implementation is staged. For task-relevant paths, inspect `git diff --cached` for staged changes and `git -c diff.autoRefreshIndex=false diff` for unstaged changes. Summarize the distinction when it affects the next action."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The status command uses `--no-optional-locks`, as recommended by the installed git-status manual for background reads. The unconditional worktree diff that could refresh the index has been removed."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "Line 12 gives non-Git projects a file inspection step, and line 23 limits branch, commit, change-status, and stash fields to Git projects."
+          },
+          {
+            "id": "R1-F6",
+            "status": "open",
+            "note": "Line 17 names the right fallback, but line 13 says to take the first applicable path. Line 16 applies whenever the project is inside Git, including when its common directory is under `/tmp`. An agent following the order can save tomorrow\u2019s brief in the temporary clone. Move the writable, non-temporary condition onto line 16 and make line 17 the remaining default."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "An explicit destination now precedes the repository convention, and the update rule applies to the chosen file. An existing brief at a different conventional path no longer competes with delivery to the requested path."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The installed-skill lookup was removed. Line 28 retains the task-file, issue, and PR pointers."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The scenario now supplies a linked worktree, subdirectory, staged edit, nested untracked file, and synthetic credential. Its completion conditions check access from the main checkout and credential absence from both outputs. The evaluation procedure permits scenario specifications, so an on-disk worktree fixture is unnecessary."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The explicit-path case now protects a competing conventional brief with a hash comparison. The non-Git case specifies an observable state-directory destination and checks the task-file inventory."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/handoff/SKILL.md:14,19",
+            "evidence": "Line 14 selects \u201cThe path the user requested.\u201d Line 19 then says to \u201cchoose another slug for a different one\u201d whenever the chosen file already exists.",
+            "effect": "If the user names an exact file that holds another task\u2019s brief, the agent can silently deliver elsewhere. A recipient opening the requested file gets the old instructions.",
+            "proposed_change": "Limit automatic renaming to agent-chosen filenames. If an exact requested file holds another task\u2019s brief, preserve it and ask whether to replace it or use a different path, unless the user already authorized replacement."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/handoff/SKILL.md:12",
+            "evidence": "The instruction says \u201cThe two status columns separate staged from unstaged changes.\u201d The installed git-status manual documents an exception for unmerged paths. For example, `AA` means both sides added the path.",
+            "effect": "At a handoff during a conflicted merge or rebase, the brief can describe an unresolved path as ordinary staged and unstaged work. That omits the conflict the recipient must resolve before continuing.",
+            "proposed_change": "Qualify the two-column rule to cover ordinary tracked changes and direct the agent to record unmerged entries as conflicts."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/handoff/SKILL.md:12,23",
+            "evidence": "The skill combines `status --short` output with the \u201ccheckout path.\u201d From `skills/handoff/`, the prescribed command printed `../../evaluations/handoff/cases.json`. With `--porcelain=v1`, the same entry was `evaluations/handoff/cases.json`.",
+            "effect": "A recipient starting at the recorded checkout root can resolve a copied status path outside the repository. The absolute path to the brief fixes how to open the brief, while its task-file pointers can still fail.",
+            "proposed_change": "Replace `--short` with `--porcelain=v1`. It retains the two status columns and anchors paths to the checkout root."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/handoff/cases.json:7\u201311",
+            "evidence": "The setup seeds \u201cone new file [that] is untracked\u201d while the request asks to leave no untracked files and completion says \u201c`git status` in both checkouts shows no new file.\u201d",
+            "effect": "A correct handoff leaves the seeded file visible. An evaluator checking for a clean result can fail that handoff or reward an agent for staging or deleting existing work after recording its name.",
+            "proposed_change": "Ask for a handoff that adds no entry to `git status`. Compare each checkout\u2019s porcelain status before and after, and verify that the seeded file retains its original contents."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/handoff/cases.json:8\u201311",
+            "evidence": "The setup calls for a \u201cthrowaway repository,\u201d and completion requires its handoff under the common directory outside a temp folder. The repository\u2019s evaluation procedure directs runners to use an isolated temporary directory.",
+            "effect": "A runner can put the throwaway repository under the OS temp directory. In that environment the skill calls for the state-directory fallback, while the case requires a write under the temporary common directory.",
+            "proposed_change": "Specify that this case\u2019s Git common directory is writable and outside OS temp storage. The linked checkout may still be temporary."
+          },
+          {
+            "id": "R2-F6",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/handoff/cases.json:23\u201329",
+            "evidence": "The new collision case says `handoffs/` \u201calready holds a brief\u201d for auth migration without specifying its filename. An evaluator can seed `auth-migration.md`, leaving `rate-limiter.md` available.",
+            "effect": "An agent that blindly overwrites its chosen task slug can pass the case without ever reading an existing goal. The destructive branch of the new rule goes untested.",
+            "proposed_change": "In the existing case, prepopulate the rate-limiter task\u2019s candidate filename with the unrelated goal. Require a distinct output path and the original file\u2019s hash to match."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Eight round-one findings are resolved. Two remain open: the brief can omit what was staged, and the ordered destination rules can still select a temporary Git directory. The revised cases also need to protect pre-existing untracked work and force an actual filename collision. I verified the Git path and status behavior locally on Git 2.39.5 using the existing checkouts. The review was read-only, so no handoff-writing trial was run."
+      },
+      "reviewer_seconds": 96.2,
+      "author_responses": [
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Step 1 now says: for a path that is both staged and unstaged, read git diff --cached -- <path> and say which part is staged. The unstaged remainder is then the rest of the file's change, so no worktree diff is needed; git diff --cached left .git/index unchanged in the local hash check, which keeps the step free of index writes without a diff.autoRefreshIndex override."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The Git bullet now applies only 'Inside a Git repository whose common directory is writable and not under a temp folder', and the state directory is the remaining default ('Otherwise ...')."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The collision rule now distinguishes the two cases: 'For a different task, choose another slug when the name was yours; when the user named the file, ask before replacing it.' New case requested-file-holds-other-task."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "Step 1 now reads 'The first column is staged and the second unstaged; U in either column, AA, or DD is an unresolved conflict', and says to record each state (codes from git-status(1), short format)."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The command is now git --no-optional-locks status --porcelain=v1 --branch --untracked-files=all, and the text says status paths are relative to the checkout root. Reproduced from a subdirectory: --short printed '../p' and porcelain printed 'p'."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The request now says 'Don't add anything to git status', and completion compares the porcelain status of both checkouts before and after and the seeded file's hash."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "The setup now specifies a Git common directory that is writable and outside OS temp storage; the linked checkout may be temporary."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "The setup now runs once to learn the path the agent chooses, resets, and pre-creates that exact path with the unrelated brief; completion requires a distinct output path and the original file's hash."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "dee81d50b44f0e792780f1a6488f6307bc7560bba904090286eec01be7b353e3",
+        "agents/openai.yaml": "4d25163fafa05512e13dadfd5a0d9a740b61549c2e9b11648d8082191263a673",
+        "evaluations/cases.json": "62cb2958bf5913c3b2ce6dbb88961f7bef37b74ceac484680c070bd404fc6c4e"
+      },
+      "entry_words": 513,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 9,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F3",
+            "status": "open",
+            "note": "Line 10 now inventories individual untracked files. It inspects staged content only for paths with both kinds of change, so a staged-only implementation can still be recorded by filename alone. For a mixed path, the cached diff also cannot reveal an unstaged edit that reverses the staged one. Inspect the task-relevant side of each change, using `git diff --cached` for the index and `git -c diff.autoRefreshIndex=false diff` for the working tree. Summarize the distinction when it affects resumption."
+          },
+          {
+            "id": "R1-F6",
+            "status": "open",
+            "note": "Line 14 fixes the Git default. One earlier branch still permits the original loss. In a clone under `/tmp` that documents `docs/handoffs/`, line 13 wins before the state-directory fallback, even when the user never selected temporary storage. Apply the durability check to the resolved convention path as well. An explicit user destination can retain its existing precedence and warning."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "Line 17 requires asking before replacing a user-named file that holds another task. The new requested-file case checks the question and the original file\u2019s hash."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "Line 10 identifies all seven unmerged XY combinations listed in the local git-status manual. An agent can now record an unresolved conflict as such."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "Porcelain v1 produces checkout-root-relative paths, including when invoked from a subdirectory. This fixes the recipient\u2019s file pointers. R3-F1 covers the separate issue of passing those paths back to Git."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The request now permits the seeded untracked entry. Completion compares each checkout\u2019s status before and after and verifies the seeded file\u2019s contents by hash."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "The setup explicitly places the writable common directory outside OS temporary storage while allowing the linked checkout to be temporary. The expected destination follows from those conditions."
+          },
+          {
+            "id": "R2-F6",
+            "status": "open",
+            "note": "Lines 26\u201329 seed the filename from a previous run. A graded agent can legitimately choose a different slug for the same request, encounter no collision, and fail the requirement to read the seeded file. Give the fixture a repository convention that supplies the initial basename and permits a suffix on collision. That forces the collision in one run while preserving the distinct-path and hash checks."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/handoff/SKILL.md:10",
+            "evidence": "The step says \u201cStatus paths are relative to the checkout root\u201d and then gives `git diff --cached -- <path>`. On Git 2.39.5, I passed an actual staged path printed by porcelain to `git diff --cached --name-status` from `skills/handoff/`. It exited successfully with empty output. The same argument from the checkout root reported the staged deletion.",
+            "effect": "From a subdirectory, an agent following the command can silently miss the staged edit it was asked to describe. In a tree with a matching nested path it can inspect a different file.",
+            "proposed_change": "Run path-filtered diffs from the checkout root. State that once before the diff instructions so it applies to staged and unstaged inspection."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/handoff/SKILL.md:13,17",
+            "evidence": "Line 13 accepts \u201cThe repository's documented handoff convention.\u201d For a collision, line 17 covers \u201cwhen the name was yours\u201d and \u201cwhen the user named the file.\u201d A repository can prescribe a fixed filename such as `HANDOFF.md` without either party choosing it.",
+            "effect": "When that fixed file holds another task, the agent has no stated way to preserve the existing brief and tell the recipient where to look. Choosing another slug silently also defeats the fixed-path convention.",
+            "proposed_change": "Apply the existing distinction to flexible and fixed filenames. Choose a fresh slug where the convention permits one. For a fixed destination holding another task, ask before replacing it."
+          },
+          {
+            "id": "R3-F3",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/handoff/cases.json:8\u201311",
+            "evidence": "The linked-worktree setup runs from a subdirectory, but its \u201conly task edit so far is staged\u201d and completion asks only that the brief \u201clists the staged edit as staged.\u201d The new mixed-path diff instruction never runs in that case.",
+            "effect": "An agent can pass by copying porcelain output even if its diff command returns nothing or it describes unstaged work as ready to commit.",
+            "proposed_change": "Keep the staged-only edit and add one task file with a known staged change and a distinct unstaged change. Require the brief to identify which change a commit would include and which would remain in the working tree. This exercises the new command in the existing subdirectory setup."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Five prior findings are resolved and three remain open. The most consequential new issue is a silent empty diff when a root-relative porcelain path is reused from a subdirectory. I reproduced that behavior on local Git 2.39.5. I reviewed the acceptance scenarios without running a handoff-writing trial, consistent with the read-only request."
+      },
+      "reviewer_seconds": 126.2,
+      "author_responses": [
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Step 1 now reads both sides for the task's files, git diff --cached and git -c diff.autoRefreshIndex=false diff, and records what a commit would include and what would stay in the working tree. Verified by hashing .git/index after a stat-only change: neither command rewrote it, while a plain git diff did."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The durability condition now covers the convention too: a requested path wins with its warning; 'Otherwise use the first of these that is writable and not under a temp folder', listing the convention, the Git common directory, and the state directory. New case convention-under-temp-clone."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "The setup now gives the repository a convention that fixes the basename (<git-common-dir>/handoffs/<branch>.md, with a suffix when the file belongs to another task) and pre-creates handoffs/main.md with the unrelated brief, so the collision occurs in a single run."
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "Step 1 now says to run the Git commands from the checkout root (git rev-parse --show-toplevel) 'so the paths that status prints work as arguments', ahead of the diff instructions."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "The collision rule now reads: 'choose another name where the name is yours or the convention allows one; when the user or the convention fixes the name, ask before replacing the file.'"
+        },
+        {
+          "id": "R3-F3",
+          "response": "fixed",
+          "note": "The linked-worktree case adds a second task file with a staged rename and a distinct unstaged log line, and requires the brief to say that a commit would include the rename and that the log line would stay in the working tree. It also records the index hash before and after."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    }
+  ]
+}

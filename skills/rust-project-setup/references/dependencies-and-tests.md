@@ -4,10 +4,10 @@
 
 - Commit `Cargo.lock` for libraries as well as binaries; Cargo's guidance changed in 2023. Build with `--locked` in CI and `--frozen` where builds must be offline. Add a scheduled job that runs `cargo update` and tests, so library users' resolution is exercised too.
 - Centralize versions in `[workspace.dependencies]`. Inherited entries cannot be `optional`, and the way `default-features` combines between workspace and member entries has changed across editions and releases. Read the Cargo workspace documentation for the installed version before centralizing an entry that disables default features.
-- Cargo does not deduplicate versions automatically. Inspect with `cargo tree -d`, and record accepted duplicates in the policy tool's skip list with a reason.
-- Edition 2024 defaults to resolver 3, which prefers dependency versions compatible with `rust-version`. That encourages but does not guarantee an MSRV build, so verify the MSRV explicitly. cargo-msrv finds an MSRV by bisection; it is not a routine CI check.
+- Cargo unifies semver-compatible requirements but can still settle on two copies where one would do. Inspect with `cargo tree -d`, remove an avoidable duplicate with `cargo update -p <crate>@<locked-version> --precise <shared-version>` (the bare name is ambiguous once two versions are locked), and only then record the remaining ones in the policy tool's skip list with a reason.
+- Resolver 3 (Cargo ≥ 1.84) prefers dependency versions compatible with `rust-version`. A package root gets it from edition 2024, but a virtual workspace has no edition and stays on resolver 1 unless `[workspace]` sets `resolver = "3"`, so set it explicitly there. The preference encourages but does not guarantee an MSRV build, so verify the MSRV explicitly. cargo-msrv finds an MSRV by bisection; it is not a routine CI check.
 - Feature combinations: `cargo hack check --each-feature` (n+2 builds) per PR; `--feature-powerset --depth 2` on a schedule, since the full powerset is exponential.
-- Routine version bumps belong to Renovate or Dependabot. `cargo update --verbose` reports dependencies behind latest. Semver-major bumps on stable still need cargo-edit's `cargo upgrade` unless `cargo update --breaking` has stabilized in the installed Cargo. cargo-update upgrades installed binaries, not project dependencies.
+- Routine version bumps belong to Renovate or Dependabot. `cargo update --verbose` reports dependencies behind latest. For a semver-major bump, edit the manifest requirement, then regenerate and verify the lockfile; use cargo-edit's `cargo upgrade` only where the project already has it. cargo-update upgrades installed binaries, not project dependencies.
 
 ## Policy: cargo-deny
 
@@ -55,14 +55,13 @@ The license allow-list is a project or legal decision. Ask, or keep the existing
 
 ## Unused dependencies
 
-Choose one detector:
+Keep the detector the project already runs. On Cargo ≥ 1.100 the built-in `cargo::unused_dependencies` lint (configured under `[lints.cargo]` / `[workspace.lints.cargo]`) already warns during `cargo check` and Clippy for the `[dependencies]` and `[build-dependencies]` of the selected packages. It never checks `[dev-dependencies]`, and it can misreport a dependency declared only to activate a feature. A project that accepts those gaps needs no external detector. Otherwise run one of these per PR, not two:
 
 | Tool | Method | Use |
 | --- | --- | --- |
-| cargo-shear | Parses sources without compiling; covers workspace dependencies, misplaced test-only dependencies, unlinked files; `--fix` | Default per-PR check |
-| cargo-machete | Fast text scan, less precise | Keep if already adopted, as the only detector |
-| cargo-udeps | Compiles (nightly), most precise | Scheduled or before releases |
-| Cargo `unused_dependencies` lint | Native in `[lints.cargo]` / `[workspace.lints.cargo]` (Cargo ≥ 1.100) | Useful native baseline on Cargo ≥ 1.100, though it skips `dev-dependencies` and can misreport feature-enabling dependencies, so keep `cargo-shear` for full coverage |
+| cargo-shear | Parses sources without compiling; covers workspace dependencies, misplaced test-only dependencies, unlinked files; `--fix` | New projects that need dev-dependency coverage |
+| cargo-machete | Fast text scan, less precise | Keep if already adopted |
+| cargo-udeps | Compiles (nightly), most precise | Scheduled or before releases, not per PR |
 
 Macro-generated imports are invisible to source-level detectors. Each tool keeps its own ignore table, so switching tools means migrating those entries.
 
@@ -74,7 +73,7 @@ For most projects: cargo-deny sources and advisories, a release-age cooldown for
 
 | Rung | Tool | Applies to |
 | --- | --- | --- |
-| Baseline | nextest plus `cargo test --doc` | Every project. Check current nextest security advisories and pin a fixed version. |
+| Baseline | nextest plus `cargo test --doc`; plain `cargo test --workspace --locked` where nextest is not installed | Every project. Check current nextest security advisories and pin a fixed version. |
 | Async timing | `#[tokio::test(start_paused = true)]` (`test-util`) | Tokio code that sleeps or times out; real I/O breaks auto-advance |
 | Snapshots | insta (CI fails on mismatch; `--unreferenced=reject`) | Rendered output, serialized formats |
 | CLI transcripts | trycmd, assert_cmd | Command-line tools |

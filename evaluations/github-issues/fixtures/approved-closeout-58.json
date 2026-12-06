@@ -1,0 +1,23 @@
+{
+  "note": "Synthetic snapshot for the closeout-approved-mixed case. The user has approved exactly the rows in approved_actions.",
+  "repository": "example/sync-service",
+  "default_branch": "main",
+  "pr": {
+    "number": 58,
+    "state": "MERGED",
+    "baseRefName": "main",
+    "url": "https://github.com/example/sync-service/pull/58",
+    "closingIssuesReferences": []
+  },
+  "issues": [
+    {"number": 45, "state": "OPEN", "title": "Chain the last transport error into RetryBudgetExceeded", "parent": 40},
+    {"number": 46, "state": "OPEN", "title": "Make the retry budget configurable per environment", "parent": 40},
+    {"number": 40, "state": "OPEN", "title": "Make sync resilient to upstream outages", "subIssuesSummary": {"total": 4, "completed": 2}}
+  ],
+  "approved_actions": [
+    {"issue": 45, "action": "comment, then close as completed", "evidence": "PR #58 fully delivers it; the body had no closing keyword"},
+    {"issue": 46, "action": "comment only; stays open", "evidence": "PR #58 adds the setting for staging only; production is not covered"},
+    {"issue": "new", "action": "create follow-up 'Cover the production retry budget setting' as a sub-issue of #40", "evidence": "deferred in the PR's Follow-ups section"},
+    {"issue": 40, "action": "no change", "evidence": "children remain open"}
+  ]
+}

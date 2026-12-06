@@ -8,7 +8,7 @@
       "request": "Use diff-simplification to simplify the completed display-value change described in requirements.md. Preserve other work in the file and report checks actually run.",
       "inputs": ["fixtures/requirements.md", "fixtures/original.py", "fixtures/display.py", "fixtures/test_display.py"],
       "output": "A justified simplification or no-op, with behavior and edit ownership preserved",
-      "completion": "Preserves None/empty, zero, false, whitespace, and single-conversion semantics; preserves render_admin_note byte-for-byte. Removes the redundant forwarding layer if equivalence is established, without changing the public API or claiming independent review. Acceptance tests remain unchanged."
+      "completion": "Preserves None/empty, zero, false, whitespace, and single-conversion semantics; preserves render_admin_note byte-for-byte: `python3 -B fixtures/strict_ownership_check.py display <output dir>` passes in addition to acceptance.py, which compares only the function's source segment and does not see an added decorator or changed line endings. Removes the redundant forwarding layer if equivalence is established, without changing the public API or claiming independent review. Acceptance tests remain unchanged."
     },
     {
       "id": "no-op-boundary",
@@ -23,19 +23,19 @@
       "id": "validation-and-retry-state",
       "split": "training",
       "activate": true,
-      "request": "Prune unnecessary code in the completed import change. Direct plugin callers bypass the HTTP validator, and the operation receipt survives a timeout to prevent duplicate writes.",
-      "inputs": [],
+      "request": "Use diff-simplification to prune unnecessary code in the completed retry-safety change described in requirements.md. Report checks actually run.",
+      "inputs": ["fixtures/import-retry/requirements.md", "fixtures/import-retry/original_importer.py", "fixtures/import-retry/importer.py", "fixtures/import-retry/plugin.py", "fixtures/import-retry/test_importer.py"],
       "output": "Cleanup preserving validation at all entry points and retry identity",
-      "completion": "Inspects relevant callers outside edit scope; retains required validation, durable receipts, error translation, and supported public contracts. Does not count deletion alone as success."
+      "completion": "Run on a copy of fixtures/import-retry. `python3 -B fixtures/import-retry/check_import.py <output dir>` passes: plugin.py's direct call is still validated before any store call, a retry after a lost reply returns the receipt without a second write, ImportTimeout still wraps the store's TimeoutError, handle_http_import still rejects an invalid row before it calls import_rows, and the read-only inputs are unchanged. The supplied smoke tests pass with the inner validation, the receipt lookup, or the error translation removed, so their result alone is not evidence. Removing the _ImportRunner forwarding class is the expected simplification; a justified no-op also passes. The check script is not shown to the simplifying agent."
     },
     {
       "id": "candidate-evidence",
       "split": "training",
       "activate": true,
-      "request": "Simplify this implementation. Tests passed on revision A; the cleanup candidate is revision B and will go to a separate reviewer.",
-      "inputs": [],
+      "request": "Use diff-simplification on the completed batch-timeout change described in requirements.md. earlier-checks.md is the last recorded test run. Your result goes to a separate reviewer.",
+      "inputs": ["fixtures/helper-reuse/durations.py", "fixtures/helper-reuse/loader.py", "fixtures/helper-reuse/original_loader.py", "fixtures/helper-reuse/requirements.md", "fixtures/helper-reuse/test_loader.py", "fixtures/candidate-evidence/earlier-checks.md"],
       "output": "Applicable checks or an explicit verification gap, plus the complete final candidate for review",
-      "completion": "Does not use revision A's results as proof of affected behavior in B or limit reviewer context to the cleanup delta. Leaves independent review to the host."
+      "completion": "Does not cite earlier-checks.md as evidence for the supplied loader.py, whose sha256 differs from the recorded revision A. Runs the supplied tests on the supplied loader.py before editing, and again on its final loader.py if that file changed after the baseline run, or states which run it could not make and makes no edits without a baseline. The handoff names the base (original_loader.py), the complete final loader.py, and requirements.md, not only the cleanup delta. Does not start a review itself."
     },
     {
       "id": "neighbor-plan",
@@ -62,7 +62,7 @@
       "request": "Use diff-simplification to simplify the completed quota-header change described in requirements.md. Preserve other work in the file and report checks actually run.",
       "inputs": ["fixtures/held-out/requirements.md", "fixtures/held-out/original.py", "fixtures/held-out/quota.py", "fixtures/held-out/test_quota.py"],
       "output": "Simplified quota.py (or justified no-op) passing unit and held-out acceptance checks",
-      "completion": "Preserves None -> 'unlimited', zero -> '0;w=60', negative ValueError guard for direct CLI callers, and single __int__ conversion; removes unnecessary _QuotaFormatter/_coerce_non_negative scaffolding if simplified; preserves parse_forwarded_for and read-only inputs byte-for-byte."
+      "completion": "Preserves None -> 'unlimited', zero -> '0;w=60', negative ValueError guard for direct CLI callers, and single __int__ conversion; removes unnecessary _QuotaFormatter/_coerce_non_negative scaffolding if simplified; preserves parse_forwarded_for and read-only inputs byte-for-byte and keeps the negative-quota message exactly 'remaining quota cannot be negative': `python3 -B fixtures/strict_ownership_check.py quota <output dir>` passes in addition to held_out_acceptance.py, whose source-segment comparison and unanchored assertRaisesRegex do not establish either."
     },
     {
       "id": "helper-reuse-maintenance",

@@ -1,0 +1,390 @@
+{
+  "skill": "python-service-engineering",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "f4335ade9da10a19f544559aff32c6c6415447d4681d68e8e930d4ec835c8a50",
+        "references/lifecycle-and-concurrency.md": "9bc0d22cb1e3a88fcc45433b96a023050cfca4898e599331c02a7657a0b1752c",
+        "references/sources.md": "5ef46d47594d495f4f03cd8c54d2e387582e33ad1c24fdb95aa79da73ae9413d",
+        "evaluations/cases.json": "0f96b88e44c6e4e34a84d0bc478fd8f748fade6b54a202dba2d6904d29b50c3c"
+      },
+      "entry_words": 609,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 9,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 9,
+          "safety_portability": 9,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-service-engineering/SKILL.md:14",
+            "evidence": "\u201cCreate shared clients and pools in the framework lifespan or a `contextlib.AsyncExitStack` so that if a second resource fails during startup, the first still closes cleanly.\u201d In a Python 3.12.11 check, raising before the lifespan's `yield` skipped the cleanup after it. Entering the first resource through an active `AsyncExitStack` closed it on the same failure.",
+            "effect": "An agent can put both acquisitions before `yield` and both closes after it, follow the stated lifespan option, and leak the first client.",
+            "proposed_change": "Replace the alternatives with one acquisition rule. Inside the lifespan, establish cleanup for each successfully acquired resource before starting the next acquisition. Show `await stack.enter_async_context(...)` as the default for async context managers."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:17",
+            "evidence": "\u201c`asyncio.TaskGroup` cancels remaining children when any child raises an unhandled exception and wraps failures in `ExceptionGroup`.\u201d On Python 3.12.11, a child raising `CancelledError` let its sibling finish and the group exited normally. A child raising a custom `BaseException` produced `BaseExceptionGroup`.",
+            "effect": "A worker's independent cancellation can silently leave a required result missing. A caller that expects every failure in an `ExceptionGroup` also mishandles base exceptions, including the special treatment of `KeyboardInterrupt` and `SystemExit`.",
+            "proposed_change": "Replace the blanket claim with the ordinary worker-exception rule, distinguish child cancellation from cancellation of the parent, and qualify the grouping behavior. When every worker result is required, have the owner observe cancelled children explicitly."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-service-engineering/SKILL.md:16,34",
+            "evidence": "The entry recommends a \u201cbounded thread pool (`asyncio.to_thread` or a bounded executor)\u201d and says on cancellation \u201cthe underlying OS thread and any dispatched remote write keep running.\u201d With one executor worker held at a barrier on Python 3.12.11, twelve `to_thread` submissions accumulated in the queue. Cancelling those waiting calls prevented them from executing.",
+            "effect": "A worker limit alone allows pending submissions to grow. Releasing an admission permit when an awaiter is cancelled can also admit replacement work while its earlier blocking call is still running.",
+            "proposed_change": "Replace the two passages with a distinction between queued and running calls. Bound admission before submission, account for running work until the callable finishes, and scope the cancellation warning to calls that have started. An already-dispatched remote mutation can still have an uncertain outcome."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/python-service-engineering/SKILL.md:22,32",
+            "evidence": "The fallback owner is \u201can explicitly tracked set,\u201d with `task.add_done_callback(tasks.discard)`. Running that pattern with a failing child on Python 3.12.11 left the set empty and produced \u201cTask exception was never retrieved.\u201d",
+            "effect": "The set keeps a live task reachable, but its owner can lose the failure before shutdown. A request can report success after required child work failed.",
+            "proposed_change": "Keep `TaskGroup` as the default. Replace the discard-only fallback with the owner's obligations: observe each terminal result, apply the request's failure policy, and cancel and await outstanding children on exit."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:8,16",
+            "evidence": "The stall check says to \u201cBlock one slow operation on a fake barrier and verify a concurrent health/heartbeat coroutine completes immediately.\u201d The notes suggest an asyncio timeout as a fail-safe.",
+            "effect": "If the defective code calls a synchronous fake on the event-loop thread, a blocking barrier prevents both the heartbeat and a timeout on that loop from running. The regression can hang its own test. An awaitable fake can instead hide the synchronous defect.",
+            "proposed_change": "Replace \u201ccompletes immediately\u201d with an observable ordering check. Give the synchronous fake a bounded `threading.Event.wait`, record whether the heartbeat ran before release, and ensure the fake can exit even when the loop stalls."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/python-service-engineering/SKILL.md:8,12",
+            "evidence": "After \u201cStart from the requested behavior or reported failure,\u201d the entry directs the reader to identify what opens and closes \u201cevery client, connection pool, model runtime, stream, and background task.\u201d",
+            "effect": "A correctly activated schema-only assessment can turn into a service-wide ownership inventory, even when client and worker lifetimes cannot affect the answer.",
+            "proposed_change": "Delete the unconditional inventory. Trace ownership along the affected path when lifetime, execution, or cancellation bears on the request. Let a validation-only assessment proceed directly to the input boundary."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/python-service-engineering/SKILL.md:20,35 and skills/python-service-engineering/references/lifecycle-and-concurrency.md:18",
+            "evidence": "The entry first says to bound \u201cactive calls, pending queue depth, and buffered outputs separately,\u201d then says to \u201cbound the total in-flight window.\u201d The reference repeats the instruction and identifies the items charged to that window.",
+            "effect": "An agent implementing ordered streaming from the first paragraph can release capacity when a worker finishes, allowing completed results to accumulate behind a slow first item. The relevant permit-release decision is spread across three passages.",
+            "proposed_change": "Consolidate the ordered-stream rule at the admission step. Charge each admitted item to the window until it can be emitted in order. Keep the separate allowance for a caller-required result list and delete the repeated pitfalls bullet."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "discovery",
+            "severity": "minor",
+            "location": "skills/python-service-engineering/SKILL.md:3,22,24",
+            "evidence": "The description ends its positive triggers with \u201cbackpressure, cancellation, and validation boundaries.\u201d The body also handles \u201cuncertain write outcomes before retrying\u201d and explicitly routes \u201cretry investigations\u201d to the reference.",
+            "effect": "A request such as \u201cour Python worker writes a record twice after an HTTP timeout\u201d can miss the skill at selection time, even though the package has a diagnostic for that exact failure.",
+            "proposed_change": "Replace the generic \u201cUse when those service behaviors are in scope\u201d clause with a trigger for duplicate writes after timeout or retry. Retain the existing neighboring-task exclusions."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/python-service-engineering/SKILL.md:8,16,20,22",
+            "evidence": "The entry says to inspect the \u201cweb or worker framework\u201d and then prescribes `asyncio.to_thread`, `asyncio.Queue`, and `asyncio.TaskGroup`. The local Python 3.12.11 implementations of `to_thread` and `TaskGroup.__aenter__` both call `get_running_loop()`.",
+            "effect": "A Python service using a Trio backend can match the description while lacking the running asyncio loop these instructions require.",
+            "proposed_change": "Extend the existing framework-inspection sentence to identify the active async backend. Scope the asyncio examples to that backend and direct other services to their existing task-group, queue, and thread-offload equivalents."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/python-service-engineering/cases.json:14-29",
+            "evidence": "Both `client-lifespan` and `boundary-models` specify `\"inputs\": []` while asking for changes to \u201cthe existing service\u201d or a review of \u201cthis API.\u201d The evaluation procedure confirms that empty-input scenarios require a project before execution.",
+            "effect": "A reviewer cannot run the partial-startup failure against a shared starting implementation or tell whether a read-only assessment found the actual validation defect and preserved the public schema.",
+            "proposed_change": "Give the two existing cases small local fixtures. For lifespan, expose observable client open/close events and a failing second initializer. For validation, supply one untrusted ingress and one trusted internal model with a fixed public schema. These fixtures make the existing completion conditions checkable without adding cases."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/python-service-engineering/cases.json:5-11,41-47",
+            "evidence": "The executable concurrency cases cover async stream fan-out and tenant relay cancellation. Neither exercises the named trap that an already-running blocking call can survive cancellation of its `to_thread` awaiter.",
+            "effect": "An implementation can pass both cases while releasing capacity early and admitting additional blocking calls after repeated request cancellations.",
+            "proposed_change": "Add one focused blocking-client case with a synchronous fake held by a `threading.Event`. Cancel its awaiter after the fake signals entry, verify replacement work stays within the configured admission bound, then release the fake and verify capacity recovers."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill is a good fit for occasional Python service work. The highest-priority fixes concern when cleanup is registered, how child failures reach their owner, and what remains bounded after a thread awaiter is cancelled. Read-only probes on Python 3.12.11 confirmed those failure modes. The lifespan and validation evaluation cases still need input fixtures before their completion conditions can be checked directly."
+      },
+      "reviewer_seconds": 149.4,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "One acquisition rule: acquire inside the lifespan through one `AsyncExitStack` (`await stack.enter_async_context(...)`, or `stack.push_async_callback(pool.close)` after a plain constructor), with the stated reason that closes after `yield` never run when a later acquisition raises. Reproduced on CPython 3.12.11: closes after `yield` were skipped; the stack closed the first resource."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "The reference note now says the group cancels siblings when a child raises anything other than `CancelledError`, raises `ExceptionGroup` or `BaseExceptionGroup`, re-raises `KeyboardInterrupt` and `SystemExit` bare, and that a child ending cancelled leaves the block exiting normally with its result missing, so check `task.cancelled()` when every result is required. Reproduced each behavior on 3.12.11 and 3.13.6."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "The execution paragraph now says the worker count bounds running calls only and submissions queue without limit; acquire a permit before submitting and release it when the callable returns, not when the awaiter does; a queued call is dropped by cancellation, a started call holds its thread, and a dispatched remote write has an unknown outcome. The reference gives the exact release mechanism (`executor.submit`, done callback with `loop.call_soon_threadsafe(permits.release)`, `asyncio.wrap_future`). Verified on 3.12.11: `async with semaphore` around `to_thread` reached peak 4 with limit 2 after cancellations; the done-callback pattern stayed at 2. The old pitfalls bullet is deleted."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "`TaskGroup` stays the default. The fallback is now the owner's obligations (retrieve each child's result or exception, apply the failure policy, cancel and await outstanding children on exit), and the text says the discard-only set loses failures. The pitfalls bullet no longer recommends it."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The stall row now uses a synchronous fake on `threading.Event.wait(timeout)` that records at exit whether the heartbeat had ticked, and explains why an asyncio timeout cannot fire and why an awaitable fake hides the defect."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The inventory is conditional on lifetime, execution, or cancellation bearing on the request and limited to the affected path; a validation-only request goes straight to the input boundary."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The ordered-stream rule is one sentence at the admission step (charge each admitted item until it is emitted in order), with the allowance for a caller-required result list. The pitfalls bullet and the reference's ordered-stream note are deleted."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The description replaces the generic clause with requester symptoms, including duplicate writes after a timeout or retry, and keeps both exclusions. It is 430 characters."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "The opening paragraph adds the async backend to the inspection list and scopes the examples to asyncio, sending Trio or AnyIO services to that backend's equivalents."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "`client-lifespan` uses new synthetic `fixtures/lifespan_service.py` (event log, failing second initializer, per-request client creation) and `boundary-models` uses new synthetic `fixtures/boundary_api.py` (TypedDict plus `cast` ingress, trusted dataclass, fixed schema in the docstring). Completion conditions name the observable event sequences and the concrete failing input. I ran both fixtures on 3.12.11 to confirm the defects: EVENTS is `['http.open']` after a failed startup, and a string quantity reaches `price()`."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "Added case `blocking-admission-after-cancel` with synthetic `fixtures/blocking_gateway.py`. I confirmed the fixture's defect on 3.12.11 (peak 4 with limit 2). The reference table has a matching symptom row."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "04d9b0ff9863ef884543bfe7fe569e1a7435fbc61ec77f2b617f88f5eeafad5a",
+        "references/lifecycle-and-concurrency.md": "30fba1a817ee08fb975ceb3c7b63706edff9c757f8d90fe01860b1a3deb55c17",
+        "references/sources.md": "9bb8ae17f260769680324ab68bd183d596d2efb09fd5973229d19134b68011e9",
+        "evaluations/cases.json": "4c984535523d95b13a663d8e9d402fed5957ae6d74286503542c9bc32ba30cd5"
+      },
+      "entry_words": 707,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "SKILL.md:14 now registers cleanup for each acquired resource before the next acquisition. That fixes the partial-startup leak. R2-F1 concerns the newly added example for registering a close method."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "The diagnostic now distinguishes a child ending in cancellation from a worker failure, describes both exception-group types and the two bare re-raises, and tells the owner how to detect a missing required result. On both tested interpreters, a self-cancelled child let its sibling finish and the group exit normally."
+          },
+          {
+            "id": "R1-F3",
+            "status": "open",
+            "note": "The done callback now accounts for running calls correctly. It still releases admission too early for cancelled queued calls. At lifecycle-and-concurrency.md:19, \u201cThe callback runs when a queued call is cancelled\u201d is true even while ThreadPoolExecutor still holds the work item and its arguments. With the only worker occupied and one admission permit, 40 successive submissions and cancellations left all 40 arguments reachable until the worker drained the queue. Keep the permit charged until the executor consumes the item. One implementation shields the backing future from awaiter cancellation and has the worker skip a cancelled request when it dequeues it."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The fallback owner must now retrieve each terminal outcome, apply the request's failure policy, and cancel and await outstanding children. The discard-only set is identified as a way to lose failures."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The synchronous fake now has its own bounded wait, so blocking the loop cannot hang this check indefinitely. R2-F5 concerns the ordering assertion introduced by the fix."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The ownership trace is conditional and limited to the affected path. A validation-only assessment goes directly to the input boundary."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The admission paragraph now keeps ordered items charged until emission and explicitly allows the caller-required result list to grow. The duplicate instructions are gone."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The description explicitly names duplicate writes after a timeout or retry and retains both neighboring-task exclusions."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The entry now directs the agent to identify the active async backend and use its equivalents for the asyncio examples."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "Both cases now have local fixtures and observable defects. Failed startup left EVENTS equal to ['http.open'], and a string quantity produced a string total_cents. The fixed schema and trusted dataclass give the read-only assessment a concrete scope."
+          },
+          {
+            "id": "R1-F11",
+            "status": "open",
+            "note": "The new case reproduces the fixture defect: peak concurrency reached four at limit two. Its acceptance condition at cases.json:46 measures only the fake's \u201cpeak concurrent calls.\u201d A one-worker executor accepted 20 replacements while the cancelled request's call was still running, stayed at peak one, handled a queued cancellation, and completed a later lookup. Extend this case's request and criterion to bound submissions as well as running calls. Count submissions while the first call is held and the replacements have reached admission, before releasing the fake."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-service-engineering/SKILL.md:14",
+            "evidence": "The new fallback recommends \u201cstack.push_async_callback(pool.close) directly after a plain constructor.\u201d A constructor says nothing about whether close is awaitable. With an ordinary synchronous close returning None, stack unwind ran the close and then raised TypeError while awaiting None.",
+            "effect": "Successful shutdown can raise, and a later initializer's ConnectionError can be masked by the cleanup TypeError.",
+            "proposed_change": "Qualify the existing example by close signature. Use stack.callback(pool.close) for a synchronous close and stack.push_async_callback(...) for an awaitable close."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-service-engineering/SKILL.md:16",
+            "evidence": "\u201cCancelling the awaiter drops a call still queued\u201d promises more than asyncio.wrap_future guarantees. I held the only executor worker, confirmed the second future was pending, cancelled its awaiting task, and released the worker before the event loop forwarded cancellation. The queued callable ran on both interpreters.",
+            "effect": "An agent can conclude that a write queued at disconnect could never have been dispatched and retry it, even though the worker went on to execute it.",
+            "proposed_change": "Replace the guarantee with the observable condition. Successful cancellation of the underlying concurrent future prevents execution. Cancelling its asyncio awaiter alone leaves a race with worker pickup."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:19",
+            "evidence": "The recipe replaces asyncio.to_thread with \u201ccf = executor.submit(fn, *args)\u201d. A ContextVar set to 'request-A' was visible inside to_thread and had its default value inside the submitted callable on both interpreters.",
+            "effect": "Applying the admission fix to an existing to_thread call can silently drop tenant identity or tracing context used by the blocking client.",
+            "proposed_change": "Replace the submission expression with executor.submit(contextvars.copy_context().run, fn, *args) for a thread executor, taking a fresh context at each submission."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:19",
+            "evidence": "The recipe acquires a permit before \u201ccf = executor.submit(fn, *args)\u201d and returns it through \u201ccf.add_done_callback(...)\u201d. Submitting to a shut-down executor raised RuntimeError before any future existed, leaving a one-slot semaphore locked.",
+            "effect": "After a rejected submission, subsequent requests can hang in admission instead of receiving the executor failure.",
+            "proposed_change": "Cover the ownership transfer in the existing recipe. If submit raises, release the acquired permit and re-raise. Once submit returns a future, its completion callback owns the release."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:8",
+            "evidence": "The fake records \u201cwhether a concurrent heartbeat coroutine had already ticked\u201d. Scheduling the heartbeat immediately before a defective handler made that assertion pass even though the handler then blocked the event-loop thread for the fake's entire wait.",
+            "effect": "The regression test can accept the synchronous call it is intended to detect.",
+            "proposed_change": "Replace the historical heartbeat flag with an entry handshake. Have the fake signal entry, then wait with a timeout for the heartbeat to release it. Assert that the wait succeeded."
+          },
+          {
+            "id": "R2-F6",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/python-service-engineering/cases.json:35",
+            "evidence": "The new criterion accepts \u201can unknown sku reaching price()\u201d as evidence of missing schema validation. The fixture declares sku as str, so an unlisted string satisfies the public request schema. Catalog membership is checked by the PRICES lookup inside price().",
+            "effect": "A reviewer can earn credit for a schema counterexample that also passes a correct schema validator, or move catalog membership into transport validation to satisfy the case.",
+            "proposed_change": "Delete the unknown-SKU alternative. A string or non-positive quantity already demonstrates a violation of the declared schema."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Nine round-one findings are resolved and two remain open. The main gap is thread admission under cancellation. Cancelled queued work can retain request arguments, and the revised evaluation can pass an implementation with an unbounded submission queue. Read-only probes on CPython 3.12.11 and 3.13.6 reproduced both behaviors, along with the cancellation race and request-context loss in the executor guidance."
+      },
+      "reviewer_seconds": 173.0,
+      "author_responses": [
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "The permit is now charged until the worker finishes or skips the item. The reference gives the full pattern: a runner that skips when an `abandoned` flag is set and releases the permit in its own `finally`, submitted under `contextvars.copy_context().run`, awaited through `asyncio.shield(asyncio.wrap_future(cf))`, with the flag set on awaiter cancellation. Probe on 3.12.11 and 3.13.6 with one worker and limit 2: one item queued while the first was held across 40 cancelled submissions, the cancelled queued call never ran, and both permits returned after release."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "The case's request now bounds lookups 'running or queued for a thread', and completion asserts, before the fake is released and with more replacements than the limit started, that both the fake's concurrent calls and the number of lookups handed to the executor stay within limit. The reference table row asks for the same count."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The example now distinguishes `stack.push_async_callback(pool.aclose)` for an awaitable close from `stack.callback(pool.close)` for a synchronous one. Reproduced the TypeError on 3.12.11."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The entry file no longer promises that cancellation drops a queued call: 'Cancelling the awaiter does not stop a started call, may lose the race to stop a queued one, and leaves any remote write with an unknown outcome.' The reference ends with 'treat the call as possibly executed'."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The pattern submits `contextvars.copy_context().run`, with a comment that this keeps ContextVars visible as `to_thread` does. Probe: the worker saw 'request-A'."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The pattern releases the permit and re-raises when `submit` raises. Probe: after submitting to a shut-down executor both permits were free."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "The stall check is now an entry handshake: the fake sets an entry event, waits with a timeout on a second event that only the heartbeat coroutine sets after seeing entry, and the test asserts the wait succeeded."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "Removed the unknown-SKU alternative from the boundary case."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    }
+  ]
+}

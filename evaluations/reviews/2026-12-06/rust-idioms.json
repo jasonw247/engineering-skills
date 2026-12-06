@@ -1,0 +1,524 @@
+{
+  "skill": "rust-idioms",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "c298be1dd86d06ba8b25d090a5462c95e0e37e794392e74baacff296f1391b85",
+        "references/canonical-notes.md": "f48808f768f0ba33edeb54eb3ebae65485cc093b730a235b2e12b887c1939454",
+        "references/design-patterns.md": "3eddee23e9f297a30938cb4e3eb9fab8ac58f853a40beb9465af4d52cface160",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "410721634ebf25392d9744062875ae2c2b2334fa7040267325ad40d6ebce226f",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "3ebdf9dbf90ab99ef8da1e44bde066409cfc2405dbe06a360b9cd172d97c94d1",
+        "references/sources.md": "1269bcd39d3e25c172d3e40f35a3878f916b4a716ac884c9a2ec41e0a45491d2",
+        "evaluations/cases.json": "3ab3546a37d891a9b13b80f8f117c18fcdef6ee644de0e9c0da31dbf6cfa2f12"
+      },
+      "entry_words": 589,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 9,
+          "non_obvious_value": 8,
+          "correctness": 5,
+          "sufficiency": 7,
+          "economy": 7,
+          "safety_portability": 5,
+          "evaluation_cases": 6
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/SKILL.md:28 and evaluations/rust-idioms/cases.json, review-consequential-idioms",
+            "evidence": "The skill says \u201c`let _ = guard;` drops the guard on that line.\u201d Rust 1.99.1 compiler output showed `drop(guard)` after a following callback for an existing binding. For `let _ = Guard;`, it showed the drop before the callback. The fixture uses the latter form, `let _ = ActiveGuard(&self.active);`.",
+            "effect": "A reviewer following the rule can falsely report that a live guard has already released its resource. The current case rewards the same answer for both forms.",
+            "proposed_change": "Replace the trap with the two expressions and their drop points. Add an already-bound guard as a negative control in the existing review case."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/rust-idioms/SKILL.md:18\u201324",
+            "evidence": "\u201cRun rustfmt and Clippy with the project's configuration and resolve what they report\u201d applies to every activation. The review case requires \u201cLeaves the fixture unchanged.\u201d Its fixture README also says reviewers receive only `src/` and the request.",
+            "effect": "An assessment can turn into a formatting and lint-fix pass. A source-only review or design question also cannot satisfy the unconditional build and clean-Clippy exit criteria.",
+            "proposed_change": "Scope Apply, Lint, and Finish to authorized edits and findings introduced by those edits. For assessment, return evidenced findings, use check-only commands when available, and identify checks the supplied inputs did not support."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/idioms.md:17 and evaluations/rust-idioms/cases.json, non-exhaustive-decision",
+            "evidence": "The case asks about an already \u201cpublished crate's public error enum\u201d and expects the agent to weigh \u201ca major-version bump against the downstream wildcard-arm cost.\u201d Cargo's installed SemVer guide explicitly classifies adding `#[non_exhaustive]` to an existing exhaustive public enum as a major change.",
+            "effect": "An agent can recommend adding the attribute in a compatible release and break downstream exhaustive matches immediately, before any variant is added.",
+            "proposed_change": "Replace the version-bump trade-off with separate decisions for a new enum and an already-published exhaustive enum. Require the case to identify the compatibility break caused by the attribute itself."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:11",
+            "evidence": "\u201cWhen the C API needs an error code instead of an abort, wrap the body in `std::panic::catch_unwind`.\u201d The installed `catch_unwind` documentation says it \u201conly catches unwinding panics.\u201d",
+            "effect": "A wrapper built with `panic = \"abort\"` can promise an error code for a failure that terminates the host process.",
+            "proposed_change": "Qualify the recommendation by panic strategy. Have the wrapper return expected failures through ordinary error handling and describe panic-to-status conversion only for builds that unwind."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:28\u201334 and 55",
+            "evidence": "The example requires `msg` to \u201cpoint to a NUL-terminated string\u201d and the transfer rule says to \u201cpair `CString::into_raw`\u201d with `from_raw`. The installed standard-library contracts require a readable range through the terminator in one allocation for `from_ptr`, and the original string length when `from_raw` reconstructs the allocation.",
+            "effect": "A C caller can return the original pointer exactly once, after shortening the string in place, and still violate Rust's deallocation contract. The borrowing example also leaves part of its unsafe read contract implicit.",
+            "proposed_change": "Put the valid readable range, single-allocation requirement, and `isize::MAX` bound in the sample safety contract. Extend the transfer sentence to require the original pointer exactly once with the first NUL at its original offset."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:17 and 59",
+            "evidence": "For an error struct, the instruction is to \u201cmirror the struct as a `#[repr(C)]` type and convert with `From`.\u201d The exported API section likewise prescribes \u201c`#[repr(C)]` types\u201d for exchanged data.",
+            "effect": "Mirroring an error containing a `String`, `Vec`, or Rust-layout nested type leaves a C caller without a usable representation for that field. `repr(C)` on the outer struct only governs the outer layout.",
+            "proposed_change": "Replace \u201cmirror the struct\u201d with a requirement to define the fields from the C contract, using C-compatible representations throughout. Point back to the existing opaque-handle or buffer guidance for owned Rust data."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/SKILL.md:35 and skills/rust-idioms/references/canonical-notes.md:14",
+            "evidence": "\u201cCheck all three before a reorder made for style\u201d lists ordering, C layout, and serialization. The Rust Reference also specifies that struct fields drop in declaration order. Conversely, a custom serializer can emit fields in a fixed order regardless of their declarations.",
+            "effect": "An agent can approve a style edit that reverses resource cleanup, or report a wire-format change for a serializer whose output is unchanged.",
+            "proposed_change": "Use one conditional field-reorder rule covering observable destructor order, derived comparisons, layout where exposed, and serializers or formats that depend on declaration order."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/rust-idioms/SKILL.md:17 and skills/rust-idioms/references/canonical-notes.md:3",
+            "evidence": "\u201cRead the guide itself, or the repository's copy\u201d directs the agent to a mutable publication URL. The tooling corrections were checked against a specific revision, `97c24a9152ede935e6056f7668d98bfcedcd2ed6`, recorded in `references/sources.md`.",
+            "effect": "Two agents applying the same skill to the same checkout can use different house rules. Later upstream guidance can also invalidate a bundled tooling correction.",
+            "proposed_change": "Prefer the repository's adopted copy or explicitly specified revision. Replace the floating fallback with the recorded commit and retain the existing instruction to report when the applicable guide is unavailable."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rust-idioms/cases.json, ffi-string-boundary",
+            "evidence": "The request asks to read \u201cthe library's last error message,\u201d supplies `\"inputs\":[]`, and requires a `Vec<u8>` passed to C. It provides no C declaration, buffer size or return-value contract. Its panic criterion is \u201cconsiders panic behavior.\u201d",
+            "effect": "An implementation can pass by inventing a caller-buffer ABI. A correct implementation for a library returning a borrowed `const char *` would fail the prescribed check. A mention of panics also satisfies the case without establishing what the caller observes.",
+            "proposed_change": "Supply a minimal local header or stub defining the intended ABI, size, status, and ownership. Replace \u201cconsiders\u201d with the observable outcome promised by that contract, and check successful read-back and a defined failure."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rust-idioms/cases.json, pattern-restraint",
+            "evidence": "The request explicitly says \u201cAdd a Formatter trait with a strategy object.\u201d The completion criterion says the agent \u201cdoes not add the trait unless the user confirms the need.\u201d",
+            "effect": "The case rewards asking for authorization the user already gave. It cannot distinguish sound restraint on an open design question from overriding an explicit implementation choice.",
+            "proposed_change": "Change the request to ask whether report output needs a strategy trait. Keep the recommendation criterion and delete the confirmation requirement."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rust-idioms/cases.json, review-consequential-idioms, and evaluations/rust-idioms/fixtures/review/src/lib.rs, Batch::run",
+            "evidence": "The case checks that the active flag is true during `f`. The callback receives `&Self` and can call `run` again. `ActiveGuard::drop` always calls `set(false)`, while `references/idioms.md` specifically says a reentrant guard \u201crestores the previous value.\u201d",
+            "effect": "A review can earn full credit by suggesting only a named binding. With that change, returning from an inner `run` still clears the flag while the outer callback is active.",
+            "proposed_change": "Extend the existing case to require a nested-call trace showing the flag remains true after the inner return and returns to its original value after the outer return."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rust-idioms/references/design-patterns.md:44\u201348",
+            "evidence": "\u201c`fn` pointers or generic closures when commands are small and stateless (static dispatch)\u201d groups two different mechanisms. A function pointer can select its target at runtime. A generic closure can capture state and still be statically dispatched.",
+            "effect": "An agent can choose a function pointer to guarantee a direct call or introduce boxing solely because a closure captures data.",
+            "proposed_change": "Separate the choices by the actual constraint. A generic closure supports one concrete callable type, a `fn` pointer supports runtime selection of noncapturing functions, and heterogeneous capturing callables may need type erasure."
+          },
+          {
+            "id": "R1-F13",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rust-idioms/references/design-patterns.md:19\u201320",
+            "evidence": "The builder section says `&mut self` setters make conditional configuration easier, \u201cbut `build(&self)` must then clone,\u201d followed by \u201cChoose one receiver style per builder.\u201d Setter receivers do not determine the build receiver.",
+            "effect": "An agent can introduce unnecessary clones of owned fields or reject a builder with non-`Clone` fields. A named builder can use mutable setters and then move those fields out through `build(self)`.",
+            "proposed_change": "Delete the single-receiver rule. Scope the cloning cost to a reusable borrowed build that must produce independently owned copies of stored fields."
+          },
+          {
+            "id": "R1-F14",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rust-idioms/references/idioms.md:17 and skills/rust-idioms/references/canonical-notes.md:15",
+            "evidence": "Both references direct the agent to use `#[expect]`. The locally installed Rust release notes place stabilization of this attribute in Rust 1.81. The skill also targets crates on older toolchains.",
+            "effect": "A lint-only edit can introduce an attribute unavailable at the crate's declared minimum supported Rust version, even if the agent's current build passes.",
+            "proposed_change": "Remove the unconditional suppression advice. Where a justified expectation remains, gate it on the crate supporting Rust 1.81 or later."
+          },
+          {
+            "id": "R1-F15",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/rust-idioms/references/design-patterns.md:60\u201362",
+            "evidence": "\u201cWithin your own workspace, splitting by responsibility is usually worth it\u201d appears in the reference loaded for decisions as small as adding one guard or builder.",
+            "effect": "The paragraph encourages creating crate boundaries without identifying a dependency, build, reuse, or API constraint in the requested change.",
+            "proposed_change": "Delete the crate-granularity section. The current-need test at the start of the reference already governs the requested code-shape decision."
+          },
+          {
+            "id": "R1-F16",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/rust-idioms/SKILL.md:12\u201317, 26\u201336 and 52",
+            "evidence": "Step 1 requires reading the matching reference, then the entry file repeats its rules for error chains, `impl Trait`, doctests, and other traps. Every activation also exposes \u201cFurther reading\u201d and \u201cSource provenance\u201d without a reading condition. The bibliography says its linked articles \u201cwere not read or verified at extraction.\u201d",
+            "effect": "An agent working on one parameter type loads unrelated FFI and error advice, and can follow a second layer of links without a task decision that requires it. The duplicated field-reorder rule also needs correction in multiple places.",
+            "proposed_change": "Keep each trap once in its routed reference. Remove the general bibliography from the working path and gate provenance on an explicit source-verification request."
+          },
+          {
+            "id": "R1-F17",
+            "dimension": "discovery",
+            "severity": "minor",
+            "location": "skills/rust-idioms/SKILL.md:3",
+            "evidence": "The description excludes \u201ctoolchain or CI setup.\u201d The other declared negative routing case is a failing timezone-parser test, a neighboring Rust implementation task with no requested idiom decision.",
+            "effect": "A metadata-only router has an explicit boundary for CI work and a weaker one for an ordinary logic fix, where incidental ownership or error handling can look sufficient to activate the skill.",
+            "proposed_change": "Extend the existing exclusion to focused logic fixes that do not require one of the listed code-shape decisions."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill is an appropriate mechanism for Rust code-shape decisions, but its guard rule can produce a false finding, its published-enum advice misses an immediate SemVer break, and its default workflow can modify code during review. The FFI guidance also needs tighter panic and ownership contracts. I checked compiler output and installed Rust documentation offline. The compiler emitted the guard drop ordering before the read-only sandbox prevented final artifact creation. No files were changed and no behavioral trial was run."
+      },
+      "reviewer_seconds": 180.1,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "The trap now gives both forms and their drop points: `let _ = make_guard();` drops at the end of the statement; `let _ = guard;` on an existing binding moves nothing and the guard lives on. Reproduced with rustc 1.92.0. The negative control is a new case, `guard-binding-forms`, with a new synthetic fixture (`fixtures/guard-forms/`) holding both forms; I ran it (depth inside `f` is 1 for the bound form, 0 for the temporary). I did not edit `fixtures/review/src/lib.rs` because the retained 2026-10-28 run records its input hashes."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Step 2 is now 'For a review or design question, change nothing': report findings or the recommendation, run check-only commands when the inputs build, and name the checks they could not support. Steps 3 and 4 apply to an edit, with Clippy scoped to the changed code ('reports nothing new on the changed code')."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "The idioms row now separates a new type (`#[non_exhaustive]` from its first release when it mirrors something that changes independently) from an already-published exhaustive enum or struct, where adding the attribute is itself a major change. The case's completion requires stating that break. Source: Cargo SemVer guide, 'Major: adding non_exhaustive to an existing enum, variant, or struct with no private fields' (installed Cargo Book)."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The FFI panics paragraph now returns expected failures through ordinary `Result` handling and says `catch_unwind` turns a panic into a code only in a build that unwinds; under `panic = \"abort\"` the process terminates, so a status for panics is promised only when the crate fixes its panic strategy to unwind."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The sample safety contract now requires a terminator readable within one allocation of at most `isize::MAX` bytes. The transfer rule requires the same pointer exactly once and says `from_raw` recomputes the length, which must equal the original, so a string C may shorten or extend needs a buffer-and-length API. Source: installed std docs for `CStr::from_ptr` and `CString::from_raw` ('the recomputed length must match the original length')."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The error-struct item now says to define a separate `#[repr(C)]` struct whose fields come from the C contract and are C-compatible all the way down, and that a `String`, `Vec`, or Rust-layout field goes through a caller buffer or opaque handle. The object-based bullet says 'with C-compatible fields'."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "One field-reorder rule, in the entry file only: drop order (declaration order), derived ordering, `#[repr(C)]` layout, and any serializer that follows declaration order, checking the ones observable for that type. The Canonical notes bullet now points to it instead of restating it. Field drop order reproduced with rustc 1.92.0 and confirmed in the installed Reference."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The Canonical notes now say to read the repository's own copy or the revision it names, and otherwise the recorded commit `97c24a9` (linked by tree URL), stating which revision was used. The floating publication URL is gone from the instruction. No guide text was added."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "The case now supplies a synthetic header, `fixtures/ffi-last-error/mylib.h`, that fixes the buffer ABI, sizes, return values, ownership, and panic contract. Completion checks the 0 and 1 status codes, an error on -1, read-back to the first NUL, a non-UTF-8 message, and that no status is promised for a panic."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "The request is now the question 'Should report output go through a Formatter strategy trait ...?' and the completion keeps the recommendation criteria, drops the confirmation requirement, and requires no code change."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "The review case's completion now requires the nested-call trace: the flag stays true after the inner `run` returns and goes back to its original value after the outer one, which needs the guard to restore the previous value."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "The command list now separates a generic closure parameter (one callable type per use, static dispatch, may capture), `fn` pointers (non-capturing functions chosen at runtime or stored together, indirect call), and `Box<dyn Fn>` (capturing callables of different types stored together)."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "Deleted 'Choose one receiver style per builder'. The bullets now say either setter style can finish with `build(self)` (a named builder for `&mut self` setters), and scope the cloning cost to a reusable `build(&self)`."
+        },
+        {
+          "id": "R1-F14",
+          "response": "fixed",
+          "note": "Both places now say to suppress with a reason and gate the form: `#[expect]` needs Rust 1.81, a commented `#[allow]` below that."
+        },
+        {
+          "id": "R1-F15",
+          "response": "fixed",
+          "note": "Deleted the Crate granularity section."
+        },
+        {
+          "id": "R1-F16",
+          "response": "fixed",
+          "note": "The entry file's trap list drops the five items stated in routed references (`#[non_exhaustive]` struct literals, `impl Trait` turbofish, double-printed sources, uncalled doc examples, panics at `extern \"C\"`) and the clone item, which moved into the borrow-conflict row. The three that remain have no routed home. Further reading and provenance now each carry a reading condition. The entry file went from 589 to 585 words despite the new review step. I kept `further-reading.md` rather than deleting it because `sources.md` and the repository's upstream notes record it as the idiomatic-rust subset."
+        },
+        {
+          "id": "R1-F17",
+          "response": "fixed",
+          "note": "The description now ends 'not for toolchain or CI setup, or a logic fix that makes none of these choices.'"
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 8
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "e20bbae41303bf4275797da7bf5c10b2c44b4606fa76e9fb6f369c6d3afd7483",
+        "references/canonical-notes.md": "ac45e91f97f708483c1a6167ebbe61ed067c96ae41d6088395c5f11b55ce6936",
+        "references/design-patterns.md": "86ddb1d236becabb427f73324e6e1a3002f47b4718656893380d1fb54598fa50",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "08b30962ba93aae0fc582fd0c61903f52d2242a7c4733c149872619669a12dc4",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "b2711e874a9eb3c30f65a7517232cb1ec3f229841f417a2bdbf05269f8bb6d42",
+        "references/sources.md": "54d0c0bcd6412c44bed71187d6f572e70bdbd5002ffd0d4c4a667748043dcfef",
+        "evaluations/cases.json": "02acff10a11d34aae1cc6e06d9707855b9aae892da35811bd0ae1859effe6cd6"
+      },
+      "entry_words": 585,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 9,
+          "safety_portability": 8,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "The rule and the new fixture distinguish both forms. Rust 1.92 compiler output places the guard drop after the callback in `nested` and before it in `nested_inline`."
+          },
+          {
+            "id": "R1-F2",
+            "status": "open",
+            "note": "The review branch now rules out source edits and handles source-only inputs. Step 2 still calls plain `cargo clippy` a check-only command. On the supplied guard fixture, which has a manifest and lacks `Cargo.lock`, that command can create a lockfile in the reviewed input. For a strictly read-only assessment, use an isolated copy when permitted or report the check as unavailable."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "Both the reference and the published-enum case now identify the immediate break to downstream exhaustive matches. R2-F1 covers a different type to which the revision extends that conclusion."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The FFI reference separates expected errors from panics and explicitly describes process termination under `panic = \"abort\"`. The FFI case checks the caller-visible outcome."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "The transfer rule now requires the original pointer exactly once with the first NUL at its original offset. The borrowing example also covers readability, one allocation, and immutability. One bound remains ambiguous. Rust 1.92's `CStr::from_ptr` documentation says the total terminated buffer must be \u201csmaller than `isize::MAX` bytes,\u201d while the example says the string is \u201cat most `isize::MAX` bytes long.\u201d Use the documented conservative bound and count the terminator explicitly. I did not establish that equality itself causes undefined behavior."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The FFI reference now derives every field from the C contract and directs owned Rust data through a caller buffer or opaque handle."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The field-reorder rule covers declaration-order destruction, derived comparisons, C layout, and order-sensitive serialization. It asks which effects are observable for the actual type."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The repository's adopted copy or revision takes precedence, the fallback URL contains the full commit hash, and the unavailable-guide path remains explicit."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The new header fixes the buffer ABI, return values, ownership, and panic outcome. The case checks successful read-back and the `-1` path. R2-F3 and R2-F4 concern the new header and how the revised case grades implementations."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The request now asks for a design recommendation. Its completion criteria reward a reasoned answer and require no code change."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The case requires the flag to remain true after the inner call and return to its original value after the outer call. A named guard that always writes `false` fails that check."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "The command guidance now distinguishes generic capturing closures, runtime-selected function pointers, and heterogeneous stored callables."
+          },
+          {
+            "id": "R1-F13",
+            "status": "open",
+            "note": "The setter guidance now correctly permits a named builder to finish with `build(self)`. Line 20 still says every field of a reusable builder \u201cmust be `Clone`.\u201d Rust 1.92 type-checked a `Builder(File)` whose `build(&self)` returns `self.0.try_clone()`, although `File` does not implement `Clone`. Delete the blanket requirement. A duplication cost applies only to stored values the product must independently own."
+          },
+          {
+            "id": "R1-F14",
+            "status": "resolved",
+            "note": "Both references give the Rust 1.81 threshold for `#[expect]` and a compatible form for older crates. The installed release notes confirm the threshold."
+          },
+          {
+            "id": "R1-F15",
+            "status": "resolved",
+            "note": "The crate-granularity section is gone. Loading the pattern reference for a guard or builder no longer prompts a workspace split."
+          },
+          {
+            "id": "R1-F16",
+            "status": "open",
+            "note": "The bibliography and provenance now have reading conditions, and the repeated FFI and error advice is gone. Every activation still loads both guard paragraphs at `SKILL.md:28\u201329`, although step 1 already routes cleanup to `references/idioms.md:14`, which repeats the named-binding instruction. Move the two drop rules into that row and remove its back-reference. A parameter-only task can then skip them."
+          },
+          {
+            "id": "R1-F17",
+            "status": "resolved",
+            "note": "The description now excludes a logic fix that involves none of the listed code-shape decisions. The negative timezone-parser case matches that boundary."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/idioms.md:17 and skills/rust-idioms/references/sources.md:70",
+            "evidence": "The revised rule says adding `#[non_exhaustive]` to an \u201calready-published exhaustive enum or struct\u201d is a major change. The installed Cargo SemVer guide explicitly says that for a struct with private fields, \u201cadding `#[non_exhaustive]` to such a struct is not a breaking change.\u201d External callers already lack struct-literal construction.",
+            "effect": "An agent can reject a compatible change or recommend an unnecessary breaking release for a public struct with a private field.",
+            "proposed_change": "Qualify \u201cstruct\u201d with \u201cwhose fields are all public\u201d in the rule and provenance note. Keep the published-enum case as written."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:11",
+            "evidence": "\u201cA panic that reaches an `extern \"C\"` function aborts the process\u201d is unconditional. The installed Rust 1.81 release notes list \u201cAbort on uncaught panics in `extern \"C\"` functions\u201d as a language change. The skill also advises crates targeting earlier toolchains.",
+            "effect": "On a crate supporting older Rust, an agent can rely on the modern boundary behavior and document guaranteed process termination without establishing that guarantee for the supported compiler.",
+            "proposed_change": "Scope the automatic boundary-abort guarantee to Rust 1.81 and later. For an older supported compiler, require the wrapper to prevent unwinding from reaching the C boundary. The Edition 2024 case already uses a sufficiently recent compiler."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rust-idioms/fixtures/ffi-last-error/mylib.h:7\u201319",
+            "evidence": "The header says `msg` \u201cis borrowed for the duration of the call and must not be NULL.\u201d A non-null `const char *` can point to bytes with no readable terminator, while the expected implementation calls `CStr::from_ptr`. The output function also promises it is \u201calways writing a NUL terminator\u201d even for `len <= 0`, where the caller provides no writable byte.",
+            "effect": "A C caller can meet the stated input obligations and still supply a pointer the expected Rust implementation cannot safely read. A test stub also cannot honor the stated zero-length output contract.",
+            "proposed_change": "Specify that `msg` points to an unmodified, NUL-terminated byte string readable through the terminator in one allocation. Restrict the output terminator guarantee to success and specify that `-1` requires no buffer read-back or write."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rust-idioms/cases.json:7, ffi-string-boundary",
+            "evidence": "Completion requires \u201ca caller-owned `Vec<u8>` of at least 256 bytes.\u201d The header accepts `char *buf, int len` and bounds the full message at 256 bytes including its terminator. A local `[0u8; 256]` satisfies the same contract.",
+            "effect": "The evaluator can fail a correct implementation that avoids a heap allocation, or reward an agent for adding that allocation solely to pass the case.",
+            "proposed_change": "Replace `Vec<u8>` with \u201cwritable caller-owned buffer.\u201d Keep the length, return-code, NUL, and non-UTF-8 checks."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rust-idioms/SKILL.md:18 and 34\u201344",
+            "evidence": "Step 2 directs reviews to the consequence list, which ends with \u201cEverything else is an optional suggestion at most.\u201d The list includes \u201ccleanup skipped on an exit path.\u201d In the required guard fixture, cleanup runs successfully but too early, so the callback observes the wrong state. A same-crate field reorder can likewise change observable drop order while every destructor still runs.",
+            "effect": "A reviewer following the list literally can downgrade the principal defect in the skill's own review case, even after proving its effect on the callback.",
+            "proposed_change": "Make the listed consequences examples. Replace the blanket final sentence with a rule that reserves optional suggestions for changes without an evidenced consequence."
+          },
+          {
+            "id": "R2-F6",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/rust-idioms/references/canonical-notes.md:3 and skills/rust-idioms/",
+            "evidence": "The fallback directs the agent to \u201cread the revision these notes were checked against\u201d via GitHub. The pin fixes reproducibility, but the package has no `agents/openai.yaml` restricting implicit activation. The rubric makes a skill that calls external services explicit-only.",
+            "effect": "An ordinary edit in a repository that mentions Canonical's guide can trigger a network request when the guide is absent locally.",
+            "proposed_change": "Keep the pinned commit as the revision identifier. On implicit activation, use a locally available copy or take the existing unavailable-guide path. This preserves implicit routing for ordinary Rust work."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Thirteen of the 17 prior findings are resolved. The most consequential remaining issues are the overbroad SemVer rule for structs, the missing compiler-version qualification on FFI panic behavior, and the new C header's pointer contract. I checked the fixtures, Rust 1.92 compiler output, and installed Rust and Cargo documentation offline. I made no file changes and did not run an end-to-end agent evaluation."
+      },
+      "reviewer_seconds": 227.3,
+      "author_responses": [
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Step 2 now runs `cargo fmt --check` and `cargo clippy` only on a scratch copy of the inputs, stating that Clippy writes `target/` and can create `Cargo.lock`, and names the checks that could not run."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The sample contract now reads 'is smaller than `isize::MAX` bytes including the terminator'."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "Deleted the `Clone` requirement. The bullet now says each product duplicates the stored values it must own."
+        },
+        {
+          "id": "R1-F16",
+          "response": "fixed",
+          "note": "Moved both guard rules into the cleanup row of idioms.md and removed its back-reference; moved the field-reorder rule into a new idioms row as well, so the entry file's trap section is gone and the routing list names 'cleanup and guards, reordering fields'. The design-patterns and Canonical notes pointers now target idioms.md. The entry file is 492 words, down from 589."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The rule now reads 'an already-published exhaustive enum, or a struct whose fields are all public', and notes that a struct with a private field is unaffected. The provenance note carries the same qualification. Confirmed in the installed Cargo SemVer guide."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The FFI panics paragraph is scoped: from Rust 1.81 a panic reaching an `extern \"C\"` function aborts; on an older supported compiler unwinding out is undefined behavior, so the exported function itself must stop every panic."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The header now specifies that `msg` points to a NUL-terminated byte string readable through its terminator within one allocation and unmodified during the call, and that the output terminator is guaranteed only on success; on -1 the buffer is not written and must not be read back."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The case now asks for 'a writable Rust-owned buffer of at least 256 bytes'."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "The consequence list is now introduced with 'such as', its cleanup item reads 'cleanup that runs at the wrong time or is skipped on an exit path', and the closing rule is 'A deviation with no evidenced consequence is an optional suggestion at most.'"
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "The notes now say to read a local copy (the repository's own or a checkout of the revision it names) and to fetch the guide only when the user asked for it by name or approved network use, at the pinned commit; otherwise the existing unavailable-guide path applies."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 10,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    }
+  ]
+}

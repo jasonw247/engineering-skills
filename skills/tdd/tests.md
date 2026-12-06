@@ -27,7 +27,7 @@ What makes this durable:
 ```typescript
 // BAD: Locks in internal call structure without proving checkout succeeds
 test("checkout calls paymentService.process", async () => {
-  const mockPayment = jest.mock(paymentService);
+  const mockPayment = { process: jest.fn() };
   await checkout(cart, mockPayment);
   expect(mockPayment.process).toHaveBeenCalledWith(cart.total);
 });

@@ -1,6 +1,6 @@
 # Extraction provenance
 
-Distilled on 2026-10-28 from three sources. The deployed skill needs only its bundled references. All three were paraphrased; no source text or code was copied. The code fragments in this skill were written for it.
+Distilled on 2026-10-28 from three sources; revised on 2026-12-06 after independent review. The deployed skill needs only its bundled references. All three were paraphrased; no source text or code was copied. The code fragments in this skill were written for it.
 
 ## Rust Design Patterns
 
@@ -8,11 +8,11 @@ Distilled on 2026-10-28 from three sources. The deployed skill needs only its bu
 
 | Section | Used in | Treatment |
 | --- | --- | --- |
-| Idioms (all 14, plus the FFI errors and strings pages) | [Idioms](idioms.md), SKILL.md traps, [FFI idioms](ffi.md) | Paraphrased, with each idiom's stated disadvantages kept as limits. Concatenation with `format!`, iterating an `Option`, and temporary mutability were dropped as default model behavior or Clippy-enforced. |
-| Design patterns: newtype, RAII guards, builder, fold, visitor, strategy, command, struct decomposition, small crates, unsafe modules, custom traits for bounds | [Design patterns](design-patterns.md) | Condensed to when-to-use and cost |
+| Idioms (all 14, plus the FFI errors and strings pages) | [Idioms](idioms.md), [FFI idioms](ffi.md) | Paraphrased, with each idiom's stated disadvantages kept as limits. Concatenation with `format!`, iterating an `Option`, and temporary mutability were dropped as default model behavior or Clippy-enforced. |
+| Design patterns: newtype, RAII guards, builder, fold, visitor, strategy, command, struct decomposition, unsafe modules, custom traits for bounds (the small-crates section was removed on 2026-12-06) | [Design patterns](design-patterns.md) | Condensed to when-to-use and cost |
 | Generics as type classes (functional section) | Design patterns: typestate | Condensed |
 | FFI patterns: object-based APIs, wrapper consolidation | FFI idioms: shaping an exported API | Condensed |
-| Anti-patterns: clone to satisfy the borrow checker, `Deref` polymorphism | [Idioms](idioms.md) limits, SKILL.md traps | Condensed |
+| Anti-patterns: clone to satisfy the borrow checker, `Deref` polymorphism | [Idioms](idioms.md) limits | Condensed |
 | Anti-pattern: `#![deny(warnings)]` | `rust-project-setup` lint policy | Moved to the setup skill; its "safe to deny" list was not imported (see below) |
 | Interpreter, functional paradigms, optics, design-principles list, introduction | — | Not imported: general background, or niche in Rust |
 
@@ -63,6 +63,11 @@ A probe crate containing each non-idiomatic form was linted under each Clippy gr
 - No lint fired on: a field cloned out of a matched enum, `let _ = guard`, `Vec::from_iter`, numeric tuple indexing, `.map(drop)`, or an uppercase hex literal (only pedantic `unreadable_literal`, about digit grouping).
 
 Group membership changes between Clippy releases.
+
+## Checks on 2026-12-06 (rustc 1.92.0)
+
+- `let _ = guard;` on an existing binding left the guard alive to the end of its scope; `let _ = Guard(..);` dropped it before the next statement; struct fields dropped in declaration order.
+- From the standard library and Cargo documentation: `catch_unwind` catches only unwinding panics; `CStr::from_ptr` requires a terminator readable within one allocation of at most `isize::MAX` bytes; `CString::from_raw` requires the pointer from `into_raw` with its length unchanged; adding `#[non_exhaustive]` to an existing public enum, or to a struct with no private fields, is a major change in Cargo's SemVer guide; aborting on a panic that reaches an `extern "C"` function dates from Rust 1.81.0; `#[expect]` is stable from Rust 1.81.
 
 ## Validation limits
 

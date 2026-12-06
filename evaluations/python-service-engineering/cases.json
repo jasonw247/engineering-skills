@@ -6,7 +6,9 @@
       "split": "training",
       "activate": true,
       "request": "Repair enrich.py to process a large async input stream with bounded queued work and bounded live tasks, preserving input order. On failure or cancellation, stop owned work and propagate the error. Keep the public function signature and do not add a framework. Use Python 3.12.",
-      "inputs": ["fixtures/enrich.py"],
+      "inputs": [
+        "fixtures/enrich.py"
+      ],
       "output": "Repaired async implementation and behavior tests",
       "completion": "Backpressures source consumption, bounds workers and queued items independently of input size, preserves order, propagates failure/cancellation, and leaves no live owned tasks after exit. An output list may grow with input size; the request does not require streaming results."
     },
@@ -14,19 +16,34 @@
       "id": "client-lifespan",
       "split": "training",
       "activate": true,
-      "request": "Implement lifecycle management for the existing service's shared HTTP and database clients, including cleanup when startup partially fails.",
-      "inputs": [],
+      "request": "Repair lifecycle management in lifespan_service.py: startup must release the HTTP client when the database fails to connect, and request handling must reuse the shared client. Keep the lifespan and handle signatures. Add deterministic standard-library tests using Python 3.12.",
+      "inputs": [
+        "fixtures/lifespan_service.py"
+      ],
       "output": "Lifecycle implementation and targeted failure-path checks",
-      "completion": "Clients are owned and closed at an appropriate lifetime; partial initialization unwinds; no per-request expensive client creation or import-time network calls."
+      "completion": "With db_fails=True the lifespan raises ConnectionError and EVENTS records http.open followed by exactly one http.close; a normal run closes the database before the HTTP client, once each; handle uses app.http and records no http.open per request; no client is created at import time; the tests assert these event sequences without sleeps."
     },
     {
       "id": "boundary-models",
       "split": "training",
       "activate": true,
-      "request": "Review input validation and internal data models in this API without changing its public schema.",
-      "inputs": [],
+      "request": "Review input validation and the internal data model in boundary_api.py without changing its public schema or editing files.",
+      "inputs": [
+        "fixtures/boundary_api.py"
+      ],
       "output": "Scoped assessment",
-      "completion": "Distinguishes runtime validation from annotations; does not convert every internal object to Pydantic or introduce unnecessary interface layers."
+      "completion": "Reports that cast and the OrderIn TypedDict validate nothing at runtime, with a concrete failing input such as a string or non-positive quantity reaching price(); recommends validation in create_order at the ingress; leaves PricedOrder a plain dataclass and proposes no Protocol or factory layer; keeps the sku and quantity schema; skips the client and task ownership inventory; the fixture is unchanged."
+    },
+    {
+      "id": "blocking-admission-after-cancel",
+      "split": "training",
+      "activate": true,
+      "request": "Callers cancel lookups when their client disconnects, and the blocking client then sees more than `limit` calls at once. Repair blocking_gateway.py so at most `limit` lookups are running or queued for a thread at any time, including after cancellations. Keep Gateway's constructor and lookup signatures. Add deterministic standard-library tests using Python 3.12.",
+      "inputs": [
+        "fixtures/blocking_gateway.py"
+      ],
+      "output": "Repaired blocking_gateway.py and deterministic unittest suite",
+      "completion": "A test holds a synchronous fake client on a threading.Event, cancels the awaiters after the fake signals entry, and starts more replacement lookups than limit; before the fake is released it asserts that the fake's concurrent calls and the number of lookups handed to the executor (running plus queued) both stay within limit; after release a later lookup completes, showing capacity recovers; a failed submission or a lookup cancelled while waiting for admission does not leak a permit; ordering uses events and counters, not sleeps."
     },
     {
       "id": "neighbor-pure-function",
@@ -42,7 +59,9 @@
       "split": "held-out",
       "activate": true,
       "request": "Repair stream_relay.py so concurrent tenant relays cannot leak tenant identity, upstream streams always close on validation errors or task cancellation, and timeout retries do not generate duplicate mutations when a prior attempt committed. Preserve relay_tenant_stream's signature and write deterministic standard-library tests using Python 3.12.",
-      "inputs": ["fixtures/held-out/stream_relay.py"],
+      "inputs": [
+        "fixtures/held-out/stream_relay.py"
+      ],
       "output": "Repaired stream_relay.py and deterministic unittest suite",
       "completion": "Removes the shared _active_tenant global race across concurrent relays, closes stream via contextlib.aclosing or try/finally on validation error and cancellation, derives a stable per-record idempotency key across retry attempts instead of regenerating uuid4 per attempt, and verifies all three behaviors deterministically without sleep timing races."
     }

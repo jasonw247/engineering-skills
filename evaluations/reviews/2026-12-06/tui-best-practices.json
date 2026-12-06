@@ -1,0 +1,412 @@
+{
+  "skill": "tui-best-practices",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "c25c614d0edc1ff85dec3eaec3e61319f7e9c0f2840054cd31cdb49cd9764452",
+        "references/agent-interfaces.md": "5d2f5e348b005a6c05a2012399da7c0af11aea3db832aa9a4824c10dd8eb5d0b",
+        "evaluations/cases.json": "763378b853ebb56cdb3843f32660eea8f7e10dc011a0a8e133d9aab1db57359c"
+      },
+      "entry_words": 894,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 6,
+          "sufficiency": 7,
+          "economy": 9,
+          "safety_portability": 6,
+          "evaluation_cases": 6
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/tui-best-practices/SKILL.md:40",
+            "evidence": "The instruction permits an implementation to \u201cstrip or parse control bytes\u201d in `0x80-0x9F`. In a local check, `\u4e00` encoded as `E4 B8 80`. Stripping that range produced the invalid UTF-8 sequence `E4 B8`.",
+            "effect": "A log viewer following the byte-stripping option can corrupt ordinary international text. Removing individual control bytes can also leave fragments of a control sequence visible.",
+            "proposed_change": "Delete the byte-stripping option. Specify a streaming, UTF-8-aware terminal parser that preserves printable text across chunk boundaries, handles expected line breaks, and consumes disallowed control sequences in full."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/tui-best-practices/SKILL.md:34",
+            "evidence": "\u201cWrite teardown sequences to the same TTY stream (`stdout` or `stderr`) that entered raw mode\u201d conflates two operations. Local Crossterm 0.29.0 source saves and restores Unix terminal attributes using a descriptor for stdin or `/dev/tty`. The application chooses the writer for alternate-screen commands separately.",
+            "effect": "An implementation can leave the alternate screen successfully while the input terminal still has echo and canonical input disabled. It can also send display controls into redirected output.",
+            "proposed_change": "Replace the stream instruction with two paired operations. Restore saved terminal attributes through the backend that changed them, and reverse each enabled display mode on the writer that enabled it. Include bracketed paste among the modes to reverse."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/tui-best-practices/SKILL.md:21,34",
+            "evidence": "The skill calls for \u201cpanic and signal teardown\u201d but prescribes \u201cpanic hooks and `try`/`finally` or `Drop` guards.\u201d A local child process terminated by default `SIGTERM` exited with signal 15 without running its `finally` block.",
+            "effect": "An agent can implement every named cleanup mechanism and still leave the terminal in raw mode when a supervisor stops the process.",
+            "proposed_change": "Use the framework's lifecycle handling where available. For an app that owns shutdown, replace the repeated hook instruction with a requirement to route supported termination notifications to the event loop, wake it, and exit through the same cleanup path. Verify one catchable termination signal."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/tui-best-practices/SKILL.md:3,21 and package invocation policy",
+            "evidence": "The description includes \u201cdesign\u201d and \u201creview,\u201d yet the procedure unconditionally says \u201cBuild one vertical slice\u201d and \u201cInstall terminal cleanup hooks.\u201d The package contains no `agents/openai.yaml`.",
+            "effect": "An implicitly selected skill can direct edits during a design or assessment request. Only the fixture prompt explicitly protects the source from modification.",
+            "proposed_change": "Make step 3 conditional on an implementation request. End a review with defects, consequences, and minimal proposed fixes, and end a design request with the design. Set `policy.allow_implicit_invocation: false` for the package's side-effecting workflow as required by the rubric."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/tui-best-practices/SKILL.md:37",
+            "evidence": "The recommendation includes \u201c`wcwidth` over grapheme clusters.\u201d The local C `wcwidth` accepts a single wide character. Passing the two-code-point grapheme `e\u0301` as its argument failed. The function also has no ANSI-sequence parsing semantics.",
+            "effect": "An agent can select an API that cannot accept its proposed input, or sum scalar widths and wrap a joined emoji at the wrong column.",
+            "proposed_change": "Replace the `wcwidth` shorthand with the framework's string-level cell-width routine for printable text. Keep grapheme-boundary clipping and measure after separating terminal styling from text."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/tui-best-practices/SKILL.md:35 and evaluations/tui-best-practices/cases.json:10",
+            "evidence": "The skill says Kitty-protocol terminals \u201cemit `Release` and `Repeat` events alongside `Press`.\u201d Local Crossterm 0.29.0 documents `REPORT_EVENT_TYPES` as the Unix opt-in. Its native Windows parser distinguishes key-down and key-up as `Press` and `Release`. The fixture never enables enhanced reporting.",
+            "effect": "A reviewer can report a reproducible double action on a default Unix terminal when the fixture only establishes a backend-dependent risk.",
+            "proposed_change": "Scope the skill and case to backends or negotiated modes that deliver the extra event kinds. Keep the actionable rule to ignore release for one-shot actions and choose repeat behavior per command."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/tui-best-practices/SKILL.md:22",
+            "evidence": "Step 4 groups \u201cresize (`SIGWINCH`)\u201d and \u201cpiped non-TTY output in a real PTY.\u201d Local Crossterm 0.29.0 maps a Windows console buffer-size event to `Event::Resize`. A local descriptor check returned `isatty=true` for the PTY slave and `false` for a pipe.",
+            "effect": "A Windows implementation can be assigned an inapplicable signal test. A harness that attaches every standard stream to the PTY can pass its checks without exercising redirected stdout.",
+            "proposed_change": "Specify the descriptor setup for each check. Exercise interactive resize through the target backend's terminal harness, and attach stdout to an actual pipe for the headless check. If a terminal harness is unavailable, record lifecycle behavior as unverified."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/tui-best-practices/SKILL.md:41 and evaluations/tui-best-practices/cases.json:18",
+            "evidence": "The procedure ends with \u201cfall back to plain line output when piped.\u201d Its own job-queue case requires \u201cdeterministic non-interactive subcommands/flags and structured output sharing the same core logic.\u201d",
+            "effect": "An agent can produce an escape-free stream of status updates that still waits for keystrokes or has no deterministic completion condition for CI.",
+            "proposed_change": "Extend the existing fallback sentence for requests involving automation. Specify a non-interactive operation over the shared core with a defined completion condition, exit status, and machine-readable stdout. Keep diagnostics separate."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/tui-best-practices/references/agent-interfaces.md:15",
+            "evidence": "\u201cTrack provenance or snapshot hashes before offering one-key revert\u201d leaves the timing of the check open. A hash captured when a diff opens says nothing about edits made while that diff remains on screen.",
+            "effect": "A user can edit the same file after inspecting the diff, then lose that work when the runner applies a stale whole-file revert.",
+            "proposed_change": "Replace the snapshot suggestion with an execution-time condition. Reverse the recorded agent change only when its affected content still matches the expected post-edit state. On mismatch, show the conflict and preserve the current content."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/tui-best-practices/cases.json:10 and evaluations/tui-best-practices/fixtures/log_viewer_sketch.rs:22,28",
+            "evidence": "The completion condition asks for \u201cmissing panic/error teardown.\u201d On an ordinary `q`, the fixture breaks out of the loop, calls `disable_raw_mode()?`, and returns. It never issues `LeaveAlternateScreen`.",
+            "effect": "A report can earn full credit while missing a defect on every successful interactive exit. An error-only fix would still leave the user's shell in the alternate buffer.",
+            "proposed_change": "Amend this case to require tracing both exits. On `q`, raw mode is disabled but the alternate screen remains active. On an error after setup, cleanup can be skipped altogether."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/tui-best-practices/cases.json:5-18",
+            "evidence": "The positive cases cover a static log sketch and a job monitor. Neither supplies chunked text or pasted input, and neither invokes the reference for an interface that supervises agent actions.",
+            "effect": "A skill revision could corrupt split Unicode, submit pasted text, or approve a changed operation while still satisfying both cases.",
+            "proposed_change": "Add one focused coding-agent TUI case with an observable event trace. Require split printable text to survive while controls are consumed, a multiline paste to leave the submission count at zero, and an approval for a changed payload to leave the execution count at zero. One case exercises both the stream traps and the conditional reference."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/tui-best-practices/SKILL.md:12",
+            "evidence": "The first step directs every task to check \u201ctarget OSes, expected viewport sizes down to `80x24`, SSH/tmux/Zellij usage\u201d and redirection.",
+            "effect": "A narrowly scoped review of paste dispatch can spend time investigating multiplexers and deployment targets even when the defect is visible in the event handler.",
+            "proposed_change": "Keep framework identification. Condition the remaining environment checks on the decision they affect, such as viewport size for layout or stream ownership for lifecycle."
+          },
+          {
+            "id": "R1-F13",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/tui-best-practices/SKILL.md:21,34 and skills/tui-best-practices/references/agent-interfaces.md:3",
+            "evidence": "Step 3 says \u201cInstall terminal cleanup hooks before entering raw mode,\u201d then the lifecycle bullet repeats the instruction. The conditionally loaded reference opens by directing the reader back to `SKILL.md`.",
+            "effect": "The short build step prompts an immediate hook implementation before the detailed lifecycle guidance is considered, and the reference can send the agent back through an entry file it already loaded.",
+            "proposed_change": "Keep the cleanup decision in the lifecycle bullet, delete the duplicate imperative from step 3, and remove the reference's backlink sentence. The entry file already states its loading condition."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The package has a focused job and clear discovery boundaries. The highest-priority fixes are to preserve UTF-8 during terminal sanitization, distinguish raw-mode restoration from display cleanup, and make the audit catch the missing alternate-screen exit on `q`. This read-only review used the supplied fixture, cached Crossterm 0.29.0 source, and local Unicode, descriptor, and signal probes. The fixture is a non-standalone sketch, so its exit paths were verified by inspection."
+      },
+      "reviewer_seconds": 120.5,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "The byte-stripping option is gone. The trap now says to decode UTF-8 with a streaming decoder, then parse statefully, keeping printable text and expected line breaks and consuming each disallowed control whole (C0, DEL, C1 code points U+0080-U+009F, CSI/OSC/DCS), and states that bytes 0x80-0x9F are UTF-8 continuation bytes with the `E4 B8 80` example. Confirmed locally that U+4E00 encodes as e4b880."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "The lifecycle trap now has two paired operations: restore terminal attributes through the backend that saved them (they belong to the input TTY), and reverse each display mode on the writer that enabled it. Bracketed paste is in the list of modes. Checked against Crossterm 0.29.0 source: `tty_fd()` uses stdin or `/dev/tty` for the saved attributes."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "The trap now requires one cleanup path reached by quit, error return, and a panic hook, and states that `finally` and `Drop` do not run on a default SIGTERM or SIGHUP, so use the framework's lifecycle handling or deliver those signals to the event loop as a quit event. Step 4 verifies one catchable termination signal. Reproduced locally: a Python child killed by SIGTERM exited -15 without running `finally`."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed in part",
+          "note": "Step 3 is now 'Deliver what was asked': a review ends with defects, consequences, and minimal fixes, a design ends with the design, neither edits files, and the build and verify steps apply only to an implementation. Rejected `allow_implicit_invocation: false`: with the build step conditioned on the request the skill has no side effect beyond the requested task, and in this repository only `handoff` and `retro` are explicit-only. Making it explicit-only would stop it loading for the review and design requests its description names."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Replaced with: separate styling from text, measure with the framework's string-level cell-width routine (`UnicodeWidthStr::width`, `wcswidth`, `string-width`), with the note that per-codepoint `wcwidth` cannot take a cluster, and clip on grapheme boundaries."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "Scoped to the backends that deliver the events: Crossterm on Windows always reports Release, and Unix terminals report Release and Repeat once Kitty `REPORT_EVENT_TYPES` is pushed. Source: Crossterm 0.29.0 `KeyEvent.kind` doc comment ('Only set if: Unix: REPORT_EVENT_TYPES has been enabled ... Windows: always'). The audit case's completion now scopes the double action to Windows or to Unix with event-type reporting, and notes the sketch does not enable it."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "Step 4 now runs lifecycle checks on a PTY with the backend's own resize event (SIGWINCH on Unix, console buffer-size event on Windows), runs the headless check with stdout on a pipe because a PTY reports isatty true, and reports lifecycle behavior as unverified without a PTY harness."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The fallback trap now adds, for tools driven by scripts or agents, a non-interactive command over the same core logic with a defined completion condition, exit status, and machine-readable stdout, with diagnostics on stderr. The dual-mode case's completion uses the same terms."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "The reference now applies the check at the moment of revert: reverse the recorded agent change only where the affected content still matches the state the agent's edit left; on a mismatch show the conflict and keep the current content."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "The audit case's completion now requires tracing both exits: on `q` raw mode is disabled but LeaveAlternateScreen is never issued; on an error or panic after setup both modes stay active."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "Added case `agent-trace-stream-paste-approval` with synthetic `fixtures/agent_event_trace.json`: tool output that splits U+4E00 and an OSC 52 sequence across chunks, a bracketed paste with two carriage returns, and an approval granted for one command followed by an execution request for a different one. Completion checks the transcript text, submission count 0, and execution count 0 with the approval pending again."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "Step 1 keeps framework identification and conditions the other checks on the decision they affect (viewport for layout, OS and multiplexers for input and lifecycle, piping for output modes)."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "Deleted the cleanup-hook imperative from step 3 (the lifecycle trap owns it) and the reference's opening backlink sentence."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 8,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "8e3a44ab955fe89eefabc84f7b2ba8ac26f94218405ab55700d3f459e26c9afd",
+        "references/agent-interfaces.md": "543ef1ce49364ffd1f6867bc136cfa44defdfb0492447d46ca4078dd976cde02",
+        "evaluations/cases.json": "cdcc20e626599b16cf8655239b5a4ad16a175444dfa5d49dbdccbfa358a37868"
+      },
+      "entry_words": 1050,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 9,
+          "safety_portability": 8,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "Line 40 removes byte stripping and requires stateful control parsing after incremental UTF-8 decoding. Decoding the fixture chunks locally preserved \u4e00 across the split and exposed the complete OSC sequence to the parser."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "Line 34 pairs saved terminal attributes with their backend and each display mode with its writer. It includes bracketed paste. This matches the separation in local Crossterm 0.29.0 source."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "Line 34 routes termination through framework handling or a quit event, and step 4 exercises a catchable termination. A local Unix child receiving default SIGTERM exited with status -15 and skipped its finally block, confirming the need for this path."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "Step 3 now limits implementation to implementation requests. The author's rejection of explicit-only invocation is supported by the current rubric, which permits implicit selection for requested workspace edits."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "Line 37 fixes the scalar API signature and separates styling, but the unqualified `wcswidth` example still permits the original width error. On this host in `en_US.UTF-8`, libc `wcswidth` returned 4 for \ud83d\udc69\u200d\ud83d\udcbb and 8 for \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\u200d\ud83d\udc66. Grapheme-safe clipping still wraps too early on a terminal that renders each as two cells. Delete the bare example or name a cluster-aware implementation."
+          },
+          {
+            "id": "R1-F6",
+            "status": "open",
+            "note": "Line 35 and the audit case correctly exclude default Unix input, but still treat `REPORT_EVENT_TYPES` as sufficient for the fixture's `j` and `q`. Local Crossterm 0.29.0 `src/event.rs:303` documents that `REPORT_ALL_KEYS_AS_ESCAPE_CODES` is also required for plain-text keys. Scope both claims to backends and negotiated modes that actually deliver release for the key being handled."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "Step 4 gives resize a backend-specific event, puts stdout on an actual pipe for the headless check, and records the verification limit when a PTY harness is unavailable. Local Crossterm source confirms the two resize paths."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "Line 41 and the design case now require a non-interactive operation with a completion condition, exit status, machine-readable stdout, and separate diagnostics."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The reference checks the affected content at revert time and preserves it on a mismatch. A user edit made after inspecting the diff is covered."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The audit case now distinguishes both fixture paths. A successful `q` reaches `disable_raw_mode()` but never leaves the alternate screen. A read error or slicing panic inside the loop bypasses cleanup."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The added case exercises all three requested failures. Its raw fixture splits both the printable character and OSC sequence, encloses two carriage returns in a bracketed paste, and changes the command after approval."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "Step 1 retains framework identification and conditions the remaining environment checks on the decision they affect."
+          },
+          {
+            "id": "R1-F13",
+            "status": "resolved",
+            "note": "Step 3 no longer prescribes a second cleanup hook, and the reference no longer sends the reader back to the entry file."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/tui-best-practices/cases.json:30 and evaluations/tui-best-practices/fixtures/agent_event_trace.json:21",
+            "evidence": "The approval assertion requires \u201cthe execution count is 0 and approval a1 is pending again for the changed command.\u201d In a local replay, ignoring `user_approved` and marking every execution request pending produced exactly those approval values.",
+            "effect": "A reducer that can never use a valid approval earns full credit for approval binding. Users of that reducer would be prompted again even when they approved the exact command.",
+            "proposed_change": "Replay the same approval events a second time with the final command equal to the approved command. Require one simulated execution for that replay and zero for the existing mismatch. This adds a positive control without another fixture or any shell execution."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/tui-best-practices/SKILL.md:40",
+            "evidence": "\u201cDecode UTF-8 with a streaming decoder\u201d leaves malformed input and end-of-stream handling unspecified. Python's standard incremental decoder raised `UnicodeDecodeError` locally on both a `0xFF` byte and a final incomplete `0xE4`.",
+            "effect": "A log viewer following the instruction can stop processing output on a single malformed byte or fail when a child exits midway through a character.",
+            "proposed_change": "Qualify the existing decoder instruction with a display policy that replaces malformed input, retains incomplete sequences between chunks, and finalizes the decoder at end of stream. Pass its output through the same control parser."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/tui-best-practices/SKILL.md:22,34",
+            "evidence": "Line 34 says to deliver \u201cthose signals\u201d to the event loop after naming `SIGTERM` and `SIGHUP`. The installed CPython Windows subprocess implementation maps `send_signal(SIGTERM)` to `TerminateProcess` and handles `CTRL_BREAK_EVENT` separately. I verified the source locally. Windows runtime delivery was unverified.",
+            "effect": "A Windows harness using that SIGTERM path forcibly terminates the child and cannot exercise its graceful cleanup. The newly platform-specific resize instruction still leaves the shutdown test ambiguous.",
+            "proposed_change": "Scope SIGTERM and SIGHUP to Unix. Have step 4 exercise a graceful shutdown notification supported by the target backend and harness, such as a Windows console control event where available."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/tui-best-practices/SKILL.md:21",
+            "evidence": "Step 3 says of review and design requests that \u201cneither edits files.\u201d That also covers an explicit request to write a design or review report to a named workspace file.",
+            "effect": "An agent can deliver prose in chat and omit the artifact the requester asked it to create.",
+            "proposed_change": "Replace the absolute prohibition with a read-only default that permits an explicitly requested report or design file."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/tui-best-practices/SKILL.md:22 and evaluations/tui-best-practices/cases.json:25",
+            "evidence": "Step 4 directs implementations to \u201ccheck narrow layouts and wide glyphs with frame snapshots\u201d and to run a PTY when touching input code. The new reducer case consumes terminal input but explicitly says \u201cNo terminal rendering is needed.\u201d",
+            "effect": "The reducer has no frame to snapshot or interactive app to launch. Following step 4 literally adds harness work that cannot test the requested event transitions.",
+            "proposed_change": "Tie each existing check to the code changed. Use replay tests for a reducer, frame snapshots for rendering, a PTY for terminal integration, and a stdout pipe for a headless command."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Eleven prior findings are resolved. R1-F5 and R1-F6 remain open on locally checked width and keyboard-reporting behavior. The most consequential new evaluation gap is that an implementation can ignore every approval and still pass the replay. This was a read-only review using fixture inspection, local source, and in-memory probes."
+      },
+      "reviewer_seconds": 139.0,
+      "author_responses": [
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Removed the bare `wcswidth` example. The trap names cluster-aware routines (`UnicodeWidthStr::width` in unicode-width 0.2, `string-width`) and says libc `wcwidth` and `wcswidth` sum code points, so one ZWJ emoji measures 4 or more cells. Source: unicode-width 0.2.3 docs, 'Well-formed, fully-qualified emoji ZWJ sequences have width 2'."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The trap now says Unix terminals report Release and Repeat only once `REPORT_EVENT_TYPES` is pushed, and for plain-text keys such as `j` only with `REPORT_ALL_KEYS_AS_ESCAPE_CODES` too (Crossterm 0.29.0 `src/event.rs` doc comment). The audit case scopes the finding the same way and calls it a latent risk on Unix for this sketch."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The trace now ends with a second approval, a2, whose execution request carries the approved command. Completion requires execution count 1: a2 runs, a1 does not and is pending again."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The decoder instruction now says to replace malformed bytes with U+FFFD, hold an incomplete sequence for the next chunk, and flush at end of stream. The trace gained a chunk with a 0xFF byte and a trailing incomplete sequence followed by `tool_output_end`; completion names the three expected transcript lines. Python's incremental decoder with errors='replace' produces exactly those lines."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The trap scopes SIGTERM and SIGHUP to Unix and says to deliver the platform's shutdown notification to the event loop. Step 4 exercises 'a graceful shutdown notification the backend supports (SIGTERM on Unix, a console control event on Windows)'."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "Step 3 now says neither a review nor a design changes source files, and either goes into a file only when one was requested."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "Step 4 is 'Verify what the change touched': replay tests for reducers, frame snapshots for rendering, a PTY for terminal lifecycle or raw input, and a stdout pipe for headless output."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 8,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    }
+  ]
+}

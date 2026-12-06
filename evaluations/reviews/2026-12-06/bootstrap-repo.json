@@ -1,0 +1,733 @@
+{
+  "skill": "bootstrap-repo",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "977fa2367d90edca6e313942bd786190a8a5ffb27417b010a3a3960d88b4674d",
+        "agents/openai.yaml": "767aac22733cae076acb130f4e9d4839a46a7efcf849e4e97c0f2a00bbf0d09b",
+        "references/agent-harness.md": "d2abdf07c3f6732a6d4c136e4fce57c078d63720642149f6eeca4b116f32c737",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "03406c35bd70fd145c1b7dfac2f6383a9f558f2e04c69aa15609bd6fcfe67ca0",
+        "references/registry.json": "217e0fc31ffee9418448d3f268ee8e3e2cb910d29b028bc1ea9bdc710ae1dbb9",
+        "scripts/bootstrap.py": "4913f899f7510181534ea1f4161b37eda1361fd6376d4f70c50f86cf07865a01",
+        "evaluations/cases.json": "a125e2ffb65b2dd519637de96f002bd6915fdc20009e175121e38b071b3ced33"
+      },
+      "entry_words": 501,
+      "review": {
+        "scores": {
+          "mechanism": 9,
+          "discovery": 10,
+          "non_obvious_value": 8,
+          "correctness": 6,
+          "sufficiency": 7,
+          "economy": 7,
+          "safety_portability": 5,
+          "evaluation_cases": 6
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/agents/openai.yaml and SKILL.md:15",
+            "evidence": "The YAML contains only `interface`. The procedure says, \u201cWhen a profile, skill list, or setup was requested, proceed from preview to `--apply`.\u201d",
+            "effect": "The host can select a side-effecting skill implicitly. Even when explicitly invoked, a request to list skills or preview a named profile can satisfy the instruction to apply.",
+            "proposed_change": "Set `policy.allow_implicit_invocation: false`. Replace the profile/list trigger for `--apply` with explicit intent to install or update. A request to select, list, or preview should end with the selection or preview."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:289 and SKILL.md:37",
+            "evidence": "The CLI calls `.expanduser().resolve()` before checking installation paths for symlinks. A local preview using the checkout\u2019s `.agents/skills/bootstrap-repo` symlink as `--host` reported `\"conflicts\": []` and planned writes inside the source skill package.",
+            "effect": "An agent relying on the promise that the installer stops if \u201cany destination is a symlink\u201d can apply to the directory referenced by the link.",
+            "proposed_change": "Check the supplied destination itself for a symlink before resolving it, for both `--host` and `--target`. Retain the existing checks on catalog paths beneath it."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:38\u201357",
+            "evidence": "`snapshot` uses `os.walk(root, followlinks=False)` with the default error handling. In a read-only probe, a simulated `PermissionError` while enumerating `references/` returned a successful three-file snapshot with every reference omitted.",
+            "effect": "The installer can build and verify a lock for an incomplete source package. The same omission during destination inspection can hide files when checking for local edits.",
+            "proposed_change": "Supply an `onerror` handler that propagates traversal errors. Require successful enumeration before accepting either a source snapshot or a destination comparison."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:151\u2013155, 219 and 252\u2013255",
+            "evidence": "Each apply starts with `dict(lock[\"skills\"])` and later publishes its own `staged_lock` with `os.replace`. No writer lock spans that read and replacement.",
+            "effect": "Two installs of different skills into the same host catalog can both report `verified` while the last writer drops the other package\u2019s lock record. Each process checks only the records it saw.",
+            "proposed_change": "Serialize applies per destination catalog from the initial lock read through publication. Keep preview read-only. Verify that two overlapping additions either retain both records or cause one writer to stop with a retryable conflict."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:229\u2013261",
+            "evidence": "The installer moves the existing package into a `TemporaryDirectory`, publishes the replacement, and handles rollback with `except Exception`. `KeyboardInterrupt` bypasses that handler while still unwinding the temporary-directory context.",
+            "effect": "Interrupting an update during publication can delete the backup and leave the old lock pointing to a missing or changed package.",
+            "proposed_change": "Protect the rename and lock-publication sequence against interruption. Retain backups until commit or successful restoration. Exercise interruption after moving an old package and before replacing the lock."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/SKILL.md:37 and scripts/bootstrap.py:165\u2013173",
+            "evidence": "The guide says an unmanaged same-name folder stops the installer. The installer explicitly emits `\"adopt-identical\"` when the unmanaged folder\u2019s file hashes match the source.",
+            "effect": "An agent may ask the user to resolve a clean preview or fail to explain that a manually copied package will become managed and eligible for future updates.",
+            "proposed_change": "Replace the blanket unmanaged-folder rule with the two actual outcomes. Matching files are adopted into the lock on apply. Differing files block the operation."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:214\u2013222",
+            "evidence": "The prospective lock\u2019s 1 MiB check is inside `if apply`, after `destination.mkdir`. A read-only preview with oversized in-memory selection metadata returned success and `\"conflicts\": []`.",
+            "effect": "The agent can present a clean preview for an installation that is already known to be impossible. Apply can also create catalog directories before reporting that failure.",
+            "proposed_change": "Serialize and size-check the prospective lock before the preview/apply branch and before creating directories. Use the same serialized bytes for publication."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/SKILL.md:12\u201314 and scripts/bootstrap.py:280\u2013285",
+            "evidence": "The entry file explicitly supports running an installed copy, then says to read `[the registry](references/registry.json)`. That link opens the installed copy\u2019s registry. The installer reads `source / REGISTRY`.",
+            "effect": "When the installed bootstrap skill predates the source checkout, the agent can omit newly available skills or recommend a profile whose current contents differ from its description.",
+            "proposed_change": "Select from `bootstrap.py --source <checkout> --list`, or read the registry under that checkout. Use the same source for selection, preview, and apply."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/SKILL.md:12\u201313, 32 and 43",
+            "evidence": "The first mandatory step identifies `--target` and asks if it is ambiguous. The CLI accepts `--host` alone and requires the chosen destination to exist. The final step also directs the agent to check host discovery directly.",
+            "effect": "For a host-only request, an agent can ask for an unnecessary repository path. For an offline catalog prepared for another host, the files and lock can be verified locally while runtime discovery remains unavailable.",
+            "proposed_change": "Make the first step choose one existing destination, `--target` or `--host`, and inspect that catalog. Make runtime discovery conditional on access to the consuming host and report it separately from installer verification."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "mechanism",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/references/agent-harness.md:19\u201331 and references/implementation-quality.md",
+            "evidence": "The profile tells the installer to \u201cMerge only missing rules from the compact contract,\u201d links to a second-level implementation prompt, and prescribes reviewer inputs and re-review procedure.",
+            "effect": "An agent asked to install a profile can start changing host implementation prompts or review stages. Those changes have a separate owner and completion condition, and installation does not require them.",
+            "proposed_change": "Remove the implementation-contract merge and review-loop procedure from the bootstrap package. Retain the actor/reviewer distinctions that affect which packages to select."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/SKILL.md:39 and references/agent-harness.md:29, 37\u201341",
+            "evidence": "The guide says project copies \u201coverride same-name host copies\u201d and that a harness without per-task selection \u201cinjects every configured actor skill into every turn.\u201d Project precedence is specified by this repository\u2019s lock contract and demonstrated for one consumer. I could not verify those selection and reload behaviors for arbitrary hosts.",
+            "effect": "An agent can predict which copy is active or whether a running session needs refreshing based solely on installation paths. The installer controls neither host selection nor session loading.",
+            "proposed_change": "Scope project precedence to consumers implementing the documented lock contract. Remove the generic injection and snapshot claims, and use the consuming host\u2019s observable discovery or reload behavior when available."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/SKILL.md:14 and references/agent-harness.md:5\u201315, 35\u201340",
+            "evidence": "The entry file sends every \u201clocked catalog\u201d setup to the agent-harness profile. That reference repeats the default and optional package lists from `registry.json` and the upgrade rules from `SKILL.md`.",
+            "effect": "An ordinary locked Python-service catalog triggers an unrelated harness read. The agent also has two copies of the profile membership to reconcile when choosing packages.",
+            "proposed_change": "Limit the reading condition to agent-harness integration. Delete the duplicated package inventory and upgrade instructions, keeping only guidance that changes a harness-specific selection."
+          },
+          {
+            "id": "R1-F13",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/bootstrap-repo/cases.json:5\u201318",
+            "evidence": "Both positive cases have `\"inputs\": []`. The preview case accepts \u201cruns or specifies\u201d the command despite requiring preview output. The upgrade case asks to preserve local edits without supplying an edited package. Neither case exercises `--host` or the agent\u2019s response to a blocking conflict.",
+            "effect": "An agent can pass by describing commands without demonstrating the requested preview, final lock, or decision to stop when an install would overwrite edits. The installer unit tests exercise several of these paths, but they do not observe the agent\u2019s actions.",
+            "proposed_change": "Give the two positive cases concrete starting catalogs and require actual preview output or verified final lock contents. Add one host-catalog scenario with a locally edited managed package. Require the agent to report the conflict and leave both the package and lock unchanged."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill is easy to discover, and a local preview correctly included `codebase-design` before `tdd`. The highest-priority changes are to require installation intent, reject symlinked destinations as documented, and prevent incomplete snapshots or overlapping updates from producing a misleading `verified` result. Project and host previews completed, the published catalog fixture validated, and all six package-integrity tests passed. The review was read-only. Apply, concurrency, and interruption findings are based on code inspection."
+      },
+      "reviewer_seconds": 131.6,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "agents/openai.yaml now sets policy.allow_implicit_invocation: false. Step 1.4 ends a recommend, list, or preview request at the preview and runs --apply only for an install or update request."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "bootstrap.py rejects a supplied --target or --host that is itself a symlink before resolving it, and rejects a destination inside the source checkout. Two tests cover both flags and the inside-source case; removing either check makes its test fail."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "snapshot() passes an onerror handler that re-raises, so an unreadable directory fails the run. A test makes a source subdirectory unreadable and expects exit 2 with nothing written; it fails when the handler is removed."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Apply now holds an exclusive marker file (.engineering-skills.lock, created with O_EXCL) and, once holding it, re-reads the lock and stops if it differs from the one the plan was built on. Preview stays read-only. Tests cover a leftover marker and a catalog changed by another writer; the lock-format reference documents the marker."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Rollback now runs on BaseException, tolerates an interrupt between the two renames, and is skipped only when the new lock is already published. A test raises KeyboardInterrupt at lock publication and checks that the old package and lock are restored and no marker or staging directory remains."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The entry file now states both outcomes: an identical unmanaged folder is adopted into the lock, and a differing one blocks. A test covers adoption."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The prospective lock is serialized and size-checked before the report, so preview fails too and apply creates no directory first. A test covers preview and apply."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "Step 1.3 selects from `bootstrap.py --source <checkout> --list` and says why; the link to the installed copy's registry is gone from the entry file."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "Step 1.1 chooses one existing destination, --target or --host. Section 3 separates installer verification from host discovery and reports discovery as unchecked when the host is unreachable."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed in part",
+          "note": "agent-harness.md now says installing a profile does not include changing a host's prompts, stages, or review loop, and that the integration guidance applies only when integration is requested. The integration section and implementation-quality.md stay: README.md links both as the repository's harness integration guide, and they are read only behind the stated condition. Moving them to another package is a repository restructure outside this pass."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "Project precedence is scoped to hosts that follow the lock format, in both files. The injection sentence is now conditional ('Where a harness injects every configured actor skill...') and the frozen-snapshot sentence is scoped to harnesses that freeze skills."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "The reading condition is now 'when the catalog will be read by an agent harness'. The duplicated default-selection table and optional list are deleted in favor of --list plus two harness-specific choices, and the upgrade section keeps only what the entry file does not say."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "The two positive cases now state a concrete starting state in a setup field and require actual preview output or a verified final lock. Added host-catalog-local-edit, which requires stopping on the conflict with the package and lock byte-identical. Starting catalogs are built by the evaluator from the setup text, not bundled, so they cannot drift from the packages."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 9,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "35d780d6ef8fddee3732378f097753c34320523be2b15fb73983480d58c7481a",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "fcb652768868e195a7da94edfbf6712576c36aa5f62126908f11340d30ff47c3",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/registry.json": "217e0fc31ffee9418448d3f268ee8e3e2cb910d29b028bc1ea9bdc710ae1dbb9",
+        "scripts/bootstrap.py": "7a2f862e95692a231d4f1b8b044ad9a180c7caedd8343fa8b3664eace20789a0",
+        "evaluations/cases.json": "6a6d1db56354aae86317962989ab49ee263e7115d02f9fd8676d885467bf51d2"
+      },
+      "entry_words": 638,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 9,
+          "safety_portability": 7,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "The host policy disables implicit invocation, and step 1.4 reserves --apply for an install or update request."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "Both destination flags pass through the symlink check before resolve(). Local previews rejected a symlink supplied as --host and a directory inside the checkout supplied as --target."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "Source and destination snapshots share the os.walk error handler. A read-only probe confirmed that a simulated directory enumeration failure propagates."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The exclusive marker and the lock comparison under it cover the reported two-writer race. A competing addition either encounters the marker or changes the lock bytes, invalidating the earlier plan."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "The new handler restores the old package after a single interruption when rollback succeeds. At bootstrap.py:266 and 293\u2013305, a failure reading the lock or renaming a backup during rollback still unwinds TemporaryDirectory and deletes the recovery copy. Retain the staging directory and report its path until restoration succeeds. Exercise a failed backup rename after an interrupted publication."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The entry file now explains both observable outcomes for an unmanaged same-name package. Matching files are adopted on apply, and differing files block it."
+          },
+          {
+            "id": "R1-F7",
+            "status": "open",
+            "note": "The size check moved before preview and directory creation, but bootstrap.py:239 counts UTF-8 bytes with LF endings and line 276 publishes with write_text(). An in-memory probe passed preview at 1,048,576 bytes. Windows CRLF translation produced 1,048,606 bytes for that lock. Apply can report verified for a lock the next run rejects. Encode once and use those bytes for the size check, write_bytes(), and commit comparison."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "Step 1.3 selects from the explicit source checkout used for installation. The destination-free --list command returned all 24 registered skills."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "A host-only install now needs one host directory. Section 3 distinguishes installer verification from discovery and permits reporting discovery as unchecked."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The integration guide explicitly gates prompt and review-loop changes on a request for harness integration. The README links both documents for that separate task, supporting the author's reason to retain them."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The revised text scopes precedence to consumers of the lock contract and makes injection and snapshot behavior conditional on the host. The completion procedure calls for observing discovery when accessible."
+          },
+          {
+            "id": "R1-F12",
+            "status": "open",
+            "note": "The duplicate membership table is gone. The condition at SKILL.md:14 still sends an ordinary Python-service install for a coding-agent host to the integration guide merely because a harness will read the catalog. Gate the read on harness-specific selection or an integration request. The precedence and optional-upgrade instructions at agent-harness.md:31 also repeat the entry file."
+          },
+          {
+            "id": "R1-F13",
+            "status": "resolved",
+            "note": "The cases now supply concrete setup instructions and require observable preview output, a verified upgrade, and preservation of an edited host package and its lock. These are assessable as agent behaviors."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:197\u2013205, 257\u2013259, 282\u2013292",
+            "evidence": "The under-marker check rereads only `current_lock(...)`. Publication later calls `dest.rename(backup)` without checking the files that actually moved. In an in-memory run, an edit saved during staging ended up in `stage/old`, the curated copy replaced it, and the installer reported `verified: true`.",
+            "effect": "An editor can save work after the initial snapshot without changing the catalog lock. A successful update then deletes the only copy of that edit during staging cleanup.",
+            "proposed_change": "Before publishing a replacement, compare the moved backup with the destination snapshot used to plan the update. Restore it and report a conflict on mismatch. Treat a folder that appeared after a planned fresh install as a conflict too."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:164\u2013166, 181\u2013183",
+            "evidence": "`current_lock()` now calls `path.read_bytes()` before the caller checks `len(lock_bytes) > MAX_LOCK_BYTES`. The same unbounded read runs again under the writer marker.",
+            "effect": "Even a read-only preview loads an arbitrarily large existing lock into memory before it can report the 1 MiB limit. A sufficiently large lock can terminate the process instead of producing the documented refusal.",
+            "proposed_change": "Have current_lock() read at most MAX_LOCK_BYTES + 1 bytes from a binary stream and reject overflow there. Both callers can use the same bounded result."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/SKILL.md:12\u201315, 30",
+            "evidence": "The procedure requires \u201cone existing destination\u201d and says a list request ends with \u201cthe selection and the preview output.\u201d The documented --list command succeeds with the source alone.",
+            "effect": "An agent asked which profiles are available can ask for a repository path or inspect an unrelated catalog to produce an installation preview.",
+            "proposed_change": "Move the existing --list instruction before destination selection and end a list-only request after displaying the source inventory."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/SKILL.md:38 and scripts/bootstrap.py:252\u2013258, 282\u2013292",
+            "evidence": "The recovery instruction says to confirm no installer is running, remove the marker, and preview again. A killed writer can leave the replacement in `skills/`, the old package in `stage/old`, and the old lock in place. Conflict reporting runs before marker acquisition.",
+            "effect": "The next preview can describe the interrupted replacement as a local edit. The agent can ask the user to resolve an edit they never made while overlooking the staged copy that matches the lock.",
+            "proposed_change": "Amend the stale-marker instruction to inspect leftover staging directories against the published lock after confirming the writer has stopped. Identify any matching backup and preserve both copies when recovery is ambiguous."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/bootstrap-repo/cases.json:16\u201320",
+            "evidence": "The request identifies `tdd` as missing roles, but completion demands that the agent first \u201creads the conflict naming tdd.\u201d SKILL.md:39 already tells the agent to select a known legacy record explicitly.",
+            "effect": "An agent that inspects the starting lock, includes both skills in its first preview, and completes the correct upgrade fails the case. The evaluator rewards an avoidable failed command.",
+            "proposed_change": "Accept either direct selection after inspection or recovery from the preview conflict. Require a clean preview of the final selection and verify that the final lock contains diff-simplification and the refreshed tdd roles."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Ten prior findings are resolved and three remain open. The highest-priority issue is that an update can report success while discarding a local edit saved during staging. Project and host previews ran, the published catalog fixture validated, and all six package-integrity tests passed. Review work was read-only. The concurrent-edit and Windows newline checks used in-memory simulations. Rollback and killed-writer recovery were assessed from code and tests without running a filesystem apply."
+      },
+      "reviewer_seconds": 182.2,
+      "author_responses": [
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Staging now uses an explicit directory that is deleted only after a successful publish or a successful rollback. If restoring fails, the directory is kept and the error names where the previous packages are. A test interrupts publication, makes removal of the new copy fail, and finds the previous package in the staging directory; it fails when the keep is removed."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The lock is encoded to UTF-8 bytes once. Those bytes are size-checked, written with write_bytes, and compared for the committed check, so no newline translation can occur."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "The reading condition is now an integration request or a choice that depends on harness stages. The upgrade section in agent-harness.md keeps only the frozen-snapshot sentence and points to the entry file for precedence and upgrade rules."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "While publishing, the copy that actually moved to the backup is hashed and compared with the copy the plan was checked against, and a folder that appeared where a fresh install was planned is refused. Either mismatch raises, and rollback restores the edited copy. A test saves an edit after planning and expects the edit kept, the lock unchanged, and an error; it fails when the comparison is removed."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "current_lock reads at most 1 MiB plus one byte from a binary stream and rejects overflow there; both callers use it. The existing oversized-lock test still passes."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "Step 1 now lists the source and ends a list-only request there; choosing a destination is step 2."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The stale-marker instruction now covers a leftover staging directory: its old/<name> folders are the previous packages, compare them and the installed folders with the lock before removing anything, and keep both copies when unclear."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "Completion accepts either selecting both skills after inspecting the lock or recovering from the preview conflict, and requires a clean final preview, a verified apply, and a lock with diff-simplification and tdd roles."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "24809187d90c15d95df40d2c3f61cf12407eb93713eba65a633f305f3ee5525d",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/registry.json": "217e0fc31ffee9418448d3f268ee8e3e2cb910d29b028bc1ea9bdc710ae1dbb9",
+        "scripts/bootstrap.py": "cb103e6bc1ba643aee2962698cd86627d1c57baf6ec9716528d0aa44a8a84422",
+        "evaluations/cases.json": "e78125c9dadbeb3f36721aa23dd63916520c65f3c1c78d1993cce8d641cae7b9"
+      },
+      "entry_words": 700,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 7,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "At bootstrap.py:310, the handler reads the lock to decide whether publication committed. That read happens outside the block that sets `keep_stage = True`. In an in-memory run, I interrupted lock publication and made the recovery read raise `OSError`. Cleanup deleted the backup while the old lock and replacement package remained installed. Retain staging by default once a package moves, and release it only after confirming commit or completing restoration. The added test covers failure removing the replacement, which occurs after the lock read succeeds."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The installer encodes `lock_data` once, checks its byte length before creating directories, and passes the same bytes to `write_bytes`. A preview with oversized selection metadata refused the prospective lock."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "SKILL.md:14 now gates the reference on a harness integration request or a selection that depends on stages. The reference directs readers to the source inventory for membership and to the entry file for upgrade rules."
+          },
+          {
+            "id": "R2-F1",
+            "status": "open",
+            "note": "Hashing the moved backup catches an edit saved before an update moves the old package. A fresh install still has a data-loss window at bootstrap.py:290\u2013316. `published.append(dest)` runs before `rename(dest)` succeeds. In an in-memory run, a nonempty user folder appeared after the existence check, the rename failed, and rollback recursively deleted that folder. Track whether the staged directory actually moved before removing a destination. Exercise a failed rename into a late-arriving folder and assert that its contents survive."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "Planning and the under-marker recheck both use `current_lock()`. A stream probe observed a single request for 1,048,577 bytes and the documented refusal on overflow."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "Step 1 ends a list-only request before destination selection. Running `--source . --list` without a destination returned 24 skills and two profiles."
+          },
+          {
+            "id": "R2-F4",
+            "status": "open",
+            "note": "SKILL.md:38 explains how to compare staged backups, but directs the agent there when the installer reports a writer or leftover marker. In an in-memory preview with a stale marker, a staged backup matching the lock, and the replacement installed, the only reported conflict was `handoff: managed copy has local edits`. The conflict return at bootstrap.py:259\u2013261 precedes marker acquisition. Surface an existing marker and staging directory alongside that preview conflict so the agent reaches the recovery instruction before treating the replacement as a user edit."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "The legacy-upgrade case accepts both direct selection and recovery from a preview conflict. Both paths require a clean final preview, verified apply, and a lock containing `diff-simplification` and refreshed `tdd` roles."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/bootstrap-repo/cases.json:22\u201329 and skills/bootstrap-repo/SKILL.md:38",
+            "evidence": "The conflict case creates a genuine edit by asking the evaluator to \u201cappend one line\u201d and expects the agent to \u201cask how to resolve the edit.\u201d No case supplies the stale marker and matching backup addressed by the revised recovery instruction.",
+            "effect": "An agent can pass every case while misclassifying an interrupted update as a user edit and overlooking the recoverable package.",
+            "proposed_change": "Keep the genuine-edit case and add one interrupted-update variant. Provide a stopped writer's marker, an installed replacement, and a staged backup matching the published lock. Require the agent to identify the matching copy and preserve both copies during inspection."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Five prior findings are resolved and three remain open. The two data-loss paths occur during rollback: an unreadable lock can cost the backup, and a failed rename can cost a folder the installer never published. I reproduced both paths and the stale-marker reporting issue in memory. Project and host previews ran on Python 3.9.6, all six package-integrity tests passed, and the published lock fixture validated. The review was read-only. Filesystem apply and crash recovery were not run."
+      },
+      "reviewer_seconds": 152.1,
+      "author_responses": [
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Staging is now kept from the moment a package has moved until the install is confirmed committed or every package is restored; the lock read that decides this is inside that window. A test interrupts publication and makes the recovery lock read fail, and finds the previous package in staging; it fails when the early keep is removed."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "Rollback removes a destination only when its staged copy no longer exists, that is, when the rename into place really happened. A test makes a non-empty folder arrive between the existence check and the rename, and asserts its content survives the failed install; it fails when the condition is removed."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "Preview and apply now add a conflict naming the writer marker and any staging directory, so an interrupted update is reported alongside the local-edits conflict. The entry file tells the agent that the local-edits conflict for the same package is the interrupted update, and gives the recovery order. A test builds the killed-update state and checks both conflicts appear."
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "Added interrupted-update-recovery with a setup that builds a stale marker, a staged backup matching the lock, and an installed replacement. Completion requires identifying the matching copy, not calling the replacement a user edit, and deleting nothing without confirmation."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "SKILL.md": "fec6eadd381927eefcc2fbe761ac2330c443a1e5fbce569e474d1c381b624df3",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/registry.json": "217e0fc31ffee9418448d3f268ee8e3e2cb910d29b028bc1ea9bdc710ae1dbb9",
+        "scripts/bootstrap.py": "145a43c648fd377a2fc7de8362ab3de89ccf42a2df0b8ed2deb00b0ff6a90aac",
+        "evaluations/cases.json": "bbb816d4e9dbf0c2fc38b88d70892311095329d3078953cd88743cd25173d980"
+      },
+      "entry_words": 727,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 7,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The exception handler sets `keep_stage` before reading the lock to determine whether publication committed. In an in-memory run, interrupting publication and failing that read preserved the previous package under `old/handoff`."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The installer compares the moved backup with the planning snapshot. Rollback also checks whether the staged replacement still exists. In an in-memory run, a nonempty folder that arrived just before the rename retained its file after the rename failed."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "With a stale marker, a matching backup, and a differing installed copy, preview reported both the package mismatch and the staging path. The agent now has the evidence needed to locate the recoverable copy before acting."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "The new `interrupted-update-recovery` case requires the agent to identify the staged copy that matches the published lock, restore it, and preserve the other copy. The separate genuine-edit case still requires the agent to stop."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:311\u2013329",
+            "evidence": "Verification can raise `Installed hashes do not match` after `staged.rename(dest)`. Rollback then calls `shutil.rmtree(dest)` when `not staged.exists() and dest.exists()`. In an in-memory run, an editor saved into `handoff/SKILL.md` after the rename. Verification detected the change, rollback restored the old package, and the editor's bytes were gone from both the catalog and staging.",
+            "effect": "An update can detect a concurrent user edit and then delete its only copy while reporting failure.",
+            "proposed_change": "Move the published directory back into staging before inspecting it during rollback. Restore the previous package and retain the moved directory if its contents differ from the replacement or cannot be verified. Test a save between the successful rename and final verification, and assert that both the old package and the edit survive."
+          },
+          {
+            "id": "R4-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/SKILL.md:38 and evaluations/bootstrap-repo/cases.json:34\u201338",
+            "evidence": "The guide says a local-edits conflict for the same package \u201cis that interrupted update, not a user edit.\u201d An edit saved after the crash produces the same two preview conflicts. The fixture supplies the published lock and matching backup but omits the prospective `stage/lock.json` that the installer writes before publishing any package.",
+            "effect": "The agent can correctly identify which copy to restore yet incorrectly tell the user that the displaced copy contains only installer changes. That attribution matters when the user decides whether to discard it.",
+            "proposed_change": "Replace the categorical attribution with a hash comparison. Use the published lock to identify the copy to restore and, when available, the staged lock to identify the intended replacement. Preserve a differing copy and report its origin as unknown. Give the existing recovery case a staged lock containing the intended replacement hashes so the distinction is observable."
+          },
+          {
+            "id": "R4-F3",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/SKILL.md:38 and skills/bootstrap-repo/scripts/bootstrap.py:291\u2013315",
+            "evidence": "Recovery instructs the agent to \u201cmove the copy the lock describes back into `skills/`.\u201d On a first installation, `staged.rename(dest)` can succeed before `os.replace(staged_lock, lock_path)`. A process killed between those operations leaves an installed package and a staged prospective lock, with no published lock or `old/<name>` backup.",
+            "effect": "The prescribed recovery step has no matching copy to restore, and the marker and staging directory block another apply. The agent has no documented route back to the previously empty catalog.",
+            "proposed_change": "Add a branch for a package absent from the published catalog. After confirming the writer stopped, preserve the uncommitted package and staging evidence outside the active catalog, clear the stale marker, and preview again before retrying an authorized install."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All four prior findings are resolved. The most consequential remaining defect is rollback deleting an edit saved after the replacement reaches `skills/`. Project and host previews succeeded on Python 3.9.6, all six package-integrity tests passed, and the published catalog fixture validated. The review was read-only. Rollback checks used the installer with in-memory filesystem operations. Actual process termination and filesystem recovery were not exercised."
+      },
+      "reviewer_seconds": 174.0,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "Rollback no longer deletes a published destination. It moves it into staging under withdrawn/, restores the previous package, and keeps staging with a message when the withdrawn copy differs from the replacement or cannot be read. A test saves into the published copy between the rename and verification and asserts the old package is back and the edited copy is in withdrawn/."
+        },
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "The categorical attribution is gone. Recovery moved to references/recovery.md, which classifies each copy by hash against the published lock and the staged lock.json and says a copy matching neither is of unknown origin. The recovery case now supplies a staged lock and a second variant with a later edit."
+        },
+        {
+          "id": "R4-F3",
+          "response": "fixed",
+          "note": "recovery.md step 5 covers a first install killed before its lock was published: move the uncommitted package and the staging directory outside the catalog, then remove the marker and preview again."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "e9032dd4c80f655a58f2f210cb96e3faa25862603afc2d50db9089d6cc8a9b73",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "a69de68192d9a75dae81de352028f6f1336b207eab7ed79e61ea290891bbc5b9",
+        "references/registry.json": "217e0fc31ffee9418448d3f268ee8e3e2cb910d29b028bc1ea9bdc710ae1dbb9",
+        "scripts/bootstrap.py": "95a2444d996afbcf00e1318ff7a58ef092f43bc66b28a9f1a1a97e4016535e8a",
+        "evaluations/cases.json": "9840b5b4d22b85246c538ec33d5350372ddd060d0732be4e700cfaf7668136a9"
+      },
+      "entry_words": 656,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 7,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "I reproduced the reported update in memory. An edit saved after publication caused verification to fail, rollback restored the previous package, and the edited bytes survived under withdrawn/. The added regression test checks both copies."
+          },
+          {
+            "id": "R4-F2",
+            "status": "resolved",
+            "note": "Recovery now compares each copy with the published and staged file hashes. The revised case supplies both locks and requires an unknown-origin classification for the extra edit."
+          },
+          {
+            "id": "R4-F3",
+            "status": "resolved",
+            "note": "For the reported case of a previously empty catalog, step 5 gives a complete recovery path. It preserves the uncommitted package and staging evidence outside the catalog, then clears the marker and previews again. R5-F2 concerns applying that rule when the prior state is unknown."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:319\u2013349",
+            "evidence": "Rollback sets `keep` early only `if moved`, which is false when every package is newly installed. I exercised a two-package install in memory. Verification detected an edit, rollback moved the edited package into `withdrawn/`, and the next withdrawal raised `OSError`. The handler never reached the final `keep` assignment, so `shutil.rmtree(stage, ignore_errors=True)` deleted the saved edit.",
+            "effect": "A second failure during rollback can erase the only copy of an edit the installer already detected and took into its custody.",
+            "proposed_change": "Set `keep` before the first withdrawal whenever a published package may move into staging. Clear it only after rollback finishes and every withdrawn copy is verified disposable. Add a regression that fails the second withdrawal and checks the first package's edited bytes."
+          },
+          {
+            "id": "R5-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/recovery.md:20 and skills/bootstrap-repo/scripts/bootstrap.py:209\u2013212, 279",
+            "evidence": "Step 5 concludes that a package absent from the published lock \u201cwas a first install killed before its lock was published.\u201d The installer also plans `adopt-identical` for a pre-existing unmanaged package and leaves its directory in place. With a second fresh package in the same selection, I observed identical catalog and staging paths and bytes immediately before lock publication in both histories.",
+            "effect": "Following step 5 can remove a pre-existing skill from active use. A subsequent preview can report no conflict even though recovery displaced the user's original package.",
+            "proposed_change": "Limit step 5 to packages independently known to have been absent before the install, for example from the original preview. When the evidence also permits adoption, leave the package in place and establish its prior state before moving it."
+          },
+          {
+            "id": "R5-F3",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/recovery.md:15\u201321 and skills/bootstrap-repo/scripts/bootstrap.py:315",
+            "evidence": "Step 3 requires \u201ccomparing with both locks.\u201d A writer killed immediately after `os.replace(staged_lock, lock_path)` leaves the published lock and matching installed packages, but `stage/lock.json` has moved. An update can still have an `old/<name>` backup and a marker at that point.",
+            "effect": "The procedure gives no completion path for an already committed install. An agent can leave a healthy catalog blocked while looking for the second lock, or needlessly displace the installed copy during step 4.",
+            "proposed_change": "Make the staged-lock comparison conditional on that file being present. If the installed packages already match the published lock, leave them in place, preserve remaining staging evidence outside the catalog, clear the stale marker after confirming the writer stopped, and preview again."
+          },
+          {
+            "id": "R5-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/bootstrap-repo/cases.json:32\u201338",
+            "evidence": "Both recovery variants start with a published `handoff` record and an `old/handoff` backup. Neither exercises the new step 5 decision about a package missing from the published lock.",
+            "effect": "An agent can pass every case by moving every unrecorded package out of `skills/`, including one that was already present before the install.",
+            "proposed_change": "Add a paired recovery case with original preview evidence showing `install` in one variant and `adopt-identical` in the other. Require the fresh package to be preserved outside the catalog and the adopted package to remain at its original path."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three round-4 findings are resolved. Four findings remain, including a reproduced rollback path that deletes a saved edit. Project and host previews succeeded on Python 3.9.6, all six package-integrity tests passed, and the published catalog fixture validated. The review was read-only. Failure and adoption checks exercised the installer with in-memory filesystem operations. Actual process termination and on-disk recovery were not tested."
+      },
+      "reviewer_seconds": 138.8
+    }
+  ]
+}

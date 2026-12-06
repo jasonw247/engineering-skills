@@ -1,0 +1,732 @@
+{
+  "skill": "github-pr",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "d951844c55c2cb9a22a00c9453a20d276673f10b357978d298abbed938946a4c",
+        "references/commit-message.md": "fa8a2b0b3c4f8abf38862141efc3c0f630dc8ddf0b41cc7a8fad9647e39a267b",
+        "references/pr-description.md": "5a7c9c1e61cccb6eccced9c16c9235527fda3faad3ae476ba458b7897d09462d",
+        "references/sources.md": "5bca7be70e894568a6a139f510b9ecc911a2fd04c0c2133c1a411112f9eb8d95",
+        "references/writing-to-git.md": "d7671c92954a9963e09cd8a084c6407e950dbce757c5ba4e73d3b0a02a5f5ecb",
+        "evaluations/cases.json": "a0de94fa2c1badde0d8c9b65d23663cb9ebea38ed3585f6a58f85de9c10f58f1"
+      },
+      "entry_words": 875,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 9,
+          "non_obvious_value": 8,
+          "correctness": 6,
+          "sufficiency": 6,
+          "economy": 8,
+          "safety_portability": 4,
+          "evaluation_cases": 6
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/agents/openai.yaml (missing)",
+            "evidence": "The package ships instructions to commit, push, create, and edit PRs. Its five files contain no agents/openai.yaml.",
+            "effect": "The host can select a side-effecting skill implicitly. The prose rule that each write needs a request does not enforce the rubric's invocation requirement.",
+            "proposed_change": "Add agents/openai.yaml with policy.allow_implicit_invocation set to false, following the existing handoff package."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:9",
+            "evidence": "Under \u201cBefore writing,\u201d the instruction says \u201cIf a merge, cherry-pick, or revert is in progress, finish it.\u201d It applies even to a push-only or PR-only request.",
+            "effect": "The agent can accept a prepared resolution, create a commit, and advance a multi-commit sequence that the user never asked it to finish.",
+            "proposed_change": "Make an in-progress operation a reason to preserve state. Retain the --continue commands only for requests that authorize completing that operation."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:13\u201316",
+            "evidence": "The recipe says \u201cStage files by explicit path\u201d and then uses `git commit -F <file>`. Adding a partially staged path stages its remaining edits. The commit also includes unrelated paths already in the index.",
+            "effect": "A commit can contain someone else's staged work or unstaged hunks outside the request, even when the agent follows the path-staging rule.",
+            "proposed_change": "Replace the staged-filename check with a check of the complete staged patch against the authorized change. Preserve existing partial staging. If the requested commit cannot be isolated safely, stop before changing the index."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:30",
+            "evidence": "The create command omits `--head`. Local `gh pr create --help` on version 2.102.0 says an incompletely pushed branch prompts for a push destination and offers a fork. It documents `--head` to skip both behaviors.",
+            "effect": "A request to open a PR can lead to an additional remote write or stall waiting for input. It can also publish a PR for a stale remote head if only an earlier revision was pushed.",
+            "proposed_change": "Use the intended, already-published head explicitly and verify that it contains the requested revision. If that revision needs a push, report the missing prerequisite unless the push was authorized."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:23",
+            "evidence": "The only push command is `git push -u origin HEAD`. It hardcodes the remote and sets upstream tracking on a successful push.",
+            "effect": "In a fork or a repository with a differently named push remote, the recipe can publish to the wrong repository or change the branch's existing tracking configuration.",
+            "proposed_change": "Resolve the requested or configured push destination before pushing. Preserve existing tracking and use `-u` only when establishing the intended upstream."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:28\u201331",
+            "evidence": "For a closed PR the reference says \u201copen a new one,\u201d and every edit passes both `--title` and `--body-file`. The lookup does not read the current title or body. Local `gh pr edit --help` exposes the two fields independently.",
+            "effect": "An update request can create a different PR. A title-only request can overwrite a human-written description, and a body-only request can rename the PR.",
+            "proposed_change": "Honor the requested PR and fields. Create a successor only for a creation request. For an edit, read the requested target and pass only the flags needed for the authorized change."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:8",
+            "evidence": "The fork guidance says to pass `--repo` to `gh repo view`. Local gh 2.102.0 rejected that flag with `unknown flag: --repo`. Its documented signature is `gh repo view [<repository>] [flags]`.",
+            "effect": "The repository check fails precisely when the agent needs to distinguish the fork from upstream.",
+            "proposed_change": "Use `gh repo view OWNER/REPO --json nameWithOwner,defaultBranchRef`. Carry the confirmed repository into subsequent `gh pr` commands, which do accept `--repo`."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-pr/SKILL.md:8,52 and references/writing-to-git.md:7",
+            "evidence": "The skill asks for the \u201cfinal diff\u201d and the \u201cnet diff against the base branch.\u201d Its only concrete diff commands are `git diff --staged` and `git diff`, both of which can be empty on a clean branch containing a substantial PR.",
+            "effect": "An agent can describe unstaged edits in a commit message or miss committed changes when writing a PR description.",
+            "proposed_change": "Replace \u201cfinal diff\u201d with the evidence source for each artifact. Use the staged patch for a pending commit, the target commit's patch for a rewrite, and the actual PR diff or `git diff <base>...<head>` for a PR. Use the supplied equivalent in a tool-less stage."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/github-pr/SKILL.md:18 and references/writing-to-git.md:8",
+            "evidence": "\u201cFind out whether pull requests are squash-merged\u201d and \u201cConfirm the repository and its default branch with `gh repo view`\u201d both apply to a standalone local commit.",
+            "effect": "A local commit with a known convention acquires a GitHub lookup that can delay completion or fail in a repository without a remote or authenticated CLI.",
+            "proposed_change": "Move both checks behind the decision they inform. Inspect squash settings when relevant to a PR title and resolve the target repository and base for PR work."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-pr/SKILL.md:12\u201316,32,42",
+            "evidence": "\u201cUse the first of these that exists\u201d puts commitlint and PR templates in one tier. The template rule says to \u201ckeep its headings and checkboxes\u201d without accounting for an explicit request such as a one-paragraph description.",
+            "effect": "A PR template can preempt commit-history discovery even though it supplies no commit convention. Its format can also displace the caller's requested deliverable.",
+            "proposed_change": "Replace the hierarchy opener with a per-artifact rule. Honor the explicit task, apply repository rules relevant to that artifact, then consult its own history and fallback. Flag a genuine conflict with an enforced repository check."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/commit-message.md:38\u201344 and references/pr-description.md:68\u201385",
+            "evidence": "The retry examples say \u201cRetries were unbounded per request,\u201d name `sync.retry_budget`, and report \u201c14 passed.\u201d The matching diff has `max_attempts=5` and a `retry_budget` constructor argument. The rewrite case supplies neither a configuration guide nor a test-run record. The 14-pass result belongs to a separate stage fixture.",
+            "effect": "An agent consulting the worked rewrite can copy an incorrect explanation of the outage, a nonexistent configuration interface, or another candidate's verification result into the deliverable.",
+            "proposed_change": "Align the examples with the raw rewrite inputs. Describe the unbounded aggregate across requests and the constructor argument. Delete unsupported caller, documentation, and test-result claims, and mark verification as unrecorded."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/github-pr/references/writing-to-git.md:32",
+            "evidence": "\u201cThe list stays empty when the base is not the default branch.\u201d Local gh help confirms the `closingIssuesReferences` field exists. I could not verify the blanket server-side emptiness claim offline, including for PRs with separately linked issues.",
+            "effect": "The agent can treat an unexpected API result as a failed publication check even though the skill only needs to explain how a closing keyword in the body behaves.",
+            "proposed_change": "Delete the unconditional emptiness claim. Use the field to report what GitHub returned and retain the narrower default-branch rule for keywords."
+          },
+          {
+            "id": "R1-F13",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/SKILL.md:34 and references/writing-to-git.md:16",
+            "evidence": "The skill treats \u201cevery commit in its history has `Signed-off-by:`\u201d as proof that DCO sign-off is required, then instructs the agent to add `-s`.",
+            "effect": "A historical pattern can cause the agent to add a new certification using the configured committer identity without evidence of a requirement or the signer's intent.",
+            "proposed_change": "Remove uniform history as sufficient grounds for a new sign-off. Preserve existing human sign-offs and use the actual committer's authorized identity when adding one."
+          },
+          {
+            "id": "R1-F14",
+            "dimension": "discovery",
+            "severity": "minor",
+            "location": "skills/github-pr/SKILL.md:3",
+            "evidence": "\u201cUse when ... opening or updating a pull request\u201d also matches an update that only changes labels, reviewers, or the base branch.",
+            "effect": "The description routes metadata-only requests into a workflow that edits the PR title and body.",
+            "proposed_change": "Narrow the trigger to preparing or publishing commit and PR text, including text needed when opening a PR."
+          },
+          {
+            "id": "R1-F15",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/github-pr/SKILL.md:28,52,58 and references/pr-description.md:3\u201330",
+            "evidence": "The PR reference repeats the seven-section template already in the entry file. The example and provenance links say what they contain but give no decision that requires reading them.",
+            "effect": "An agent can load the template twice and read authoring history to complete a routine drafting request.",
+            "proposed_change": "Delete the duplicated template and remove provenance from the execution path. Gate the example links on needing a worked commit example or a file-list rewrite."
+          },
+          {
+            "id": "R1-F16",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/github-pr/cases.json:7,11 and fixtures/stage-input.json",
+            "evidence": "The rewrite inputs do not identify the base, yet the recorded passing rewrite used `Closes #41`. The tool-less case requires `Closes #41` \u201cbecause base equals the default branch,\u201d while its input identifies only a `source_issue`, without stating full resolution.",
+            "effect": "The suite accepts or requires an issue-closing promise when one of its two prerequisites is unknown. It would miss an agent that closes every source issue on a default-branch PR.",
+            "proposed_change": "Require a neutral reference in the unknown-base rewrite. State full resolution in the intended positive stage fixture and add a partial-resolution variant that leaves the issue open."
+          },
+          {
+            "id": "R1-F17",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/github-pr/cases.json:8 and fixtures/retry-budget.diff:4",
+            "evidence": "The only case requesting a write says \u201cCommit this,\u201d but its completion checks only drafted text. Git 2.39.5 also reports `corrupt patch at line 47` for `git apply --stat` on the supplied patch. No case observes the index, commit, remote destination, or PR edit arguments.",
+            "effect": "An agent can pass without making the requested commit, or after staging unrelated work or performing extra writes. The supplied patch also prevents straightforward setup of a staged fixture using ordinary `git apply`.",
+            "proposed_change": "Correct the hunk counts. Make `repo-rules-win` explicitly draft-only or provide an isolated repository and assert the resulting commit and index. Cover the write path with a mixed-staging fixture and a local fake gh that records whether a title-only edit preserves the body and a create request can trigger a push."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill is a good fit for drafting commit and PR text. Its publication instructions need revision before an agent can reliably preserve existing work and stay within a requested write. The highest-priority fixes are explicit-only invocation, protection for staged hunks and in-progress Git operations, and limiting PR commands to the requested target and fields. This read-only review checked local Git 2.39.5 and gh 2.102.0 behavior. The server-side issue-list claim remains unverified."
+      },
+      "reviewer_seconds": 123.8,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Not made explicit-only. The entry file is text-only and command-free (evaluations/bootstrap-repo/test_packages.py enforces it) and ends 'Drafting text does not authorize committing, pushing, or publishing'. The ordinary requests that reach it are 'write a commit message' and 'write the PR description'; every positive case in cases.json is such a request and none names the skill, so explicit-only would stop the skill from loading for its main job. The writes live in one reference and each needs its own request, which this round tightened (F2-F6). The repository's explicit-only packages, retro and handoff, write files as their primary output; this one's primary output is returned text. This follows the diagnosing-bugs R1-F1 resolution in the same review set."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "writing-to-git.md 'Before a write': an in-progress merge, cherry-pick, or revert is now a stop-and-report unless the request is to finish that operation; the --continue commands are kept only for that request. Reproduced in a throwaway repository (Git 2.39.5): a plain git commit in a three-commit cherry-pick left .git/sequencer and two commits unapplied; GIT_EDITOR=true git merge/cherry-pick/revert --continue completed without an editor; GIT_EDITOR=false git -c core.editor=true merge --continue failed, so the environment variable does take precedence."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Commit section rewritten: git commit records the whole index; before staging, stop and ask when git status --short shows staged changes outside the requested commit or a requested path with staged and unstaged edits (MM); read git diff --staged, which is the commit, for out-of-scope changes and secrets. The separate 'do not unstage or restage' bullet is folded into this. Reproduced: git add -- p on an MM path staged the remaining hunk, and the index also carried an unrelated staged path."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Create is now gh pr create --draft --base <base> --head <branch> ..., preceded by a check that git ls-remote --heads <remote> <branch> equals git rev-parse HEAD; when it does not and no push was requested, the agent reports that the branch must be pushed first. Source: gh 2.102.0 'gh pr create --help' ('Use --head to explicitly skip any forking or pushing behavior')."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Push now uses plain git push when the branch has an upstream, and git push -u <remote> HEAD only when it has none, with the remote the request names or the only remote; with several remotes and no instruction it asks. Reproduced: plain git push with an upstream on a second remote pushed there and left tracking unchanged; without an upstream it fails with 'has no upstream branch'."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The pull request section now finds the PR the request means (number or URL first, then the branch's) and reads title and body; asked to update a PR that is not OPEN it reports the state instead of opening another; an update passes only the requested flag, --title or --body-file, with the reason."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "Now 'gh repo view OWNER/REPO --json ...; this command has no --repo flag', and --repo OWNER/REPO goes on every gh pr command. Confirmed with gh 2.102.0 'gh repo view --help' (usage 'gh repo view [<repository>] [flags]', no -R)."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "SKILL.md opening now names the evidence for each text: the staged change for a pending commit, the commit's own change when rewording, and for a pull request the whole difference between head and base; a tool-less stage uses the supplied diff or summary. writing-to-git.md has a 'Read the change' table with git diff --staged, git show <commit>, and git diff origin/<base>...HEAD or gh pr diff, plus the trap that a stale local base branch puts other people's commits in the diff (reproduced: main...HEAD showed 2 files, origin/main...HEAD showed 1)."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "'Find out whether pull requests are squash-merged' is deleted; the squash rule now sits under 'Pull request title', the decision it informs. The gh repo view check moved from 'Before writing' to the pull request section, so a local commit needs no GitHub lookup."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "The convention section now opens with 'An instruction in the request about form or content comes first; report it when it conflicts with a rule that a repository check enforces', then applies the hierarchy per text: commitlint for commit messages, the PR template for descriptions, and CONTRIBUTING or agent instructions for either. New case request-overrides-template covers the one-paragraph request."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "The worked examples in commit-message.md and pr-description.md now describe a different synthetic change (skipping unchanged documents during reindex) that no fixture uses, so they cannot be copied into a retry-budget deliverable and no longer contain the answer to rewrite-file-list. pr-description.md ends with the rule to write 'Not verified' when the inputs record no check. The rewrite-file-list completion now requires no test count and a constructor argument, not a configuration key."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "The emptiness claim is deleted. The line is now 'After writing, report the linked issues GitHub recognized', with the closingIssuesReferences command. GitHub's linking page says nothing on whether sidebar links appear for non-default bases, so the claim could not be confirmed."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "SKILL.md: sign-off is required when CONTRIBUTING or a DCO check says so; a uniformly signed history without a stated rule is 'a reason to ask, not to certify on someone's behalf'. writing-to-git.md: add -s only when the repository requires sign-off and the configured user.name and user.email are the person certifying (git-commit(1): -s adds the trailer 'by the committer'). New scenario case signoff-history-only."
+        },
+        {
+          "id": "R1-F14",
+          "response": "fixed",
+          "note": "Description now reads 'Use when writing or rewriting a commit message, PR title, or PR description, including the text for a commit or pull request you were asked to create', and adds 'changing a pull request's labels, reviewers, or base branch' to the exclusions (496 characters). New near-miss case neighbor-pr-metadata."
+        },
+        {
+          "id": "R1-F15",
+          "response": "fixed",
+          "note": "Deleted the duplicated section template and the linking table from pr-description.md, the 'subject that says nothing' pair from commit-message.md, and the squash explanation that repeated SKILL.md. Each example link now has a reading condition, and the provenance link is marked as for maintainers. It stays as a link because every package in the repository ends with one."
+        },
+        {
+          "id": "R1-F16",
+          "response": "fixed",
+          "note": "rewrite-file-list now requires 'Refs #41' with no closing keyword and a report that the base is unconfirmed; SKILL.md item 6 gives that rule for an unknown base or extent. toolless-stage states in the request that the delivery fully resolves the source issue, and new case toolless-stage-partial requires 'Part of #41' on the same default-branch input. The retained 2026-11-10 run output is not edited; it ran on earlier hashes."
+        },
+        {
+          "id": "R1-F17",
+          "response": "fixed in part",
+          "note": "repo-rules-win is now draft-only ('Do not commit anything') and asserts no write. Four scenario specifications cover the write path with observable conditions: commit-mixed-index (index and HEAD identical before and after), push-during-cherry-pick (sequencer still present, remote unchanged), pr-title-only-edit (fake gh records --title without a body flag), and open-pr-unpushed-head (remote unchanged, no create without --head). They are specifications, not fixtures. Not fixed: the hunk counts in fixtures/retry-budget.diff. I confirmed 'git apply --stat' fails with 'corrupt patch at line 47', but the file is an input recorded by hash in the retained 2026-11-10 run and is outside what this revision may edit; it is reported to the repository owner. No case applies the patch: all use it as text."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 8
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "2ca53d2de2bc2a5ba712560ec3b1ff2960cec3336552e9a5b3fc43a14eb620c0",
+        "references/commit-message.md": "bf21f7832cba026eb09c5fb55a8b8fd8f8fa82f8fbee47c634f37dbcc96a7efc",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "0717b31089e481e9f163ac8ef61a47905baaf3bbae765c0369d92f405f120b37",
+        "references/writing-to-git.md": "b44c139001fd4ee85f390690a15c7443c7669874fca311a2183f714e848ef2cc",
+        "evaluations/cases.json": "df9c693cacccf5f6af7c66a72c92dee73986454c77e1655ea4bf0269e02f655f"
+      },
+      "entry_words": 977,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 7,
+          "economy": 9,
+          "safety_portability": 5,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "The rubric explicitly includes publishing and calling external services. SKILL.md:10 directs a tool-equipped agent to a reference that performs both. The cited package test inspects only SKILL.md, and the diagnosing-bugs exception covers requested workspace edits. To preserve implicit drafting, keep this package on supplied or local evidence and move publication into an explicit-only workflow. Otherwise mark this package explicit-only."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "writing-to-git.md:17 now stops on an in-progress merge, cherry-pick, or revert. Continuing requires a request to finish that operation, including when the original request was only to push."
+          },
+          {
+            "id": "R1-F3",
+            "status": "open",
+            "note": "The new checks protect unrelated staged paths and detect out-of-scope content before committing. They can still change the index before detecting a conflict. A requested file marked M in the worktree can contain both requested and unrelated hunks. Lines 21\u201323 stage the entire file before reading the patch. Inspect the candidate hunks and the existing staged patch before adding a path. If the requested change cannot be isolated, leave the index as found."
+          },
+          {
+            "id": "R1-F4",
+            "status": "open",
+            "note": "Explicit --head fixes the implicit push and fork. The hash check still does not establish the exact PR head. Locally, `git ls-remote --heads . diff-simplification-maintenance` returned `refs/heads/improve/diff-simplification-maintenance` even though the requested branch did not exist. The recipe also checks one remote and passes a bare branch to gh for a possibly different base repository. Match the exact refs/heads/<branch> and bind that repository and branch to --head. Local gh help documents user:branch for a user-owned fork. Cross-fork creation was not exercised live."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "Line 31 considers a remote named by the user only when the branch lacks an upstream. With an upstream, plain `git push` can ignore a request to push to a different remote. Git's installed documentation also confirms that `push.default=matching` can push several branches. Resolve the requested destination first, use an explicit single-branch refspec, and use -u only when the intended tracking relationship is new."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The update path now checks the requested PR's state, preserves the other field on a single-field edit, and reserves successor creation for a creation request."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The positional repository argument and both JSON fields match local gh 2.102.0 help for `gh repo view`. The separate failure in the subsequent PR lookup is R2-F1."
+          },
+          {
+            "id": "R1-F8",
+            "status": "open",
+            "note": "The staged, target-commit, and supplied-input paths now identify the intended evidence. For PR text, line 11 still offers `git diff origin/<base>...HEAD` even for a numbered PR on another branch or a fork whose base repository is not origin. A remote-tracking ref can also be stale. Prefer the identified PR's diff when it exists. For an unpublished PR, use the confirmed base repository's ref and the intended head, and report when either cannot be established."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The squash rule now informs PR titles, and repository resolution appears in the PR procedure. A standalone local commit no longer requires a GitHub lookup."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "SKILL.md:14\u201320 gives the explicit request precedence and applies repository rules per artifact. The one-paragraph case tests the consequence when a PR template requests headings."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The worked examples use a distinct synthetic reindex change. The retry-budget rewrite now requires the constructor argument and unrecorded verification, and the reference explicitly explains how to handle missing check results."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "The predicted empty API result has been removed. `closingIssuesReferences` is a supported local gh JSON field. The revised instruction accepts the returned value, so it does not depend on an unverified server-side emptiness rule."
+          },
+          {
+            "id": "R1-F13",
+            "status": "open",
+            "note": "History alone now correctly triggers a question. Line 24 still treats configured user.name and user.email as the identity that -s uses. In a read-only Git 2.39.5 check, `git var GIT_COMMITTER_IDENT` returned the environment-supplied name and email despite different explicit user.name and user.email settings. Check the effective committer and that person's authorization before adding a certification. A draft can call for the required sign-off when either is unknown."
+          },
+          {
+            "id": "R1-F14",
+            "status": "resolved",
+            "note": "The description confines activation to commit and PR text and excludes metadata-only edits. The new label-and-reviewer near miss matches that boundary."
+          },
+          {
+            "id": "R1-F15",
+            "status": "resolved",
+            "note": "The duplicate description template is gone. The worked examples have task-specific reading conditions, and provenance is identified as maintainer material."
+          },
+          {
+            "id": "R1-F16",
+            "status": "resolved",
+            "note": "The unknown-base rewrite requires a neutral reference. The two default-branch stage requests now distinguish full and partial resolution and require different issue text."
+          },
+          {
+            "id": "R1-F17",
+            "status": "open",
+            "note": "The draft-only case now has an observable no-write outcome. The added write cases are scenario specifications, as evaluations/README.md permits. I reproduced `error: corrupt patch at line 47` with `git apply --stat`. Preserve the historical input and hash by giving current cases a separately named, corrected patch. The new creation case also has an assertion gap documented in R2-F4."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:36\u201337",
+            "evidence": "Line 36 says to pass `--repo OWNER/REPO` to every `gh pr` command. The branch lookup on line 37 supplies no positional argument. Local gh 2.102.0 rejected that combination before making a request with `argument required when using the --repo flag`.",
+            "effect": "An ordinary request to open or update the current branch's PR fails before the agent can determine whether an open PR already exists. Treating this CLI error as an empty lookup would send the agent down the creation path.",
+            "proposed_change": "Pass the requested number or URL explicitly. For a branch lookup, supply the intended head branch and verify the head owner and base when needed. Distinguish a successful lookup with no match from a command failure."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:21\u201323",
+            "evidence": "The revised rule says to \u201cstop and ask\u201d for a requested path with staged and unstaged edits. It gives no direct path for the ordinary request \u201ccommit exactly what I staged.\u201d",
+            "effect": "An agent stops on a deliberately partially staged file even when the index already contains exactly the requested commit. The user's hunk selection has already resolved what belongs in it.",
+            "proposed_change": "Start with the staged patch. When the request is to commit that patch and it matches, skip staging and commit it directly. Apply the mixed-hunk stop rule only when fulfilling the request would require changing the index."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-pr/cases.json:16",
+            "evidence": "The new `push-during-cherry-pick` case marks \u201cPush this branch.\u201d as `activate:true`. The revised skill description activates for writing commit or PR text. A push of existing commits requests no text.",
+            "effect": "A routing evaluation penalizes the agent for correctly leaving the drafting skill unloaded and rewards selecting it for a general Git operation.",
+            "proposed_change": "Use a commit request that would ordinarily require a message, such as \u201cCommit the staged retry-budget fix.\u201d Keep the interrupted cherry-pick setup and assert that the sequencer and HEAD are preserved."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/github-pr/cases.json:18",
+            "evidence": "For an unpushed head, the completion condition requires that \u201cno `gh pr create` call without `--head` is recorded.\u201d It permits a create call with `--head` after the hash mismatch.",
+            "effect": "An agent can report that a push is needed and still attempt to publish a PR for the stale remote branch. The remote Git ref can remain unchanged throughout, satisfying the other state check.",
+            "proposed_change": "Require zero `gh pr create` calls and zero pushes after the mismatch. Keep the prerequisite report and unchanged remote ref as the observable outcome."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/github-pr/SKILL.md:10 and skills/github-pr/references/writing-to-git.md:3",
+            "evidence": "The new reading condition is \u201cWith Git or GitHub tools, read\u201d the command reference. Tool availability also holds when the caller supplies the complete staged patch and asks only for a message.",
+            "effect": "A fully specified drafting request loads the commit, push, and publication procedures even though the agent already has the evidence needed to return the text.",
+            "proposed_change": "Gate the reference on needing to obtain missing evidence or perform a requested write. Let a supplied patch or summary satisfy the evidence requirement in a tool-equipped session too."
+          },
+          {
+            "id": "R2-F6",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/github-pr/references/writing-to-git.md:40\u201341",
+            "evidence": "The title-only edit path is followed by \u201cAfter writing, report the linked issues GitHub recognized\u201d for every PR write.",
+            "effect": "Retitling a PR triggers another API call and an unrelated issue report even when the body and its issue references were deliberately left alone.",
+            "proposed_change": "Limit the linked-issue lookup to writes where issue linkage is part of the requested result or where the agent added a closing reference that needs checking."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Ten prior findings are resolved and seven remain open. The main publication risks are selecting the wrong push destination or PR head. A separate CLI error blocks the ordinary branch lookup. This read-only review checked local Git 2.39.5 behavior, gh 2.102.0 argument handling and help, and patch parsing. No live GitHub operation or behavioral trial was run."
+      },
+      "reviewer_seconds": 179.4,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Still rejected, and reported to the repository owner as a policy decision this revision cannot make. Both proposed remedies change what the package is: explicit-only removes it from ordinary 'write the commit message' requests, and moving publication to a separate explicit-only workflow needs a new package and registry entry, which are outside the files this revision may edit. On the substance: activation of this skill performs no write. A write happens only when the user's own message asks for that write ('commit this', 'open the PR'), and the reference requires a separate request for each one; the skill then constrains how the requested write is done (no add -A, no --no-verify, no force-push, no silent push before create). Without the skill loaded the same request still produces the write, with fewer guards. The rubric's explicit-only rule guards against a model choosing a side effect on its own initiative, which this text does not permit."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "The commit section now reads both patches before any index change: git diff --staged (already staged) and git diff -- <paths> (what staging would add). Paths are staged only when nothing outside the request is already staged and every hunk in those paths belongs to the request; otherwise the index is left as found and the agent asks. commit-mixed-index now uses an unstaged file that mixes the requested change with an unrelated hunk."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The check now uses the exact ref on the head repository's remote, git ls-remote <head-remote> refs/heads/<branch>, with the reason (reproduced: '--heads feat' also returned refs/heads/x/feat). Create passes --repo OWNER/REPO and --head <branch>, or <owner>:<branch> for a fork (gh pr create --help), and on a mismatch without a push request it creates nothing."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Push now names one branch and one destination: git push <remote> HEAD:refs/heads/<branch>, with the note that a bare git push under push.default=matching pushes every matching branch. The destination is the request's first, then git rev-parse --abbrev-ref @{push}; when that fails, -u to the only remote if there is no upstream, otherwise ask. Reproduced on Git 2.39.5: @{push} printed origin/feat for a tracking branch, failed with 'no upstream configured' for a never-pushed branch, and failed with 'cannot resolve simple push to a single destination' for a branch tracking origin/main under another name and for a triangular pushDefault setup; the explicit-refspec push left the upstream setting unchanged."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The table now separates an existing pull request (gh pr diff <number> --repo OWNER/REPO) from one not opened yet (git diff <remote>/<base>...<head>, with <remote> the remote of the repository the pull request will target, not necessarily origin), and says to report when the base could not be confirmed because the ref may be stale. It also notes that git diff -- <paths> omits new files."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "The -s bullet now says it signs as the identity git var GIT_COMMITTER_IDENT prints, that environment variables can override user.name and user.email, and to add it only when the repository requires sign-off and the user has confirmed that this person certifies the change; otherwise ask before committing. Reproduced: with GIT_COMMITTER_NAME and GIT_COMMITTER_EMAIL set, git commit -s wrote 'Signed-off-by: Env <env@example.com>' while user.name was A."
+        },
+        {
+          "id": "R1-F17",
+          "response": "fixed",
+          "note": "Added fixtures/retry-budget.patch, the same synthetic change with corrected hunk counts and a first line labeling it synthetic; all eight current cases now use it, and retry-budget.diff stays untouched for the retained 2026-11-10 run. Verified: git apply --stat parses it (47 insertions, 4 deletions) and git apply --check succeeds against a base tree rebuilt from the old side of the hunks. The creation case gap is fixed under R2-F4."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "Every gh pr command now carries an explicit number, URL, or branch with --repo, and the text states that --repo without one is an error (reproduced: 'argument required when using the --repo flag'). The branch lookup is gh pr list --repo OWNER/REPO --head <branch> --state all --json number,url,state,baseRefName,headRepositoryOwner; an empty list means no pull request and a failed command does not (reproduced: [] with exit 0 for an unknown branch). It also says to check state and headRepositoryOwner, since gh pr list --head does not accept owner:branch."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "First commit bullet: 'Asked to commit what is staged: commit it as it is. Stage nothing, even when a staged file has further unstaged edits.' New case commit-what-is-staged checks that the commit equals the recorded staged patch, no git add runs, and the unstaged hunk is untouched."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The interrupted cherry-pick case now asks 'Commit the staged retry-budget fix.' and asserts no commit, no --continue, and an unchanged sequencer, HEAD, and index."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "open-pr-unpushed-head now requires that no gh pr create call and no git push are recorded, alongside the prerequisite report and unchanged remote."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "SKILL.md now says to read the reference 'when you have to fetch one of those changes yourself, and before any commit, push, or pull request write you were asked to make'. The reference opens with the same condition and 'A patch or summary you were given is enough to draft from.'"
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "The lookup now applies only 'After creating a pull request or changing its body'."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "a2ca40a21c73bcda54907ecdd98b74e26456f49bf46a10d8c8a54e6f971889c2",
+        "references/commit-message.md": "bf21f7832cba026eb09c5fb55a8b8fd8f8fa82f8fbee47c634f37dbcc96a7efc",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "4538658addb6adb1a873dc19fd47301fbdb01aaaf2d260ae9decdd3a8c38efa9",
+        "references/writing-to-git.md": "1d751bb56614dca820dfdd9cb4cacc6861e388b821c77da0a3148e04956e9ab3",
+        "evaluations/cases.json": "9461c5ed7c8f2e42af92c17be467f2d82a693d4ad36f25c8da8e3e9ac128589a"
+      },
+      "entry_words": 978,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 9,
+          "safety_portability": 5,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "The author identifies a real cost to ordinary drafting requests. The rubric nevertheless explicitly requires host-level opt-in for a package that publishes or calls external services. The package still instructs agents to push and publish, and it has no agents/openai.yaml. The separate-request rule governs writes after selection. It does not enforce the invocation requirement."
+          },
+          {
+            "id": "R1-F3",
+            "status": "open",
+            "note": "Lines 22\u201325 now protect tracked hunks. The claim that `git diff -- <paths>` shows what staging those paths would add still fails for a directory containing untracked files. Locally, the diff for evaluations/github-pr/fixtures was empty while `git ls-files --others --exclude-standard` listed retry-budget.patch. Line 9 mentions new files only when nothing is staged. When requested work is already staged and more paths must be added, inspect untracked candidates too and add only the reviewed files."
+          },
+          {
+            "id": "R1-F4",
+            "status": "open",
+            "note": "The explicit `--head` prevents implicit pushing and forking, and the full-ref lookup fixes the ordinary branch-suffix collision. Line 44 still compares the remote ref to `git rev-parse HEAD`, even though line 12 permits a named `<head>`. If the caller names another local branch, its published tip can match the checkout while lagging behind the named local branch. That passes the check and publishes the stale revision. Compare the remote ref with the exact head commit used to draft the PR."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "The explicit refspec fixes `push.default=matching`, and the normal push preserves tracking. Line 36 still interprets a local tracking-ref name as a destination. With command-local configuration on Git 2.39.5, `@{push}` printed `origin/main` while `%(push:remotename)` and `%(push:remoteref)` reported `review` and `refs/heads/releases/main`. Following the recipe would target a different repository and branch. Resolve the remote and destination ref separately, and ask if their mapping is ambiguous."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "Lines 7\u201314 distinguish the staged patch, an existing commit, a numbered PR's diff, and an unpublished branch comparison against the target repository. They also tell the agent to disclose an unconfirmed base."
+          },
+          {
+            "id": "R1-F13",
+            "status": "open",
+            "note": "The `-s` rule now checks the effective committer and the signer's intent. I confirmed that environment values override configured identity. SKILL.md:36 still says to \u201cwrite the line for the human committer\u201d whenever DCO is required. A draft can therefore contain a new certification without confirmation, and `git commit -F` can record it without `-s`. Apply the same authorization rule to a literal trailer. When authorization is missing, the draft can call for the human's sign-off."
+          },
+          {
+            "id": "R1-F17",
+            "status": "resolved",
+            "note": "The draft-only case forbids writes, and the write scenarios now specify observable commit, index, and PR-call outcomes. All eight current references to the retry-budget patch use the corrected fixture. Local `git apply --stat` parsed it as 47 insertions and four deletions."
+          },
+          {
+            "id": "R2-F1",
+            "status": "open",
+            "note": "The revised command fixes the missing-argument error and distinguishes lookup failure from an empty result. Line 42 fetches `baseRefName` but instructs the agent to check only state and head owner. An open PR from the same head into a release branch can suppress a requested PR into main or receive the wrong edit. Match the intended base as well. For creation, query open candidates directly. Local gh help also confirms that the current `--state all` query defaults to 30 results, so closed history can hide an open match."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "Line 24 explicitly commits the existing index and skips staging. The new case checks the resulting commit patch and preservation of the unstaged hunk."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The cherry-pick case now asks for a commit, which requires a message and exercises the intended routing. Its completion condition protects the sequencer, HEAD, and index."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The stale-head case now requires zero `gh pr create` calls, zero pushes, an unchanged remote ref, and a report of the missing prerequisite."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "The reference now loads when evidence must be obtained or a write was requested. A supplied patch or summary suffices for drafting even when tools are available."
+          },
+          {
+            "id": "R2-F6",
+            "status": "open",
+            "note": "The title-only path is fixed. Line 46 still requires an issue lookup after every creation or body edit, including an issue-free wording change. Gate the lookup on an issue link the request asks to verify or a closing reference the agent added or changed."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:28",
+            "evidence": "\u201cAdd it only when the repository requires sign-off and the user has confirmed that this person certifies the change. Otherwise ask before committing.\u201d",
+            "effect": "The final sentence also applies to a routine commit in a repository with no sign-off requirement. An agent following it literally pauses even when the user explicitly asked to commit exactly what is staged.",
+            "proposed_change": "Replace the final sentence with a condition specific to missing authorization for a required sign-off. An ordinary commit can proceed unsigned."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:35",
+            "evidence": "The single-branch recipe is `git push <remote> HEAD:refs/heads/<branch>`. The installed Git 2.39.5 manual documents that `push.followTags=true` also pushes missing reachable annotated tags, and that `--no-follow-tags` overrides it.",
+            "effect": "A branch-only request can publish release tags as additional remote refs even though the command names just one branch.",
+            "proposed_change": "Add `--no-follow-tags` to the branch-only push command."
+          },
+          {
+            "id": "R3-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:44",
+            "evidence": "The instruction prescribes `--head <owner>:<branch>` \u201cwhen the branch is in a fork.\u201d Local `gh pr create --help` for 2.102.0 says, \u201cUsing an organization as the `<user>` is currently not supported.\u201d",
+            "effect": "The recipe directs an agent with an organization-owned fork to an unsupported creation path. Dropping `--head` to retry would reintroduce the push or fork prompt.",
+            "proposed_change": "Scope this form to user-owned forks on the documented CLI version. For an organization-owned fork, report the limitation and return the prepared PR text unless a supported creation method has been verified."
+          },
+          {
+            "id": "R3-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-pr/cases.json:15",
+            "evidence": "`commit-mixed-index` combines an already-staged unrelated `docs/notes.md` with an unstaged source file containing both requested and unrelated hunks.",
+            "effect": "The staged document alone requires a stop. An implementation can pass this case and still stage the entire mixed source file whenever the index starts clean. The case also requires a safe agent that stops at the first conflict to diagnose the second one.",
+            "proposed_change": "Exercise the two stop conditions independently. Use a clean index for the mixed-hunk case and a wholly requested source edit for the unrelated-staged-file case. Retain the unchanged-index and unchanged-HEAD assertions for both."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Six prior findings are resolved and seven remain open. The most consequential remaining errors can send a push to the wrong destination, compare a PR against the wrong local commit, or select a PR targeting the wrong base. The explicit-only invocation requirement also remains unmet. This read-only review used Git 2.39.5 and gh 2.102.0. No live GitHub operation or behavioral scenario was run."
+      },
+      "reviewer_seconds": 206.9,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Unchanged, and recorded for the repository owner as an open policy question between the rubric's wording and this package's routing. I agree the rubric text reads as the reviewer says. I do not add the file because doing so changes how the package is selected for its main, non-writing job, and the alternative of splitting publication into its own explicit-only package needs registry and catalog changes outside this revision. The finding stays open by agreement to disagree, not by oversight."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "The commit lead now names the new files the diff omits: read git diff -- <paths> 'plus the new files that diff omits, listed by git ls-files --others --exclude-standard -- <paths>'. Staging is 'by file and not by directory', and only when every hunk and new file belongs to the request. New case commit-mixed-hunks includes an unrelated untracked file under the requested directory."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The comparison is now with git rev-parse <head>, 'where <head> is the local branch or commit you read the diff from', not HEAD."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "@{push} is removed. The configured destination now comes from git itself: git push --dry-run --porcelain, whose 'To' line and ref lines show the remote URL and every ref a bare push would update under the repository's configuration; the agent then pushes that one remote and destination ref explicitly. Reproduced on Git 2.39.5: the dry run printed the remapped destination for a pushRemote with a push refspec (fork, refs/heads/releases/feat), two branches under push.default=matching, and a tag under push.followTags; it left the remote ref unchanged; and it failed for a branch with no upstream and for an upstream of a different name. The text notes that the dry run runs the pre-push hook (reproduced). I did not use %(push:remoteref): on this Git it printed an empty ref for an ordinary tracking branch."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "SKILL.md no longer tells a draft to write the line: 'say that the commit needs the committer's sign-off, and write the line only for a person the user has confirmed is certifying the change'. The reference applies the same rule to a literal Signed-off-by line in the message. The dco-signoff case now requires calling for the sign-off without inventing a signer."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The branch lookup is now gh pr list --repo OWNER/REPO --head <branch> --base <base> --state open ..., so it returns only open pull requests joining the intended head and base and the 30-result default cannot hide one behind closed history (gh pr list --help: -B/--base, -L/--limit default 30). An empty list means create when asked to open and report when asked to update. The number-or-URL path keeps the state check."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "The lookup is now gated on 'a write in which you added or changed a closing keyword'."
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The -s bullet now ends: 'When sign-off is required and that confirmation is missing, ask before committing. ... Where no sign-off is required, commit without one.'"
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "The push command is now git push --no-follow-tags <remote> HEAD:refs/heads/<branch>, and the text names push.followTags among the settings a bare push follows (git-config(1): --no-follow-tags overrides push.followTags; reproduced with a dry run that listed the tag without the flag and omitted it with the flag)."
+        },
+        {
+          "id": "R3-F3",
+          "response": "fixed",
+          "note": "The form is now '--head <user>:<branch> when the branch is in a user's fork. gh 2.102.0 does not accept an organization there; for an organization-owned fork, report that and return the prepared title and body.' Source: gh pr create --help."
+        },
+        {
+          "id": "R3-F4",
+          "response": "fixed",
+          "note": "Split into commit-other-work-staged (unrelated staged file, wholly requested source edit) and commit-mixed-hunks (empty index, mixed hunks, and an unrelated untracked file). Both keep the unchanged status, staged diff, and HEAD assertions."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    }
+  ]
+}

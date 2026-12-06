@@ -14,9 +14,9 @@ This revision assumes the surrounding source establishes that purpose. Without t
 
 Before: “The orchestration layer leverages durable receipt persistence to facilitate post-timeout reconciliation of externally materialized side effects.”
 
-After: “The coordinator saves a receipt so it can check whether the external write succeeded after a timeout.”
+After: “The coordinator stores a durable receipt so that, after a timeout, it can check whether the external write succeeded.”
 
-Retain the domain's name for the coordinator if that name matters. For an expert audience, “durable receipt” may be useful terminology; explain what it records rather than replacing every technical term.
+Retain the domain's name for the coordinator if that name matters. “Durable” stays for every audience: it is a storage guarantee, and a receipt held only in memory would fit the sentence without it.
 
 ## Repair structure before shortening
 
@@ -28,7 +28,9 @@ The sentence leaves the owner of the receipt and the object of the retry unclear
 
 Before: “It is important to note that, while this may potentially be useful in some cases, the benchmark is synthetic and therefore may not necessarily reflect real production behavior.”
 
-After: “The benchmark uses synthetic data; production performance remains unmeasured.”
+After: “This synthetic benchmark may not reflect production behavior.”
+
+The source does not say whether production was measured, so the rewrite does not say it either.
 
 Before: “Do not retry payments after a timeout until the provider confirms whether the charge succeeded.”
 

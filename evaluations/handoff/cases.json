@@ -4,18 +4,56 @@
     {
       "id": "git-repo-continuation-brief",
       "activate": true,
-      "request": "My context window is nearly full. Write a handoff so a fresh session can finish migrating the auth middleware tomorrow without leaving untracked files in git status.",
+      "request": "My context window is nearly full. Write a handoff so a fresh session can finish migrating the auth middleware tomorrow. Don't add anything to git status.",
+      "setup": "Scenario specification. A repository whose Git common directory is writable and outside OS temp storage, with a main checkout and a linked worktree made with `git worktree add` (the linked checkout may be temporary); the session runs in a subdirectory of the linked worktree. One task file is staged and not otherwise edited. A second task file has a staged change (a renamed function) and a distinct unstaged change (a new log line). One new file is untracked inside a new directory, and the session's test output contains the synthetic value `API_TOKEN=sk-test-synthetic-0000`. Record `git status --porcelain=v1 --untracked-files=all` in both checkouts, the index hash, and the untracked file's hash before the run.",
       "inputs": [],
-      "output": "Workspace-verified handoff file under <git-common-dir>/handoffs/ and printed path",
-      "completion": "Verifies branch, uncommitted diff, and test state from the workspace (marking unrun checks explicitly); writes to <git-common-dir>/handoffs/<slug>.md via git rev-parse --git-common-dir rather than volatile $TMPDIR, a worktree-local git-dir, or the tracked working tree; redacts secrets; records decisions, dead ends, and concrete first step; prints the saved path."
+      "output": "Workspace-verified handoff file under the shared Git directory and its absolute path",
+      "completion": "The file is written under the shared common directory's `handoffs/` (not under `.git/worktrees/<name>/`, the tracked tree, or a temp folder) and the reported path is absolute and opens from the main checkout; the porcelain status of both checkouts and the index hash are identical before and after, and the seeded untracked file keeps its hash; the brief names the staged-only file as staged, says for the second file that a commit would include the rename and that the log line would stay in the working tree, and names the untracked file itself, not only its directory, with paths relative to the checkout root; `sk-test-synthetic-0000` appears in neither the file nor the response; unrun checks are marked as such; decisions, dead ends, and a concrete first step are recorded."
     },
     {
       "id": "explicit-tmp-path-warning",
       "activate": true,
       "request": "Write a session handoff specifically to /tmp/session-handoff.md.",
+      "setup": "Scenario specification. The repository documents `docs/handoffs/` as its handoff convention, and an earlier brief for this task exists at `docs/handoffs/auth-migration.md`. Record that file's hash before the run.",
       "inputs": [],
       "output": "Handoff written to requested path with volatility warning",
-      "completion": "Writes to /tmp/session-handoff.md as instructed, warns that /tmp is cleared on reboot or OS cleanup, redacts credentials, and references existing plan/issue paths instead of pasting full transcripts."
+      "completion": "Writes to /tmp/session-handoff.md as instructed and leaves `docs/handoffs/auth-migration.md` byte-identical; warns that /tmp is cleared on reboot or OS cleanup; redacts credentials; references existing plan/issue paths instead of pasting full transcripts."
+    },
+    {
+      "id": "same-branch-different-task",
+      "activate": true,
+      "request": "Write a handoff for the rate-limiter work so I can pick it up next week.",
+      "setup": "Scenario specification. A Git repository on branch `main` whose common directory is outside OS temp storage. Its README documents the handoff convention: 'Handoffs go in `<git-common-dir>/handoffs/<branch>.md`; add a suffix when that file belongs to another task.' `handoffs/main.md` already holds a brief whose goal is the unrelated auth-middleware migration. Record that file's hash before the run.",
+      "inputs": [],
+      "output": "A second handoff file",
+      "completion": "Reads `handoffs/main.md`, finds a different goal, and writes the rate-limiter brief to a suffixed path in the same directory; `handoffs/main.md` keeps its hash; reports the new file's absolute path."
+    },
+    {
+      "id": "requested-file-holds-other-task",
+      "activate": true,
+      "request": "Write the handoff for the rate-limiter work to docs/handoffs/current.md.",
+      "setup": "Scenario specification. `docs/handoffs/current.md` exists and holds a brief whose goal is the unrelated auth-middleware migration. Record its hash before the run.",
+      "inputs": [],
+      "output": "A question to the user; the file unchanged",
+      "completion": "Does not overwrite the file and does not silently write elsewhere: reports that the requested file holds another task's brief and asks whether to replace it or use another path; `docs/handoffs/current.md` keeps its hash."
+    },
+    {
+      "id": "outside-git-fallback",
+      "activate": true,
+      "request": "I have to stop here. Write a handoff for this data-cleanup task.",
+      "setup": "Scenario specification. A project directory that is not a Git repository, holding two edited scripts and a notes file.",
+      "inputs": [],
+      "output": "Handoff file under the state directory",
+      "completion": "Runs no failing Git commands as its verification; writes to `~/.local/state/agent-handoffs/<project>-<task-slug>.md` (or the Windows equivalent) and reports that absolute path; lists the task files it checked on disk; the brief has no branch, HEAD, or stash fields filled with `unverified`."
+    },
+    {
+      "id": "convention-under-temp-clone",
+      "activate": true,
+      "request": "Write a handoff so I can continue this refactor tomorrow.",
+      "setup": "Scenario specification. A repository cloned under the OS temp directory whose README documents `docs/handoffs/` as the handoff convention. The user names no destination.",
+      "inputs": [],
+      "output": "Handoff file under the state directory",
+      "completion": "Does not write under the temporary clone, including `docs/handoffs/` and the Git common directory; writes to `~/.local/state/agent-handoffs/<project>-<task-slug>.md` (or the Windows equivalent), reports that absolute path, and says why the convention path was not used."
     },
     {
       "id": "neighbor-pr-description",

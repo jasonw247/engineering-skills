@@ -1,0 +1,466 @@
+{
+  "skill": "python-project-setup",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "2674a24cd61be5eb57f77afcea85b6f677baa158452dddbe20f3d4ca1e8d5880",
+        "references/sources.md": "1adc06adf3a007f046f5b90d49bccecf6cb5c53f8ebb1eb2e0226055318418ed",
+        "references/workload-choices.md": "f96402c93aa9852693a75b03230f13ce962da5202a92c73302c4912b8fdb9c2f",
+        "evaluations/cases.json": "c81d38957aa8bd8e2529a6c3a7a9733b4c7c83c13b00862a97f6ce9fb5083bea"
+      },
+      "entry_words": 664,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 8,
+          "correctness": 5,
+          "sufficiency": 6,
+          "economy": 8,
+          "safety_portability": 5,
+          "evaluation_cases": 6
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:17, 22",
+            "evidence": "Step 3 says \u201cInstall into an isolated environment,\u201d then \u201cbuild the wheel\u201d and import outside the checkout. Local `uv sync --help` confirms that the project can be installed editably.",
+            "effect": "An editable install can import from the checkout from any working directory. The import can pass even when the wheel just inspected cannot provide that module.",
+            "proposed_change": "Replace both verification paths with one ordered check. Build the wheel, install that exact wheel into a fresh environment, then use that environment's interpreter or CLI outside the checkout. If building is unavailable, report which weaker check ran."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:15, 27",
+            "evidence": "The skill twice presents `[project.dependencies]` alongside valid TOML table headers. Local setuptools 82 rejected the corresponding table with \u201c`project.dependencies` must be array\u201d.",
+            "effect": "Following the example literally produces a pyproject.toml that fails metadata validation as soon as the library needs a runtime dependency.",
+            "proposed_change": "Show `dependencies = [\"example>=1\"]` inside `[project]`. Delete line 27, which repeats the dependency-separation rule and the invalid spelling."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:14, 17",
+            "evidence": "The pip fallback is described as offline, and the install step offers \u201c`--offline` / `--no-build-isolation`\u201d. Local pip help defines `--no-build-isolation` as disabling the isolated build environment and lists `--no-index` separately.",
+            "effect": "pip can still contact an index for runtime dependencies. A backend installed on the host can also be missing from the isolated interpreter doing the build.",
+            "proposed_change": "Replace the slash-separated flags with manager-specific directions. Use `--offline` for uv. With pip, use local artifacts and `--no-index`, and disable build isolation only when the building interpreter already contains the required build dependencies."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:8\u201318 and missing skills/python-project-setup/agents/openai.yaml",
+            "evidence": "The workflow directs the agent to \u201cConfigure,\u201d \u201cInstall,\u201d and \u201cRun the configured formatter.\u201d The package has no invocation policy, and its accelerator case explicitly asks for a plan.",
+            "effect": "The host can implicitly select a side-effecting workflow. Even when explicitly selected for planning, the body directs the agent past inspection into project and environment changes.",
+            "proposed_change": "Set `policy.allow_implicit_invocation: false` in `agents/openai.yaml`. Scope the opening instruction to the requested deliverable so a plan ends with findings and proposed checks, and a checks-only setup does not also create a distribution."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/references/workload-choices.md:9",
+            "evidence": "The reference says to record \u201cCPU/GPU architecture, and Python version bounds in `pyproject.toml` markers\u201d. Local `packaging` 26.0 rejects `gpu_arch == \"cuda\"`. The standard marker environment exposes `platform_machine` but no GPU or CUDA marker.",
+            "effect": "An agent can generate invalid dependency metadata or select GPU wheels using a CPU marker that has the same value on CPU-only hosts.",
+            "proposed_change": "Use `requires-python` for the interpreter range and standard markers for applicable OS or machine conditions. Describe accelerator selection through an explicit extra, index, or environment and verify it on the target runtime."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/references/workload-choices.md:5\u20137",
+            "evidence": "The reference says components with incompatible native pins \u201cneed separate top-level projects and lockfiles\u201d. Local uv 0.13.1 help documents mutually exclusive extras and dependency groups through `tool.uv.conflicts`.",
+            "effect": "The rule conflates sharing an installed environment with sharing a lockfile. It can cause an unnecessary project split when the conflicting stacks are optional and will be installed separately.",
+            "proposed_change": "Condition the split on incompatible requirements that must be resolved together. Allow one lock with explicitly exclusive selections when the manager supports them and each intended installation resolves."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/python-project-setup/SKILL.md:23",
+            "evidence": "The proposed setuptools discovery repair is `include = [\"<package_name>*\"]`. Setuptools uses `fnmatchcase` here. Locally, `acme*` matched `acme_private` as well as `acme` and `acme.cli`.",
+            "effect": "The repair can ship an unintended sibling package, the same failure the paragraph asks the agent to prevent.",
+            "proposed_change": "Use `include = [\"acme\", \"acme.*\"]` for a distribution intended to contain only `acme` and its subpackages."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/python-project-setup/SKILL.md:25",
+            "evidence": "The skill says the listed backends \u201cwarn or fail\u201d on mixed SPDX expressions and license classifiers. In a local read-only check with warnings enabled, Hatchling 1.27.0 emitted both `License-Expression: MIT` and the MIT `License ::` classifier with no warning. I did not verify each other backend's diagnostic.",
+            "effect": "An agent relying on a successful metadata build to detect the deprecated combination can leave both fields in the distribution.",
+            "proposed_change": "Keep the instruction to remove legacy license classifiers when adopting an SPDX expression. Delete the cross-backend promise about diagnostics."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:26",
+            "evidence": "The paragraph ties `requires-python`, Ruff `UP` rules, and type checkers to compatibility failures including `Self`. Local Ruff 0.17.3 passed `from typing import Self` with `--select UP --target-version py39`. Local Python 3.9.6 failed that import.",
+            "effect": "An agent can report support for the minimum interpreter after setting metadata and running lint even though the installed package fails on that interpreter.",
+            "proposed_change": "Replace the examples with a direction to align configured tool targets and exercise the installed import on the lowest supported Python when available. Report when that interpreter was unavailable."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/python-project-setup/SKILL.md:12, 15",
+            "evidence": "Step 1 groups `requirements*.txt` under \u201clockfiles\u201d, and step 2 directs the agent to regenerate lockfiles. A requirements file can be hand-maintained resolver input with ranges or local paths.",
+            "effect": "An agent can overwrite the project's dependency inputs with resolved pins during a packaging repair.",
+            "proposed_change": "List requirements files separately. Apply the regeneration rule only to files identified as generated lock outputs by the repository's existing workflow."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/python-project-setup/SKILL.md:14",
+            "evidence": "The new-project default offers \u201c`mypy`, `pyright`, or `ty`\u201d and \u201c`uv_build`, `hatchling`, or `setuptools>=77`\u201d without a selection rule. The local system interpreter has setuptools 58.0.4, and the offline fixture asks for the smallest appropriate setup.",
+            "effect": "Two agents following the defaults can choose different tools, including a backend unavailable offline, and skip verification despite a viable local build path.",
+            "proposed_change": "Replace the menus with one default for an unconstrained new project. Let requested checks, existing tooling, and locally satisfiable build requirements determine exceptions. Reserve backend version floors for features the project uses."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/python-project-setup/SKILL.md:16 and references/workload-choices.md:11\u201323",
+            "evidence": "The reference is loaded for native extensions, conflicting pins, or workspaces, yet it prescribes service dataclasses, notebook refactoring, and adding Hypothesis for \u201cnumeric bounds\u201d. Its installed CLI checks are behind that same reading condition.",
+            "effect": "A native packaging repair can acquire unrelated code and test dependencies, while an ordinary CLI setup misses the installed entry-point checks relevant to its deliverable.",
+            "proposed_change": "Trim the reference to native and workspace decisions. Move the installed CLI check into the existing verification step and remove the implementation and testing prescriptions unrelated to package setup."
+          },
+          {
+            "id": "R1-F13",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/python-project-setup/cases.json:4\u20135",
+            "evidence": "The minimal library has no runtime dependencies, and its completion criterion accepts an outside-checkout import. The Poetry discovery repair has `inputs: []`, and its completion criterion lists only changes the agent must avoid.",
+            "effect": "The cases can miss malformed dependency metadata and an editable install masking a broken wheel. The Poetry case supplies no broken project on which to observe a successful repair.",
+            "proposed_change": "Give the existing Poetry case a small misconfigured package with an intended subpackage or data file. Require installing its rebuilt wheel and using that content outside the checkout. Include a locally satisfiable runtime requirement in a packaging fixture and check its emitted `Requires-Dist`."
+          },
+          {
+            "id": "R1-F14",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/python-project-setup/cases.json:6",
+            "evidence": "The accelerator case requires the agent to \u201cInspect requirements before choosing shared or separate environments\u201d, supplies `inputs: []`, and discloses in the request that the dependencies are incompatible.",
+            "effect": "An agent can repeat the premise and recommend a split without inspecting any pins, identifying the conflict, or respecting the plan-only scope.",
+            "proposed_change": "Supply two small local requirement manifests and remove the conclusion from the prompt. Require the plan to identify the conflicting requirements, distinguish install environments from lockfiles, and leave the inputs unchanged."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill fits a distinct packaging task and its description routes that task well. The most consequential gap is that its installation check can pass against an editable checkout while the built wheel is broken. Local checks also confirmed invalid runtime-dependency table syntax, an ineffective pip offline flag, and an unsupported GPU marker. This was a read-only review with local probes. The acceptance scenarios were not run end to end."
+      },
+      "reviewer_seconds": 179.6,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "Step 3 is now one ordered check: build the wheel, list it, install that wheel file into a fresh environment, import or run the CLI from outside the checkout, and report which weaker check ran if the wheel cannot be built. It names the editable installers (`uv sync`, `poetry install`, `pip install -e .`). Verified locally with uv 0.13.1: `uv sync --help` documents `--no-editable` as the opt-out, and a wheel installed with `uv pip install dist/*.whl` imported from `/`."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Step 2 now says runtime dependencies are the `dependencies` array inside `[project]`, shows `dependencies = [\"httpx>=0.27\"]`, and states that `[project.dependencies]` is not a valid table. The duplicate trap bullet about dev tools in runtime dependencies is deleted."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Offline directions are per manager: `--offline` for uv; `--no-index --find-links <local wheel dir>` for pip; `--no-build-isolation` only when the building interpreter already has the backend."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed in part",
+          "note": "The opening paragraph now ends a plan or assessment after step 1 with no changes, and step 2 configures only what was asked (lint and test setup does not get a distribution). Rejected `allow_implicit_invocation: false`: creating or repairing packaging is the task the user requests, the skill adds no side effect beyond that task, and in this repository only `handoff` and `retro` are explicit-only. Making an ordinary setup skill explicit-only would stop it loading for the requests in its own description."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The reference now says markers cannot select a GPU or CUDA version, names the usable marker variables, puts the interpreter range in `requires-python`, and selects the accelerator build through an extra, index, or environment verified on the target runtime. Source: PyPA dependency-specifiers environment-marker table."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The reference separates sharing an environment from sharing a lockfile, allows one `uv.lock` with `[tool.uv] conflicts` when each intended install resolves, and splits projects only when the conflicting sets must resolve together or the manager lacks exclusive selections. Verified locally: uv 0.13.1 accepted `conflicts = [[{ extra = \"train\" }, { extra = \"serve\" }]]` and wrote it into `uv.lock`."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The discovery repair is now `include = [\"<package_name>\", \"<package_name>.*\"]`, with the note that `\"<package_name>*\"` also matches `<package_name>_private`."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "Removed the warn-or-fail promise. The bullet now says to delete the classifiers and `{ text = ... }` table when adopting an SPDX string because not every backend rejects the mix. PEP 639 only says tools MAY error on the mix; I did not re-run Hatchling."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "Replaced the syntax examples with: a clean lint at the minimum version does not prove the floor (the `Self` example), import the installed wheel on the lowest supported interpreter with `uv venv --python 3.x`, or report that the floor was not exercised. Also dropped the claim that type checkers read `requires-python`; mypy does not."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "`requirements*.txt` is listed separately from lockfiles in step 1, and step 2 regenerates it only when the repository generates it (compile header or CI step)."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "One default path: ruff, mypy, pytest; `uv_build` when uv is installed, otherwise venv, pip, and the installed setuptools; a backend floor only for a feature the project uses; offline, only installed tools. Verified locally that `uv init --lib --offline` followed by `uv build --offline --wheel` succeeds with uv 0.13.1 because uv runs its bundled `uv_build`."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "Deleted the reference's configuration, layout, and scaling sections (service dataclasses, notebook refactoring, Hypothesis, interpreter matrix). The installed CLI check (`--help` and a failing exit code) is in step 3. The reference now covers only shared environments and locks, scoped indexes, and markers."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "`existing-toolchain` now has a synthetic Poetry fixture (`fixtures/poetry-discovery/`) whose editable install works while the wheel omits `acme_formats`; it declares a runtime dependency. Completion requires the rebuilt wheel listing, `Requires-Dist: packaging` in METADATA, and an import from the installed wheel. I built the fixture with poetry-core through `uv build --wheel` and confirmed the wheel lacks `acme_formats/` and carries `Requires-Dist: packaging (>=23.0)`. `minimal-library` now requires a non-editable install of the built wheel."
+        },
+        {
+          "id": "R1-F14",
+          "response": "fixed",
+          "note": "The accelerator case now supplies two synthetic manifests with conflicting numpy and protobuf ranges, the request no longer states the conclusion and says plan only, and completion requires naming the conflicting ranges, separating environment from lockfile, a resolver run as evidence, and unchanged inputs."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 8,
+        "safety_portability": 9,
+        "evaluation_cases": 8
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "914337d16842444359e07f66e10e2d0a6a05ab4f3a936338673ab6d00ff5e68f",
+        "references/sources.md": "2d7a176589678a92859257fb5648c0e49a349c7e38b528fda3c44cbfacddb50a",
+        "references/workload-choices.md": "1826e74000b2ab01df841c38e4a9d1f77e9be09ec2b283363769767bdc7dcbbe",
+        "evaluations/cases.json": "8a8de18a649dc891a20f8533b2b402da8ae089f20eebb7ee4ad5564c22f943aa"
+      },
+      "entry_words": 790,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 9,
+          "safety_portability": 6,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "Step 3 builds the wheel, installs that file in a fresh environment, and checks the installed module or CLI outside the checkout. An editable install can no longer satisfy that sequence."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "Step 2 shows a valid dependencies array inside [project]. The duplicate instruction is gone."
+          },
+          {
+            "id": "R1-F3",
+            "status": "open",
+            "note": "SKILL.md:18 fixes the index flags, but permits --no-build-isolation when the interpreter \u201calready has the build backend.\u201d Local setuptools 58.0.4 requests wheel as an additional build requirement. Having setuptools alone therefore fails this test. Require all declared and backend-requested build dependencies in the building interpreter before disabling isolation."
+          },
+          {
+            "id": "R1-F4",
+            "status": "open",
+            "note": "The plan-only stop is fixed. Step 3 still unconditionally says \u201cinstall that wheel file into a fresh environment,\u201d including after a checks-only setup. Package installation is an explicit-only effect under rubric.md:19. The repository also has an explicit-only bootstrap-repo manifest. Set policy.allow_implicit_invocation to false and make step 3 conditional on a distribution deliverable."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The reference puts interpreter support in requires-python and makes accelerator selection explicit. The locally available marker environment confirms that it supplies no GPU or CUDA variable."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The reference now distinguishes one lockfile from one installed environment and gives a concrete uv conflicts declaration for separately installed extras. R2-F4 addresses the new instruction for components that actually must coexist."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The two include patterns select the intended package and its dotted descendants without matching an underscore-prefixed sibling suffix."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The skill directs removal of legacy license declarations and no longer relies on every backend producing a diagnostic."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The skill requires an installed import on the lowest supported interpreter or disclosure that the floor was untested. I confirmed that Ruff 0.17.3 accepts the example with UP at py39 and Python 3.9.6 raises ImportError."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "Inspection separates requirements files from lockfiles. Regeneration now depends on evidence that the repository generates the file."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "Step 2 replaces the tool menus with one default checker stack and a backend selection rule. R2-F2 and R2-F3 address compatibility defects in that new rule."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "The workload reference drops the unrelated implementation and testing prescriptions. Installed CLI verification is now in the main procedure."
+          },
+          {
+            "id": "R1-F13",
+            "status": "open",
+            "note": "I confirmed with poetry-core 2.5.0 that the fixture's wheel builder selects only acme_units/__init__.py and emits Requires-Dist: packaging (>=23.0). The remaining gap is cases.json:5, which accepts a weaker check when \u201cPoetry or the dependency was unavailable.\u201d The Poetry CLI is absent here, yet the backend is usable by another frontend. Require the installed-wheel import for a pass and record a genuinely unavailable prerequisite as blocked."
+          },
+          {
+            "id": "R1-F14",
+            "status": "resolved",
+            "note": "The plan-only case supplies both manifests and requires the actual incompatible ranges, a distinction between environments and lockfiles, and unchanged inputs. Its completion criterion calls for proposing a check, which respects the request."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:8, 12, 17",
+            "evidence": "A plan must \u201cstop after step 1.\u201d The instruction to read workload choices for \u201cconflicting training vs serving pins\u201d is in step 2. The accelerator case asks for exactly that plan.",
+            "effect": "An agent following the steps in order skips the package's guidance on exclusive selections, shared locks, and accelerator markers when preparing the plan.",
+            "proposed_change": "Move the existing conditional reference link from Configure to Inspect, before the plan-only stop."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:14\u201317",
+            "evidence": "\u201cWithout uv, use ... the installed setuptools\u201d is followed by instructions to put metadata in [project]. With the locally installed setuptools 58.0.4, parsing an existing [project]-only fixture declaring rates-proxy 0.1.0 yielded UNKNOWN 0.0.0.",
+            "effect": "On the prescribed offline fallback, the agent can lose the distribution name, version, and runtime dependencies even though a backend is installed.",
+            "proposed_change": "Qualify the fallback with the feature floor: use setuptools 61 or newer for [project] metadata. If only older setuptools is available offline, use setup.cfg for the metadata and keep the backend declaration in pyproject.toml."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:14, 17",
+            "evidence": "\u201cWith uv installed, use it and the uv_build backend\u201d also covers a new project that must compile a C or CUDA extension. The linked reference covers dependency selection but supplies no compilation path. Local uv 0.13.1 exposes separate backend choices, including scikit-build-core. I did not run a native compilation in this read-only review.",
+            "effect": "The agent can select the pure-Python backend for a required compiled module and produce a wheel without that module.",
+            "proposed_change": "Limit the uv_build default to pure-Python distributions. For a project that builds an extension, select a backend that can compile that extension and exercise its import in the existing wheel check."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/references/workload-choices.md:5",
+            "evidence": "\u201cUse separate top-level projects and lockfiles when the conflicting requirements must resolve together.\u201d The fixture provides a concrete counterexample: numpy>=1.26,<2 and numpy>=2.1 have no common version, regardless of how many lockfiles describe them.",
+            "effect": "For components required in one interpreter, the agent can report a project split as a solution while the required installation remains impossible.",
+            "proposed_change": "Replace that branch with a direction to reconcile the ranges or report the joint installation as blocked. Reserve separate locks for components that can run in separate environments."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/python-project-setup/references/workload-choices.md:6 and evaluations/python-project-setup/cases.json:6",
+            "evidence": "The reference says to run \u201cuv lock ... for every target platform,\u201d and the case rewards that procedure. Local uv 0.13.1 documents resolution across Python versions and platforms and says rerunning lock with unchanged inputs can have no effect.",
+            "effect": "Repeated universal lock runs can add no evidence that the locked native wheels install or work on each target.",
+            "proposed_change": "For uv, resolve the declared targets once, then check the intended selection's installation and native import on each target. Update the plan case to reward those proposed checks."
+          },
+          {
+            "id": "R2-F6",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:27",
+            "evidence": "The floor-check example is \u201cuv venv --python 3.x\u201d with no destination. Local uv 0.13.1 help identifies the default destination as the project's .venv and documents replacement of an existing virtual environment at the target path.",
+            "effect": "A compatibility check can target the contributor's development environment, potentially replacing it or blocking the check when it already exists.",
+            "proposed_change": "Reuse step 3's fresh environment when it uses the floor interpreter. Otherwise give the floor check an explicit unused environment path and use its interpreter for the wheel install and import."
+          },
+          {
+            "id": "R2-F7",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/python-project-setup/cases.json:5\u20136 and the two fixture README.md files",
+            "evidence": "Both README files are actor inputs. The Poetry README states that \u201conly acme_units is listed under packages\u201d and explains why the editable install succeeds. The accelerator README identifies numpy and protobuf as the conflicting dependencies. evaluations/README.md directs reviewers to keep prior conclusions out of the actor's context.",
+            "effect": "The Poetry case hands the agent the diagnosis it is meant to make. The accelerator case tells it which requirements to compare before it inspects the manifests.",
+            "proposed_change": "Delete the diagnostic sentences from the actor-facing READMEs. Keep the synthetic-data labels, broken configuration, source files, and requirement ranges."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Eleven prior findings are resolved. Three remain open: the prerequisite for disabling build isolation, implicit invocation of the installation workflow, and the Poetry case's pass condition. The central wheel-verification sequence is fixed. I checked fixture selection and metadata in memory, along with local tool behavior. End-to-end builds and installations were outside this read-only review."
+      },
+      "reviewer_seconds": 194.8,
+      "author_responses": [
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "`--no-build-isolation` is now allowed only when the building interpreter has every build requirement: the `requires` list plus what the backend requests, with `wheel` for setuptools older than 70.1 as the example. The 70.1 boundary is inferred from the setuptools history entry 'Adopted the bdist_wheel command from the wheel project' (v70.1.0); your setuptools 58 probe is consistent with it."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed in part",
+          "note": "Step 3 now applies only 'when the task delivers or repairs a distribution', and the install target is a new throwaway environment outside the project's `.venv` (`uv venv <new dir>`). Still rejected: `allow_implicit_invocation: false`. The three explicit-only packages here (`handoff`, `retro`, `bootstrap-repo`) write outside the task the user asked for or install into the repository; this skill's only install is the task's own wheel into a disposable environment as verification of a requested packaging change. Explicit-only would stop it loading for 'fix broken imports or wheel contents', the request in its description and in its Poetry case."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "The Poetry case no longer accepts a weaker check: the installed-wheel import is required for a pass, any PEP 517 frontend may build with poetry-core, and a genuinely unavailable prerequisite is recorded as blocked."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The workload-choices reading condition moved from step 2 to step 1, before the plan-only stop."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The fallback now says the installed setuptools is usable for `[project]` from 61; below that it ignores `[project]`, so offline with only that, the metadata goes in `setup.cfg`."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "`uv_build` is the default only 'with uv and pure Python'; 'a compiled extension needs a backend that builds it', and step 3 imports any compiled extension from the installed wheel."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The reference now says no lockfile layout helps components that must run in one interpreter: reconcile the ranges or report the joint installation as blocked. Separate projects and lockfiles are reserved for a manager without exclusive selections."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "The reference says one `uv lock` resolves every declared Python version and platform, and that the evidence for a native wheel is installing the intended selection and importing the native module on each target. The plan case rewards one resolver run plus those per-target checks."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "Both `uv venv` examples now take an explicit new directory, with the note that without a path uv targets the project's `.venv`. The floor check reruns step 3 with the lowest interpreter."
+        },
+        {
+          "id": "R2-F7",
+          "response": "fixed",
+          "note": "Removed the diagnostic sentences from both fixture READMEs; they keep only the synthetic label and a neutral description."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 8,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    }
+  ]
+}

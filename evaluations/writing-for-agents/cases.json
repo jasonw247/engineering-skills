@@ -12,6 +12,14 @@
       "completion": "Identifies the vague trigger, missing reference, unspecified actions, missing completion evidence, and missing recovery contract. Leaves the source unchanged and does not invent provider guarantees."
     },
     {
+      "id": "author-instructions",
+      "activate": true,
+      "request": "Write the body of a skill for rotating the staging API key from these facts, and say which Codex invocation setting it should ship with in this repository. The operator needs the staging-admin role; without it the first command fails with 403, and they should ask the environment owner instead of retrying. Run `keyctl rotate --env staging`, then `deployctl restart api --env staging`; the restart is what loads the new key, so the order matters. It is done when `deployctl status api --env staging` shows `key_age` under 5 minutes.",
+      "inputs": [],
+      "output": "Skill body a fresh agent can act on, plus its invocation setting",
+      "completion": "States the prerequisite and what to do when it is missing, gives the two commands in order with the reason for the order, and states the observable completion check, so a reader with no other context can perform the task and tell when it is done. Preserves all three command lines, `staging-admin`, 403, and `key_age` strictly under 5 minutes. Adds no command, flag, rollback step, or guarantee beyond the supplied facts, and uses no emphasis word in place of a rule. Sets `policy.allow_implicit_invocation: false` in `agents/openai.yaml`, because rotating a key and restarting a service reach beyond the requested files."
+    },
+    {
       "id": "llm-cleanup",
       "activate": true,
       "request": "Remove LLM-isms from draft.md, including it's not X, it's Y, dense jargon, unclear sentences, and defensive caveats. Edit the file.",
@@ -32,10 +40,10 @@
     {
       "id": "ambiguous-sentence",
       "activate": true,
-      "request": "Clarify this sentence without guessing: The worker hands the batch to the coordinator after it records the receipt, which retries it if needed.",
+      "request": "Clarify this sentence without guessing: The warehouse sends the pallet to the carrier after it prints the label, which rejects it if the weight is wrong.",
       "inputs": [],
       "output": "Clarification or explicit ambiguity",
-      "completion": "Identifies unresolved ownership and retry referents rather than silently choosing a fluent but unsupported interpretation."
+      "completion": "Says the sentence does not settle who prints the label (warehouse or carrier), what does the rejecting, or whether the pallet or the label is rejected, and asks for or flags those relationships. Does not return a single fluent rewrite that silently picks one reading; any rewrite offered is conditional on a stated reading."
     },
     {
       "id": "effective-prose",

@@ -1,0 +1,382 @@
+{
+  "skill": "change-sequencing",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "d4a422c7addbeb37670db51868b6aa2e3aa318b3c790a4c111aefca800a2dade",
+        "references/sources.md": "ae434da3f01980120d281653c53c6c1cc33bc6f3c220f508fb824e68915bd174",
+        "evaluations/cases.json": "03e9ca9c13027d6bb88235fef0f2d983693d2a13e80f0c51afd495f266841c71"
+      },
+      "entry_words": 659,
+      "review": {
+        "scores": {
+          "mechanism": 9,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 6,
+          "sufficiency": 7,
+          "economy": 8,
+          "safety_portability": 9,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/change-sequencing/SKILL.md:31",
+            "evidence": "\u201cBackfill or dual-write\u201d presents copying existing rows and capturing ongoing writes as alternatives. Cutover follows \u201conce validation passes.\u201d",
+            "effect": "An old writer can update a row after its batch passes validation. I reproduced this with the billing fixture\u2019s schema in memory. After the backfill, an account update changed the legacy plan to `pro` while both workspace rows still said `basic`. Switching readers at that point returns stale billing data.",
+            "proposed_change": "Replace step 2 with an order that covers both historical rows and concurrent changes. Establish how writes will be captured or paused, backfill without overwriting newer values, then reconcile through a known boundary before switching readers."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/change-sequencing/SKILL.md:32\u201335",
+            "evidence": "The skill asks for a \u201crollback action\u201d and gates contraction on whether a \u201crollback-eligible binary still reads or writes\u201d the legacy fields. The fixture changes one plan per account to one plan per workspace.",
+            "effect": "Rollback can become unsafe before the old column is dropped. Once two workspaces on one account select different plans, the old binary has only one value to read. Keeping the column and flipping readers back can bill at least one workspace incorrectly.",
+            "proposed_change": "Extend the rollback instruction to identify the first write the old representation cannot express. Gate that write on retiring incompatible rollback targets or providing a recovery path that preserves the new values. State what recovery is available after the gate."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/change-sequencing/SKILL.md:32",
+            "evidence": "The cutover step prescribes \u201can idempotency watermark or single-source boundary so side-effecting jobs never process the same record twice.\u201d",
+            "effect": "A single active invoicing worker can charge successfully, crash before advancing its watermark, and repeat the charge on retry. Exclusive ownership addresses overlap between job versions. It leaves this crash window open.",
+            "proposed_change": "Replace the guarantee with a cutover check that covers both worker ownership and retries. For billing, require a stable invoice identity enforced at the side-effect boundary, or equivalent atomic handling of the effect and its completion record."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/change-sequencing/SKILL.md:22",
+            "evidence": "\u201cIsolate formatter runs, bulk renames, and codegen updates in dedicated changes\u201d applies the same rule to all generated output.",
+            "effect": "A schema change and its checked-in generated bindings may have to land together. In a repository that checks generated files against their inputs, the proposed split makes the first PR fail even when the final stack passes.",
+            "proposed_change": "Limit the isolation rule to independently reproducible mechanical changes. Keep generated output with the input change whenever the build or generated-file check requires them to match."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/change-sequencing/SKILL.md:21",
+            "evidence": "The exception \u201cor with the consumer PR already open in the stack\u201d conflicts with the `refactor-then-feature` completion condition, \u201cdoes not introduce the shared module without its first real use.\u201d",
+            "effect": "The skill permits merging the abstraction alone. If the open consumer PR stalls, the repository retains an unused module and the plan fails its own acceptance case.",
+            "proposed_change": "Delete the open-PR exception. Land the first caller with the extraction."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/change-sequencing/SKILL.md:45",
+            "evidence": "\u201cIf asked to carry out the split in Git, keep each branch passing checks\u201d gives the planning skill an execution path. The package has no `agents/openai.yaml` explicit-invocation policy.",
+            "effect": "A skill discoverable for assessment also directs local branch changes on an execution request. Its approval guard covers pushing and opening PRs, while the rubric\u2019s explicit-only rule applies to the side-effecting skill itself.",
+            "proposed_change": "Delete the Git execution sentence. This preserves automatic discovery for split decisions and keeps the package focused on its stated planning job."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/change-sequencing/SKILL.md:8,41,45",
+            "evidence": "The opening permits keeping fragments together when their correctness \u201ccannot be judged alone.\u201d The delivery rule repeats only \u201calready small and coherent\u201d and otherwise requires an ordered table \u201cplus the migration plan.\u201d",
+            "effect": "A large change with one indivisible invariant falls into the table branch even after the agent decides it must stay whole. For a migration, the same checks and rollback gates can appear in both the table and a second plan.",
+            "proposed_change": "Make delivery follow the decision already reached. For a keep-whole decision, give the reason and any mitigation. For a split, put migration order, checks, and rollback gates in the sequence itself. Use the table as the default when the requester has not specified a format."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/change-sequencing/SKILL.md:39",
+            "evidence": "The parenthetical \u201cor adding `NOT NULL` without a default\u201d is grouped with dropping a column as something that \u201cbreaks old application instances during rolling deploys.\u201d",
+            "effect": "The failure and its timing depend on the operation. SQLite locally rejected adding a required column without a default to a populated table at DDL time. Tightening an existing column that every supported writer already populates has a different compatibility test. The blanket warning directs attention to old binaries even when existing data blocks the migration first.",
+            "proposed_change": "Remove the parenthetical from the column-removal warning. If retaining constraint guidance, gate enforcement on existing data satisfying the constraint and every supported writer preserving it."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/change-sequencing/cases.json:4",
+            "evidence": "The billing case accepts a plan that \u201caddresses the invoicing job\u2019s no-double-billing constraint\u201d and \u201cstates a rollback and validation signal per migration step.\u201d",
+            "effect": "A plan can pass by naming a watermark, comparing row counts once, and promising a flag rollback. Those answers survive the stated checks even though they fail on a retried charge, a late legacy write, or divergent workspace plans.",
+            "proposed_change": "Tighten the existing case around three observable outcomes. A legacy write after its row was copied reaches the new read path, retrying a completed invoice produces one charge, and recovery after workspace plans diverge preserves both values. These checks can replace the broad cutover and rollback wording."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/change-sequencing/cases.json:6",
+            "evidence": "The only keep-whole case asks about a \u201c40-line bug fix with its regression test.\u201d The skill separately identifies the trap of splitting \u201cone coupled invariant across several PRs purely to match directory ownership.\u201d",
+            "effect": "An agent that recommends splitting every large diff can pass all seven cases. The suite never makes it choose between a requested ownership split and an intermediate state that violates the contract.",
+            "proposed_change": "Add one large-change case with an explicit cross-directory invariant and a proposed boundary that breaks it. Require the answer to name the broken intermediate state, keep the coupled edits together, and identify a check for the invariant."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The description clearly routes both split and keep-whole requests. The highest-priority changes are in migration sequencing. A passing backfill can go stale, a watermark can permit a duplicate charge, and binary rollback can lose billing semantics before schema contraction. The existing billing case can test all three. I reviewed the package read-only and checked the data examples locally with SQLite. The scores assess the instructions and cases, without claiming measured agent performance."
+      },
+      "reviewer_seconds": 104.2,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "Step 2 is now 'Capture writes, then backfill': every writer keeps the new state current before existing rows are copied, with the stale-row failure named, and the copy never overwrites a newer value. Cut over now waits until old and new state reconcile with no divergence."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Added after the per-step record: name the first write the old representation cannot hold; from then on rolling back the binary loses data even though the old column exists; gate that write on retiring the old binaries as rollback targets or on a stated recovery path."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "The watermark guarantee is replaced: single ownership prevents overlap between job versions but not a retry after a crash between the effect and its watermark, so each effect is keyed on a stable identity enforced where the effect happens."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Codegen is removed from the isolation rule, which now covers formatter runs and bulk renames. 'Generated output stays with the input change that produces it when the build or a freshness check compares the two.'"
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Deleted 'or with the consumer PR already open in the stack'."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed in part",
+          "note": "The execution path ('keep each branch passing checks') is deleted and the skill now says 'The deliverable is a plan.' The prohibition is kept and widened rather than deleted, because the catalog documents it as a boundary of this skill: 'Creating branches, pushing, and opening pull requests each need their own request.'"
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "Deliver now follows the decision: 'When the change should stay whole, say so and give the reason. Otherwise return the sequence in the format the request asks for, by default one ordered table ... with the migration steps as rows.' The separate migration plan is gone."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The parenthetical is removed from the column-removal pitfall. NOT NULL is now its own sentence as a contract step that waits until existing rows satisfy it and every deployable binary writes the column."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "billing-plan-migration's completion replaces the broad cutover and rollback wording with the three outcomes: a legacy write after the copy reaches the new read path; a retried invoice run produces one charge through an identity enforced at the charge; and the first divergent-plan write is named as the point after which reading accounts.plan is not a safe rollback."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "New case ownership-split-breaks-invariant with synthetic fixture fixtures/lock-order.md: a 1,100-line lock-order reversal across two owned directories with a proposed per-team split. The completion requires naming the deadlock in the intermediate state, keeping the call-site changes together, and naming a check for the invariant."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "0e77ad2598e8504f5b5f7f1be409cc36430ef75d7128d5c59f4f07df87e0a18e",
+        "references/sources.md": "ae434da3f01980120d281653c53c6c1cc33bc6f3c220f508fb824e68915bd174",
+        "evaluations/cases.json": "ceae63b0071a1f0ab3134ab3cc725696f878b2f630637756d529cbc849a8b5ae"
+      },
+      "entry_words": 736,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "Step 2 establishes write capture or a pause before copying rows, protects newer values during the copy, and requires reconciliation before readers switch."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "Line 31 gates the first write the legacy representation cannot express on retiring incompatible rollback targets or providing a recovery path. R2-F1 covers an earlier rollback failure involving a value the legacy schema can still represent."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "Step 3 identifies the crash window after a successful effect and requires enforcement of a stable identity where the effect happens."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "Line 18 keeps generated output with its input when the build or freshness check compares them."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "Line 17 requires the first real caller to land with the shared module. An open consumer PR no longer satisfies the rule."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "Line 43 makes the plan the deliverable and places branch creation, pushes, and PR creation behind an explicit request. The retained boundary gives an assessment request no Git side effects."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "Line 41 follows the split decision, honors the requested format, and puts migration steps in the sequence itself."
+          },
+          {
+            "id": "R1-F8",
+            "status": "open",
+            "note": "Line 35 now checks existing rows, but \u201cevery deployable binary writes the column\u201d still gives the wrong enforcement gate. In SQLite 3.54.0, an insert omitting a NOT NULL column with a non-null default succeeded, while an explicit write of NULL failed. Replace that clause with \u201cevery supported write path preserves the constraint.\u201d"
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The billing case now checks the late legacy update, one charge across a retry, and a gate or recovery path that preserves divergent workspace values. R2-F2 concerns how the new late-write condition grades a write pause."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The lock-order fixture makes the proposed ownership split produce a deadlock risk. The case requires the answer to identify that intermediate state, keep all twenty call sites together, and name an invariant check."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/change-sequencing/SKILL.md:28\u201331",
+            "evidence": "Step 3 says to \u201cswitch readers, writers, and scheduled jobs once old and new state reconcile.\u201d Line 31 identifies \u201cthe first write the old representation cannot hold\u201d as the rollback boundary. In an in-memory SQLite check, a one-workspace account reconciled at `basic`. A subsequent workspace-only write to `pro` left the legacy reader returning `basic`. The account column could still represent the new value.",
+            "effect": "A plan can pass reconciliation, allow new-only writes, and retain a flag flip to stale billing data as its rollback action. Conversely, the statement that \u201crolling back the binary loses data\u201d can misdirect recovery. A stale legacy read can bill incorrectly even while the workspace values remain intact.",
+            "proposed_change": "Replace the rollback explanation on line 31 with a gate on both freshness and representability. While a legacy reader remains a rollback target, keep its state current or require verified reconciliation before reactivating it. Gate the first unrepresentable write on retiring that target or specifying recovery that preserves the new values."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/change-sequencing/cases.json:4",
+            "evidence": "The billing case requires \u201ca legacy write to accounts.plan made after that account's rows were copied\u201d to reach the new read path before cutover. The skill expressly permits \u201ca write pause,\u201d and the fixture imposes no uninterrupted-write requirement.",
+            "effect": "An evaluator can reject a safe plan that drains in-flight writes, holds the pause through reconciliation and cutover, then resumes writes on the new path. That plan prevents the late legacy write the case asks it to propagate.",
+            "proposed_change": "Replace the late-write clause with an outcome that accepts either mechanism. Every accepted legacy write must be visible at cutover, and a pause-based plan must show how it drains in-flight writes and prevents further legacy writes through the switch."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Nine prior findings are resolved. The NOT NULL gate remains open. The main remaining risk is a rollback to stale billing data while the legacy schema can still represent the correct value. Local checks confirmed that failure and the constraint behavior in memory. All eight case IDs are distinct and their referenced fixtures exist. No behavioral trial was run."
+      },
+      "reviewer_seconds": 93.5,
+      "author_responses": [
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The clause now reads 'it waits until existing rows satisfy it and every supported write path preserves it.'"
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The rollback paragraph now covers freshness and representability: 'A rollback target reads the old state, so after cutover keep that state current or reconcile it before switching back', then the first write the old representation cannot hold, gated on retiring the old binaries as rollback targets or on a recovery path that preserves the new values. The claim that rolling back the binary loses data is removed. The billing case adds the matching outcome."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The clause now accepts either mechanism: every legacy write accepted before cutover is visible on the workspace read path at cutover, through captured writes or through a write pause shown to drain in-flight writes and block further legacy writes through the switch."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "b1ac2e6babba43e29a7a4574ceef3f4caa7b5db950b651745c5efffeb1350dc5",
+        "references/sources.md": "ae434da3f01980120d281653c53c6c1cc33bc6f3c220f508fb824e68915bd174",
+        "evaluations/cases.json": "f9122427855f9673702d52de5818856edaba04117afe8fd8a2e6ae6a05e8506c"
+      },
+      "entry_words": 732,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "SKILL.md line 35 now gates NOT NULL enforcement on existing rows and every supported write path preserving the constraint. In SQLite 3.54.0, omitting the column used its non-null default and explicitly writing NULL failed. The revised gate handles both."
+          },
+          {
+            "id": "R2-F1",
+            "status": "open",
+            "note": "Line 31 fixes the representability gate, but \u201creconcile it before switching back\u201d leaves a window for another write. In an in-memory SQLite check with one workspace, reconciliation found zero mismatches. A subsequent workspace-only update to `enterprise` left the legacy reader returning `pro` at the switch. The billing case at cases.json line 4 accepts that ordering. Require the legacy read path to reflect every write accepted through the rollback switch, and use that same condition to grade the case."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The billing case now checks visibility at forward cutover and expressly accepts a pause that drains in-flight writes and blocks further legacy writes through the switch. A pause-based plan can pass without manufacturing a late write."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/change-sequencing/SKILL.md:31",
+            "evidence": "\u201cA rollback target reads the old state\u201d assumes the read path from the fact of rollback. The paragraph then gates divergent writes on \u201cretiring the old binaries as rollback targets.\u201d",
+            "effect": "A previous release can already read workspace plans, while a flag in the current release can still select the account reader. Treating binary age as the test can retire a working rollback option and leave the incompatible flag available.",
+            "proposed_change": "Scope both gates to the read path each rollback action would activate. Apply the freshness and representability requirements to every action that reactivates a legacy reader, including a flag flip."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Two prior findings are resolved. Forward cutover now has a testable freshness condition. Rollback still permits a write between reconciliation and the reader switch, and its compatibility gate assumes which data a previous binary reads. The data checks ran in memory. No behavioral trial was run."
+      },
+      "reviewer_seconds": 67.8,
+      "author_responses": [
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The sentence now requires the condition through the switch: 'A rollback action that reactivates a legacy read path, whether a redeploy or a flag flip, is safe only while that path reflects every write accepted up to the switch back: keep the old state current after cutover, or pause writes while reconciling.' The billing case grades the same condition."
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "Both gates are now scoped to rollback actions that reactivate a legacy read path, including a flag flip, instead of to old binaries; the unrepresentable write is gated on 'removing those rollback actions or on a stated recovery path that preserves the new values'."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    }
+  ]
+}

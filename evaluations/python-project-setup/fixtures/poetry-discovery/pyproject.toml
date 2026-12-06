@@ -1,0 +1,22 @@
+[tool.poetry]
+name = "acme-units"
+version = "0.1.0"
+description = "Synthetic fixture: unit helpers"
+authors = ["Fixture Author <fixture@example.invalid>"]
+packages = [{ include = "acme_units", from = "src" }]
+
+[tool.poetry.dependencies]
+python = ">=3.9,<4.0"
+packaging = ">=23.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.0"
+mypy = ">=1.10"
+
+[tool.mypy]
+strict = true
+python_version = "3.9"
+
+[build-system]
+requires = ["poetry-core>=1.9"]
+build-backend = "poetry.core.masonry.api"

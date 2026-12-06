@@ -2,17 +2,11 @@
 
 This profile covers maintaining a repository that builds a coding-agent harness, as well as building locked skill catalogs read by a harness at runtime. Each harness remains authoritative over its own stages, tool permissions, schemas, budgets, and publication controls.
 
-## Default selection
+Installing a profile does not include changing a host's prompts, stages, or review loop. Apply the integration guidance below only when the request is to integrate the catalog into a harness.
 
-| Skill | Purpose |
-| --- | --- |
-| `writing-for-agents` | Draft or review stage prompts, reviewer rubrics, and `AGENTS.md`; remove LLM-isms and tighten prose. |
-| `retro` | Trace session failures to their earliest wrong step and turn recurring friction into deterministic checks (`writing-for-agents` dependency). |
-| `handoff` | Save workspace-verified continuation state to `<git-common-dir>/handoffs/` without leaking secrets or restricted transcripts. |
-| `diagnosing-bugs` | Isolate non-obvious state, concurrency, process, and verification bugs via red-capable reproductions. |
-| `codebase-design` | Evaluate module depth, pass-through layers, and testability using the repository's own vocabulary. |
+## Selection for harness work
 
-Optional additions (`--skill <name>`): `tdd` (`codebase-design` dependency), `verification-harness`, `domain-modeling`, `code-review`, `diff-simplification`, `agent-workflow-engineering`, `agent-harness-audit`, `technical-document-review`, `change-sequencing`, and `tui-best-practices` (when the harness ships an interactive terminal UI).
+`bootstrap.py --list` shows the `agent-harness` profile's members and optional additions. Two choices are specific to harnesses: add `tui-best-practices` only when the harness ships an interactive terminal UI, and add `verification-harness` when the work is on the checks the host runs on candidates.
 
 ## Implementation and independent review
 
@@ -26,7 +20,7 @@ When a harness separates actor implementation from independent review, combine p
 | `codebase-design`, `diagnosing-bugs`, `tdd`, domain skills | Selected on demand when a task involves interface design, hard debugging, test-first slices, or domain rules. |
 | `verification-harness` | Used when setting up or strengthening the checks the host runs on candidates, not during each implementation turn. |
 
-A harness without per-task selection injects every configured actor skill into every turn. Leave technique skills such as `tdd` out of that set unless a matched comparison on the host's own tasks shows a gain: in one published series of agent evaluations, test-first prompting underperformed the other testing conditions in both rounds, and the same testing skill has helped with one model and hurt with the next ([Luu, 2026](https://danluu.com/astra-testing/); small samples on spec-implementation tasks). Put verification effort into checks the host runs on every candidate instead, and rerun any skill comparison after a model or effort change.
+Where a harness injects every configured actor skill into every turn, leave technique skills such as `tdd` out of that set unless a matched comparison on the host's own tasks shows a gain: in one published series of agent evaluations, test-first prompting underperformed the other testing conditions in both rounds, and the same testing skill has helped with one model and hurt with the next ([Luu, 2026](https://danluu.com/astra-testing/); small samples on spec-implementation tasks). Put verification effort into checks the host runs on every candidate instead, and rerun any skill comparison after a model or effort change.
 
 Run order: implement, optional `diff-simplification`, final checks on the simplified candidate, then independent `code-review`. Pass the reviewer the original user request, the complete final diff, and verified check outputs while withholding the implementer's internal plan, reasoning, and self-assessment so blind spots do not carry over. On re-review loops, keep stable finding IDs (`Resolved`, `Withdrawn`, `Open`).
 
@@ -34,11 +28,7 @@ Lock `roles` (`actor`, `reviewer`) in the [lock format](lock-format.md) are advi
 
 ## Updating pinned catalogs
 
-Project catalogs (`<repo>/.agents/`) take precedence over host catalogs (`--host`) for any matching skill name, even when the host copy is newer. Refresh each project catalog explicitly when rolling out skill updates:
-
-1. Inspect `.agents/skills.lock.json` first so previously added optional skills are included alongside `--profile` flags.
-2. Include any legacy lock entries explicitly via `--skill <name>`; the installer rejects partial upgrades that leave invalid retained records, local edits, or broken dependency closures.
-3. Frozen in-flight runs keep the skill snapshot captured when the run started.
+A harness that freezes skills at the start of a run keeps that snapshot for runs already in flight, so an upgraded catalog takes effect on the next run. Project precedence and the rules for upgrading retained packages are in the entry file.
 
 ## Host stage and retention boundaries
 

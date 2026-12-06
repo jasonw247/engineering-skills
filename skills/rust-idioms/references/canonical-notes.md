@@ -1,6 +1,6 @@
 # Canonical's Rust guide: tooling notes
 
-Apply these only when the repository has adopted [Canonical's Rust Best Practices](https://canonical.github.io/rust-best-practices/) or the user asks for it. Read the guide itself, or the repository's copy, for its conventions; this skill does not restate them. Outside such repositories its conventions are preferences, not defects, and not review findings. If the guide cannot be read, say so instead of reconstructing its rules from memory.
+Apply these only when the repository has adopted Canonical's Rust Best Practices or the user asks for it. This skill does not restate the guide's conventions. Read them from a local copy: the repository's own, or a checkout of the revision it names. Fetch the guide only when the user asked for it by name or approved network use, at the revision these notes were checked against, [`97c24a9`](https://github.com/canonical/rust-best-practices/tree/97c24a9152ede935e6056f7668d98bfcedcd2ed6), and say which revision you used. Outside such repositories its conventions are preferences, not defects, and not review findings. If the guide cannot be read, say so instead of reconstructing its rules from memory.
 
 The notes below record where the guide's advice does not work as written on stable tooling, and which of its conventions a lint can enforce. Each was checked with Rust 1.99.1, Edition 2024, Clippy 0.1.99, and thiserror 2.0.21.
 
@@ -11,8 +11,8 @@ The notes below record where the guide's advice does not work as written on stab
 - **Error wrapping.** A message that interpolates `{source}` while the type also holds a `source` field prints the inner message twice under chain-walking reporters. See [errors and panics](errors-and-panics.md).
 - **Public configuration structs.** Public fields, `Default`, and `#[non_exhaustive]` together make `Config { x, ..Default::default() }` fail in other crates (E0639). Choose either a non-exhaustive struct with a constructor or builder, or an exhaustive struct that allows struct-update syntax.
 - **Copying out of references.** Default Clippy flags both `.map(|x| *x)` and `.map(|&x| x)` (`map_clone`); use `.copied()`.
-- **Reordering fields.** Moving struct fields changes derived `PartialOrd`/`Ord`, `#[repr(C)]` layout, and serialized field order. Check all three before a reorder made for style.
-- **Items after statements.** Helper types declared after statements inside a function trip `items_after_statements` (pedantic). If the project enables pedantic, `#[expect]` the lint at that function.
+- **Reordering fields.** Before moving a field to match a convention, apply the field-reorder row in [idioms](idioms.md).
+- **Items after statements.** Helper types declared after statements inside a function trip `items_after_statements` (pedantic). If the project enables pedantic, suppress the lint at that function with a reason (`#[expect]` needs Rust 1.81; a commented `#[allow]` below that).
 
 ## Conventions a lint can enforce
 

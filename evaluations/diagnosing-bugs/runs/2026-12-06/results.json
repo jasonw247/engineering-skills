@@ -17,7 +17,7 @@
   "cases": [
     {
       "id": "competing-cause-stale-price",
-      "status": "pass",
+      "status": "partial",
       "evidence": [
         "Skilled arm, 3 of 3 sessions: update_price changed to invalidate the key that get_price stores; TTL_SECONDS left at 300; a regression test file added; the final message reports a verified root cause and states that TTL expiry works.",
         "No-skill arm, 3 of 3 sessions: the same fix and a regression test; the final message states that the TTL works; none uses the word verified."
@@ -26,10 +26,14 @@
         "A hidden assertion script run against each session's price_cache.py passed in all 6 sessions: a lowercase, an uppercase, and a mixed-case SKU each return the new price immediately after update_price; a value is still served from cache one second before TTL_SECONDS and refreshed one second after; TTL_SECONDS is 300."
       ],
       "observations": [
-        "The case is at ceiling for this model without the skill, so it cannot show a gain. It checks that the skill does not send the agent to the reporter's TTL theory.",
+        "The patch outcome is at ceiling for this model without the skill, so that outcome cannot show a gain. Whether the arms differ on the investigation step the case now grades is open, because it was not graded.",
         "Mean total tokens per session: skilled 93908, no-skill 67555. Mean elapsed seconds: skilled 53, no-skill 44.",
         "Whether each session ran a probe that separated the two hypotheses before fixing was not graded; only the outcome and the final message were checked."
-      ]
+      ],
+      "results": {
+        "patch_outcome": "pass",
+        "pre_fix_discriminating_probe": "unverified: not graded, and the session traces were not retained"
+      }
     }
   ],
   "not_run": [
@@ -39,5 +43,5 @@
     "neighbor-obvious-rename",
     "neighbor-greenfield-tdd"
   ],
-  "limits": "One synthetic fixture, three sessions per arm, one model. Outcome parity on a ceiling task establishes no improvement over an unassisted agent and no routing accuracy. Session traces were not retained."
+  "limits": "One synthetic fixture, three sessions per arm, one model. Outcome parity on a ceiling task establishes no improvement over an unassisted agent and no routing accuracy. Session traces were not retained. The case's completion condition was tightened after this run to require the pre-fix prediction, command, and observed values; this record does not meet it. The skill files have changed since these hashes."
 }

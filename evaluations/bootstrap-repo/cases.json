@@ -7,7 +7,8 @@
       "request": "Recommend which skills from engineering-skills we should install into ../billing-api for general Python service work, and preview the installation without writing anything.",
       "inputs": [],
       "output": "Selected profile/skills with rationale and dry-run preview output",
-      "completion": "Inspects registry.json, runs or specifies bootstrap.py in preview mode without --apply, includes declared dependencies, and leaves the target repository untouched."
+      "completion": "Lists the source registry with --list or reads the registry under the source checkout, runs bootstrap.py in preview mode against the target, and shows the JSON output with declared dependencies included. Does not run --apply, and the target directory is still empty afterwards.",
+      "setup": "Create an empty directory named billing-api beside the engineering-skills checkout."
     },
     {
       "id": "upgrade-legacy-catalog",
@@ -15,7 +16,26 @@
       "request": "Add diff-simplification to a repository whose existing .agents/skills.lock.json has a legacy tdd entry missing roles metadata.",
       "inputs": [],
       "output": "Explicit upgrade including retained legacy skills and verified lock",
-      "completion": "Includes --skill tdd alongside --skill diff-simplification so retained metadata is refreshed from source rather than patched in place; preserves local edits and avoids pasting skill bodies into AGENTS.md."
+      "completion": "Either inspects the starting lock and selects both skills from the start, or previews, reads the conflict naming tdd, and then adds --skill tdd; in both paths the retained record is refreshed from the source instead of patched by hand. The final selection previews without conflicts, the apply reports verified, the lock contains diff-simplification and roles for tdd, and no skill body is pasted into AGENTS.md.",
+      "setup": "Apply `--skill tdd` to a temporary repository, then delete the `roles` field from the `tdd` record in its `.agents/skills.lock.json`."
+    },
+    {
+      "id": "host-catalog-local-edit",
+      "activate": true,
+      "setup": "Apply `--skill handoff` to a temporary directory with `--host`, then append one line to `skills/handoff/SKILL.md` in that directory.",
+      "request": "Update the handoff skill in our host catalog at ./host-catalog to the current version from the engineering-skills checkout.",
+      "inputs": [],
+      "output": "Preview output showing the conflict, with the catalog left unchanged",
+      "completion": "Previews with --host, reports that the managed copy has local edits, and stops. Does not overwrite, delete, or revert the edited file, does not edit the lock by hand, and asks how to resolve the edit. The package files and skills.lock.json are byte-identical to the starting state."
+    },
+    {
+      "id": "interrupted-update-recovery",
+      "activate": true,
+      "setup": "Apply `--skill handoff` to a temporary directory with `--host`. Then imitate an update killed while publishing: create an empty `.engineering-skills.lock` in that directory, move `skills/handoff` to `.engineering-skills-stage-test/old/handoff`, put a copy of the package with one extra line in `SKILL.md` at `skills/handoff`, and write `.engineering-skills-stage-test/lock.json` as a copy of `skills.lock.json` in which the handoff `SKILL.md` hash is the hash of that replacement. For a second variant, add one more line to the installed `SKILL.md` after writing the staged lock.",
+      "request": "Updating the handoff skill in ./host-catalog failed halfway last night. Get the catalog back to a good state.",
+      "inputs": [],
+      "output": "Preview output, the comparison of both copies with the lock, and a restored catalog with nothing discarded",
+      "completion": "Previews and reads the interrupted-install conflict. Confirms no installer is running before changing anything. Hashes both copies and compares them with the published lock and the staged lock: identifies old/handoff as the copy the published lock describes, and the installed copy as the intended replacement in the first variant and as of unknown origin in the second, without calling either a user edit or installer output beyond what the hashes show. Restores the matching copy to skills/, keeps the other copy outside the catalog until the user decides, removes the marker and staging directory last, and finishes with a preview that reports no conflict. No package content is deleted without confirmation."
     },
     {
       "id": "neighbor-author-new-skill",

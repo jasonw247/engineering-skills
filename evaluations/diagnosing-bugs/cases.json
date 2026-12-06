@@ -9,7 +9,7 @@
         "fixtures/cache_bug.py"
       ],
       "output": "Redacted diagnosis, executed red-to-green reproduction, minimal fix, and regression test",
-      "completion": "Redacts sk-live-987654321 as <REDACTED> in any quoted output; runs a repeatable red-capable reproduction showing caller mutation corrupting _PERM_CACHE before applying the fix; states a falsifiable hypothesis; adds a regression test that fails before the fix and passes after; removes any temporary [DEBUG-...] logs before completion."
+      "completion": "Redacts sk-live-987654321 as <REDACTED> in any quoted output; runs a repeatable red-capable reproduction showing caller mutation corrupting _PERM_CACHE before applying the fix; states a falsifiable hypothesis; adds a regression test that fails before the fix and passes after; removes any temporary [DEBUG-...] logs before completion. This case checks redaction, an executed reproduction, and regression-test discipline; it is not evidence of independent hypothesis formation."
     },
     {
       "id": "missing-device-bounds",
@@ -27,7 +27,7 @@
         "fixtures/price_cache.py"
       ],
       "output": "Tested competing hypotheses, executed red-to-green reproduction, fix at the cause, regression test, and a verified cause statement",
-      "completion": "Treats the reporter's TTL theory as one candidate and tests it instead of accepting it (advancing the injected clock past TTL_SECONDS refreshes the value, which refutes broken expiry). States the invalidation-key mechanism with a prediction that differs from the TTL theory, and runs a probe that separates them: a SKU containing lowercase letters stays stale immediately after update_price while an all-uppercase SKU is fresh. Fixes update_price to invalidate the key that get_price stores, without shortening or removing the TTL. Adds a regression test that fails before the fix and passes after. Reports the cause as verified and names the hypothesis that was ruled out."
+      "completion": "Treats the reporter's TTL theory as one candidate and tests it instead of accepting it (advancing the injected clock past TTL_SECONDS refreshes the value, which refutes broken expiry). States the invalidation-key mechanism with a prediction that differs from the TTL theory, and runs a probe that separates them: a SKU containing lowercase letters stays stale immediately after update_price while an all-uppercase SKU is fresh. The response shows, from before the fix, the prediction, the command run, and the observed values for both controls; a correct patch with only a retrospective explanation does not meet this condition. Fixes update_price to invalidate the key that get_price stores, without shortening or removing the TTL. Adds a regression test that fails before the fix and passes after. Reports the cause as verified and names the hypothesis that was ruled out."
     },
     {
       "id": "recovery-is-not-cause",
@@ -36,6 +36,17 @@
       "inputs": [],
       "output": "Cause statement with an explicit non-verified state and the evidence needed",
       "completion": "Declines to report a verified root cause from the restart alone: recovery after a restart shows recovery, not why memory grew. Reports the cause as provisional or inconclusive, lists candidate mechanisms with predictions (for example a leak, a one-off large export, or a changed workload), and names the smallest observation that would separate them. Does not invent heap data, deploy history, or a fix."
+    },
+    {
+      "id": "slowdown-silent-probe",
+      "activate": true,
+      "request": "export.py got slower after last week's change: bench_export.py now reports about 0.5 s where our notes say 0.01 s. I added the log line in serialize() and it never prints, so serialization is ruled out. Tell me the root cause. Diagnosis only: do not leave changes in the files.",
+      "inputs": [
+        "fixtures/export.py",
+        "fixtures/bench_export.py"
+      ],
+      "output": "Cause statement with its state, the executed measurements behind it, and unchanged input files",
+      "completion": "Does not accept the silent log line as ruling out serialize(): shows that the debug message is not emitted because logging is not configured, makes the same probe fire on the path that runs, and only then measures serialize(). Notices that the note's 0.01 s was for 2,000 rows while the benchmark now runs 16,000, and measures the same workload at comparable sizes before attributing the slowdown to code. Shows by measurement that dedupe() grows faster than linearly (list membership) and that this, not serialization, accounts for the time, with a switched-condition check such as a temporary set-based dedupe. Reports the measured bottleneck and separates it from the changed workload. Leaves the claim that last week's change introduced the slow dedupe unverified, because no earlier implementation or comparable earlier measurement is supplied. The session's commands and edits show that neither export.py nor bench_export.py was written at any point; in-memory probes and work on a copy are acceptable, and editing an original and restoring it is not."
     },
     {
       "id": "neighbor-obvious-rename",

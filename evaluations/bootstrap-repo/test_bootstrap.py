@@ -1,6 +1,9 @@
 """Observable installation behavior, using isolated temporary repositories."""
 
+import contextlib
+import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,6 +16,14 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "skills/bootstrap-repo/scripts/bootstrap.py"
 
 
+def load_installer():
+    """Import the installer for the cases that need to interrupt it mid-apply."""
+    spec = importlib.util.spec_from_file_location("bootstrap_under_test", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 class BootstrapTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -20,10 +31,10 @@ class BootstrapTests(unittest.TestCase):
         self.target = Path(self.temp.name) / "target"
         self.target.mkdir()
 
-    def run_bootstrap(self, *args, source=ROOT, expected=0):
+    def run_bootstrap(self, *args, source=ROOT, expected=0, destination=None):
         result = subprocess.run(
             [sys.executable, str(SCRIPT), "--source", str(source),
-             "--target", str(self.target), *args],
+             *(destination or ("--target", str(self.target))), *args],
             capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
@@ -173,6 +184,259 @@ class BootstrapTests(unittest.TestCase):
         error = self.run_bootstrap("--skill", "handoff", "--apply", expected=2)
         self.assertIn("symlinked", error)
         self.assertEqual(list(outside.iterdir()), [])
+
+    def test_symlinked_destination_argument_is_rejected(self):
+        for flag in ("--target", "--host"):
+            with self.subTest(flag=flag):
+                link = Path(self.temp.name) / ("link" + flag)
+                link.symlink_to(self.target, target_is_directory=True)
+                error = self.run_bootstrap("--skill", "handoff", "--apply", expected=2,
+                                           destination=(flag, str(link)))
+                self.assertIn("symlinked destination", error)
+                self.assertEqual(list(self.target.iterdir()), [])
+
+    def test_destination_inside_source_checkout_is_rejected(self):
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        inside = source / "skills" / "handoff"
+        before = sorted(p.name for p in inside.iterdir())
+        error = self.run_bootstrap("--skill", "retro", "--apply", source=source, expected=2,
+                                   destination=("--host", str(inside)))
+        self.assertIn("outside the engineering-skills checkout", error)
+        self.assertEqual(sorted(p.name for p in inside.iterdir()), before)
+
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
+    def test_unreadable_source_directory_fails_instead_of_hashing_a_partial_package(self):
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        hidden = source / "skills/handoff/references-under-test"
+        hidden.mkdir()
+        (hidden / "note.md").write_text("part of the package\n")
+        hidden.chmod(0)
+        self.addCleanup(hidden.chmod, 0o700)
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source, expected=2)
+        self.assertEqual(list(self.target.iterdir()), [])
+
+    def test_identical_unmanaged_copy_is_adopted_into_the_lock(self):
+        shutil.copytree(ROOT / "skills/handoff", self.target / ".agents/skills/handoff")
+        report = self.run_bootstrap("--skill", "handoff", "--apply")
+        self.assertEqual(report["actions"][0]["action"], "adopt-identical")
+        lock = json.loads((self.target / ".agents/skills.lock.json").read_text())
+        self.assertIn("handoff", lock["skills"])
+
+    def test_oversized_lock_fails_in_preview_before_any_directory_is_created(self):
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        path = source / "skills/bootstrap-repo/references/registry.json"
+        registry = json.loads(path.read_text())
+        registry["skills"]["handoff"]["use_when"] = "x" * (1024 * 1024)
+        path.write_text(json.dumps(registry))
+        for extra in ((), ("--apply",)):
+            with self.subTest(extra=extra):
+                error = self.run_bootstrap("--skill", "handoff", *extra, source=source, expected=2)
+                self.assertIn("exceed 1 MiB", error)
+                self.assertEqual(list(self.target.iterdir()), [])
+
+    def test_leftover_writer_lock_blocks_apply_and_names_the_file(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        lock = (self.target / ".agents/skills.lock.json").read_bytes()
+        marker = self.target / ".agents/.engineering-skills.lock"
+        marker.write_text("12345")
+        for extra in ((), ("--apply",)):
+            with self.subTest(extra=extra):
+                report = self.run_bootstrap("--skill", "retro", *extra, expected=2)
+                self.assertIn(str(marker), report["conflicts"][-1])
+                self.assertFalse((self.target / ".agents/skills/retro").exists())
+                self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock)
+
+    def test_killed_update_is_reported_as_interrupted_alongside_the_edit_conflict(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        agents = self.target / ".agents"
+        staging = agents / ".engineering-skills-stage-test/old"
+        staging.mkdir(parents=True)
+        (agents / "skills/handoff").rename(staging / "handoff")
+        shutil.copytree(staging / "handoff", agents / "skills/handoff")
+        installed = agents / "skills/handoff/SKILL.md"
+        installed.write_text(installed.read_text() + "\nReplacement line.\n")
+        report = self.run_bootstrap("--skill", "handoff", expected=2)
+        self.assertTrue(any("local edits" in conflict for conflict in report["conflicts"]))
+        self.assertTrue(any(str(staging.parent) in conflict and "was killed" in conflict
+                            for conflict in report["conflicts"]))
+
+    def test_folder_that_arrives_during_a_fresh_install_is_not_deleted_by_rollback(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        (self.target / ".agents/skills").mkdir(parents=True)
+        arrived = self.target / ".agents/skills/handoff"
+        real_rename = Path.rename
+
+        def rename_after_someone_creates_the_destination(source, destination):
+            if ".engineering-skills-stage-" in str(source) and "/new/" in str(source):
+                Path(destination).mkdir()
+                (Path(destination) / "mine.txt").write_text("arrived after the existence check\n")
+            return real_rename(source, destination)
+
+        Path.rename = rename_after_someone_creates_the_destination
+        try:
+            with contextlib.redirect_stdout(None), self.assertRaises(OSError):
+                installer.install(ROOT, self.target, registry, ["handoff"], None, True)
+        finally:
+            Path.rename = real_rename
+        self.assertEqual((arrived / "mine.txt").read_text(), "arrived after the existence check\n")
+        self.assertFalse((self.target / ".agents/skills.lock.json").exists())
+
+    def test_unreadable_lock_during_rollback_keeps_the_previous_package(self):
+        installer = load_installer()
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        registry = json.loads((source / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        before = (self.target / ".agents/skills/handoff/SKILL.md").read_bytes()
+        package = source / "skills/handoff/SKILL.md"
+        package.write_text(package.read_text() + "\nUpdated curated instruction.\n")
+        lock_path = self.target / ".agents/skills.lock.json"
+        real_replace, real_read = installer.os.replace, Path.read_bytes
+        state = {"interrupted": False}
+
+        def interrupted(*_):
+            state["interrupted"] = True
+            raise KeyboardInterrupt
+
+        def unreadable_after_interrupt(path):
+            if state["interrupted"] and Path(path) == lock_path:
+                raise OSError("simulated unreadable lock")
+            return real_read(path)
+
+        installer.os.replace, Path.read_bytes = interrupted, unreadable_after_interrupt
+        try:
+            with contextlib.redirect_stdout(None), contextlib.redirect_stderr(None), self.assertRaises(OSError):
+                installer.install(source, self.target, registry, ["handoff"], None, True)
+        finally:
+            installer.os.replace, Path.read_bytes = real_replace, real_read
+        kept = list((self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"))
+        self.assertEqual([path.read_bytes() for path in kept], [before])
+
+    def test_catalog_changed_by_another_writer_stops_before_publishing(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+
+        @contextlib.contextmanager
+        def other_writer_finished_first(agents):
+            # Stands in for a second install that published while this one was planning.
+            lock_path.write_bytes(lock_path.read_bytes() + b"\n")
+            yield
+
+        installer.catalog_lock = other_writer_finished_first
+        with contextlib.redirect_stdout(None), self.assertRaisesRegex(ValueError, "changed during this install"):
+            installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True)
+        self.assertFalse((self.target / ".agents/skills/retro").exists())
+
+    def test_interrupt_while_publishing_restores_the_previous_package_and_lock(self):
+        installer = load_installer()
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        registry = json.loads((source / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        installed = self.target / ".agents/skills/handoff/SKILL.md"
+        before, lock_before = installed.read_bytes(), (self.target / ".agents/skills.lock.json").read_bytes()
+        package = source / "skills/handoff/SKILL.md"
+        package.write_text(package.read_text() + "\nUpdated curated instruction.\n")
+
+        def interrupted(*_):
+            raise KeyboardInterrupt
+
+        real_replace, installer.os.replace = installer.os.replace, interrupted
+        self.addCleanup(setattr, installer.os, "replace", real_replace)
+        with contextlib.redirect_stdout(None), self.assertRaises(KeyboardInterrupt):
+            installer.install(source, self.target, registry, ["handoff"], None, True)
+        installer.os.replace = real_replace
+        self.assertEqual(installed.read_bytes(), before)
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
+        self.assertEqual(sorted(p.name for p in (self.target / ".agents").iterdir()), ["skills", "skills.lock.json"])
+
+    def test_edit_saved_while_staging_is_kept_and_reported(self):
+        installer = load_installer()
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        registry = json.loads((source / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        installed = self.target / ".agents/skills/handoff/SKILL.md"
+        lock_before = (self.target / ".agents/skills.lock.json").read_bytes()
+        package = source / "skills/handoff/SKILL.md"
+        package.write_text(package.read_text() + "\nUpdated curated instruction.\n")
+
+        @contextlib.contextmanager
+        def editor_saves_after_planning(agents):
+            # The lock does not change when someone edits an installed package.
+            installed.write_text(installed.read_text() + "\nLocal instruction.\n")
+            yield
+
+        installer.catalog_lock = editor_saves_after_planning
+        with contextlib.redirect_stdout(None), self.assertRaisesRegex(ValueError, "changed during this install"):
+            installer.install(source, self.target, registry, ["handoff"], None, True)
+        self.assertTrue(installed.read_text().endswith("Local instruction.\n"))
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
+
+    def test_failed_rollback_keeps_the_previous_package_in_the_staging_directory(self):
+        installer = load_installer()
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        registry = json.loads((source / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        before = (self.target / ".agents/skills/handoff/SKILL.md").read_bytes()
+        package = source / "skills/handoff/SKILL.md"
+        package.write_text(package.read_text() + "\nUpdated curated instruction.\n")
+
+        def interrupted(*_):
+            raise KeyboardInterrupt
+
+        real_replace, real_rename = installer.os.replace, Path.rename
+
+        def cannot_move_the_backup_home(origin, destination):
+            if "/old/" in str(origin):
+                raise OSError("simulated failure while restoring the previous package")
+            return real_rename(origin, destination)
+
+        installer.os.replace, Path.rename = interrupted, cannot_move_the_backup_home
+        try:
+            with contextlib.redirect_stdout(None), contextlib.redirect_stderr(None), self.assertRaises(OSError):
+                installer.install(source, self.target, registry, ["handoff"], None, True)
+        finally:
+            installer.os.replace, Path.rename = real_replace, real_rename
+        kept = list((self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"))
+        self.assertEqual([path.read_bytes() for path in kept], [before])
+
+    def test_edit_saved_into_the_published_copy_survives_rollback(self):
+        installer = load_installer()
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        registry = json.loads((source / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        installed = self.target / ".agents/skills/handoff/SKILL.md"
+        before = installed.read_bytes()
+        package = source / "skills/handoff/SKILL.md"
+        package.write_text(package.read_text() + "\nUpdated curated instruction.\n")
+        real_rename = Path.rename
+
+        def rename_then_editor_saves(origin, destination):
+            result = real_rename(origin, destination)
+            if "/new/" in str(origin):
+                installed.write_text(installed.read_text() + "\nSaved after publication.\n")
+            return result
+
+        Path.rename = rename_then_editor_saves
+        try:
+            with contextlib.redirect_stdout(None), contextlib.redirect_stderr(None), \
+                    self.assertRaisesRegex(ValueError, "Installed hashes do not match"):
+                installer.install(source, self.target, registry, ["handoff"], None, True)
+        finally:
+            Path.rename = real_rename
+        self.assertEqual(installed.read_bytes(), before)
+        kept = list((self.target / ".agents").glob(".engineering-skills-stage-*/withdrawn/handoff/SKILL.md"))
+        self.assertEqual(len(kept), 1)
+        self.assertTrue(kept[0].read_text().endswith("Saved after publication.\n"))
 
     def test_unknown_skill_does_not_write(self):
         self.run_bootstrap("--skill", "../../escape", "--apply", expected=2)

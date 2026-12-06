@@ -1,49 +1,19 @@
-# Pull request description examples
+# Pull request description example
 
-## Template when the repository has none
-
-```markdown
-## Summary
-Two to four sentences: what changes for users or maintainers, and why.
-
-## Changes
-- Behavior or concern, described in terms a reader can follow without the code.
-- Another material change. Name a file only when it helps navigation.
-
-## Impact
-Who or what is affected; compatibility or migration; risk and blast radius; how to revert.
-
-## Rationale
-Why this approach; alternatives considered and why they were rejected.
-
-## Verification
-- `command actually run`: result
-- Not verified: what remains and why
-
-## Linked issues
-Closes #41
-
-## Follow-ups
-- Deferred scope, with an issue link if one exists
-```
-
-Leave out sections that would be empty. A small fix may need only Summary, Verification, and Linked issues.
-
-## File inventory and its rewrite
+A synthetic file inventory and its rewrite.
 
 Weak:
 
 ```markdown
 ## Summary
-Add retry budget
+Skip unchanged documents
 
 ## Changes
-5 files changed:
-- `src/sync/client.py` (M)
-- `src/sync/config.py` (M)
-- `src/sync/errors.py` (M)
-- `tests/test_client.py` (M)
-- `docs/configuration.md` (M)
+4 files changed:
+- `src/index/reindex.py` (M)
+- `src/index/store.py` (M)
+- `migrations/0031_content_hash.sql` (A)
+- `tests/test_reindex.py` (M)
 
 ## Verification
 - tests: passed
@@ -55,49 +25,36 @@ Better:
 
 ```markdown
 ## Summary
-During an outage every sync request retried independently, so clients
-hammered the recovering service and slowed recovery. This adds a
-per-client retry budget: retries draw from a shared allowance that
-refills over time, and once it is empty requests fail fast.
+The nightly reindex uploaded every document again, took about six
+hours, and ran into morning traffic. Reindex now skips documents whose
+content has not changed since the last run.
 
 ## Changes
-- Retries now draw from a budget shared by all requests on a client
-  (10 per minute by default).
-- When the budget is empty, requests raise `RetryBudgetExceeded`
-  immediately instead of sleeping and retrying.
-- The budget is configurable with `sync.retry_budget` and documented
-  in the configuration guide.
+- The document store records a content hash for each document when it
+  is indexed.
+- Reindex compares hashes and uploads only new or changed documents.
+- `reindex --full` ignores the hashes and rebuilds everything.
 
 ## Impact
-Callers that retried forever during outages now see an error sooner
-and must handle `RetryBudgetExceeded`; in-tree callers already handle
-the base `SyncError`. No data or schema changes. To revert, set the
-budget very high or revert this PR.
+The first run after deploy still uploads everything, because existing
+documents have no hash yet. The migration adds a nullable column and
+needs no backfill. A mapping change now needs `--full`. To revert,
+revert this PR; the unused column can stay.
 
 ## Rationale
-A per-request retry cap would still let many concurrent requests
-retry at once. A budget per client bounds the total load a client
-generates. A shared budget across processes would need coordination
-storage and was not needed for the current deployment.
+Comparing modification times was simpler, but most saves do not change
+the content, so those documents would still be uploaded.
 
 ## Verification
-- `pytest tests/test_client.py`: 14 passed, including budget
-  exhaustion and refill.
-- Not verified: behavior under a real outage; the refill timing is
-  tested with a fake clock.
+- `pytest tests/test_reindex.py`: 9 passed, covering unchanged,
+  changed, and new documents and `--full`.
+- Not verified: run time on the production index.
 
 ## Linked issues
-Closes #41
+Closes #212
+
+## Follow-ups
+- Describe `--full` in the operator guide.
 ```
 
-## Linking issues
-
-| Situation | Write |
-| --- | --- |
-| PR targets the default branch and fully resolves the issue | `Closes #41` |
-| PR targets another branch, such as a stacked PR or a release branch | `Refs #41`; close after the change reaches the default branch |
-| PR delivers part of the issue | `Part of #41` |
-| Several issues | One keyword each: `Closes #41, closes #42` |
-| Issue in another repository | `Closes owner/repo#41` |
-
-Only link issues that the request, branch, commits, or the user identify. Do not guess from similar titles.
+Every statement in the rewrite comes from the diff, the issue, or a check that ran. When the inputs do not record a check, write "Not verified" instead of a result.

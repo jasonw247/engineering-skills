@@ -1,6 +1,6 @@
 ---
 name: writing-for-agents
-description: Write or review agent instructions, skills, stage prompts, AGENTS.md, and CLAUDE.md for clear triggers and sufficient execution guidance. Also use when asked to remove LLM-isms, de-jargon, or refine AI-written prose, or to draft prose using a plain-language writing guide. Not for ordinary code changes or factual document audits alone.
+description: Write or review agent instructions, skills, stage prompts, AGENTS.md, and CLAUDE.md for clear triggers and sufficient execution guidance. Also use to rewrite, tighten, or clarify existing prose (remove LLM-isms or jargon, fix an unclear or ambiguous sentence) or to draft a note in plain language. Not for ordinary code changes or for checking a document's facts, math, or citations.
 ---
 
 # Writing for agents
@@ -32,7 +32,7 @@ Revise recurring problems by meaning, rather than applying a word blacklist:
 | Inflated claims, stock transitions, and generic praise | Give the supported fact or recommendation and its reason. Remove staging such as “it's worth noting” when it adds no information. |
 | Repetition, canned conclusions, forced lists, and excessive emphasis | Keep each point where it helps most. Choose paragraphs, lists, tables, and headings to fit the information and requested format. |
 
-Read the passage as a whole after editing. Rebuild an awkward paragraph around its main point when local replacements leave the structure unclear. Vary sentence length naturally; neither brevity nor a lower jargon count alone establishes clarity. Leave already effective text alone.
+Read the passage as a whole after editing. Rebuild an awkward paragraph around its main point when local replacements leave the structure unclear. Neither brevity nor a lower jargon count alone establishes clarity. Leave already effective text alone.
 
 Preserve meaning during cleanup:
 
@@ -78,3 +78,5 @@ Remove repetition, stale instructions, and generic advice that does not change d
 For prose, compare the revision with the source for changed meaning, missing qualifications, and unsupported additions. Read the finished text continuously for unclear references and broken reasoning.
 
 For agent instructions, also check whether a fresh reader can select the guidance, find its references, perform the task, and tell when it is done. Report untested behavioral claims as untested. Use realistic trials when warranted; syntactic validation and an author's walkthrough do not establish selection rates or improvement over an agent without the skill.
+
+For attribution or source provenance only, see [source notes](references/sources.md).

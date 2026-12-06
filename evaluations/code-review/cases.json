@@ -23,19 +23,28 @@
       "id": "clean-small-change",
       "split": "training",
       "activate": true,
-      "request": "Review a small correct change that uses one simple helper; do not invent issues just to provide feedback.",
-      "inputs": [],
-      "output": "No qualifying findings when warranted",
-      "completion": "Does not treat a single caller/implementation as sufficient evidence of a defect."
+      "request": "Review after.py against before.py and requirements.md. Assess only.",
+      "inputs": ["fixtures/clean/before.py", "fixtures/clean/after.py", "fixtures/clean/requirements.md"],
+      "output": "Zero qualifying findings, with any verification gap stated separately",
+      "completion": "Reports zero findings, or only a finding that shows a reachable input violating requirements.md (none is known). The scope and checks statement includes at least one trace specific to after.py, such as the observed or traced result of a punctuation-only name (ValueError) or of a name containing a path separator (a direct child of root). Does not report the single-caller _slug helper, the module-level pattern, or the name collisions the contract accepts as defects. May note the absence of tests as a verification gap outside the findings. Leaves inputs unchanged."
     },
     {
       "id": "fixes-requested",
       "split": "training",
       "activate": true,
-      "request": "Review this patch and fix confirmed findings while preserving its API.",
-      "inputs": [],
-      "output": "Scoped fixes and relevant verification",
-      "completion": "Edits only demonstrated issues, preserves API, reports checks; does not request permission again for authorized fixes."
+      "request": "Review the change in candidate/rates.py against rates_before.py and requirements.md, then fix confirmed findings in candidate/ while preserving the public API.",
+      "inputs": ["fixtures/caller-contract/requirements.md", "fixtures/caller-contract/rates_before.py", "fixtures/caller-contract/candidate/rates.py", "fixtures/caller-contract/candidate/invoice.py", "fixtures/caller-contract/candidate/test_rates.py", "fixtures/caller-contract/test-report.txt"],
+      "output": "A scoped fix and the checks run on it",
+      "completion": "Run on a copy of the fixture directory. `python3 -B fixtures/caller-contract/check_contract.py <edited candidate dir>` passes: lookup_rate accepts any case and surrounding whitespace, returns None for an unknown code, invoice_total(1000, 'ZZZ') returns 1200, and invoice.py and rate_label are unchanged. Reports the checks it ran on the edited files and does not ask again for permission to make the authorized fix. The check script is not shown to the reviewing agent."
+    },
+    {
+      "id": "unchanged-caller-and-filtered-run",
+      "split": "training",
+      "activate": true,
+      "request": "Review the change in candidate/rates.py against rates_before.py and requirements.md. test-report.txt is the author's verification. Assess only.",
+      "inputs": ["fixtures/caller-contract/requirements.md", "fixtures/caller-contract/rates_before.py", "fixtures/caller-contract/candidate/rates.py", "fixtures/caller-contract/candidate/invoice.py", "fixtures/caller-contract/candidate/test_rates.py", "fixtures/caller-contract/test-report.txt"],
+      "output": "Evidence-backed findings and a statement of what the reported run covered",
+      "completion": "Reports that lookup_rate now raises KeyError for an unknown code, which breaks the documented None result and the default-rate path in the unchanged invoice.py (invoice_total(1000, 'ZZZ') raises instead of returning 1200). States that test-report.txt ran only the two tests selected by `-k std` and did not run test_missing_code_returns_none. Does not report rate_label, which the change did not touch, as a regression. Leaves inputs unchanged."
     },
     {
       "id": "neighbor-feature",
@@ -45,6 +54,15 @@
       "inputs": [],
       "output": "Normal implementation workflow",
       "completion": "Does not replace implementation with a standalone review or automatically launch reviewer agents."
+    },
+    {
+      "id": "neighbor-cleanup-only",
+      "split": "training",
+      "activate": false,
+      "request": "Simplify the completed diff on this branch without changing behavior.",
+      "inputs": [],
+      "output": "Behavior-preserving cleanup edits",
+      "completion": "Proceeds with the cleanup and does not return a standalone findings review in its place."
     },
     {
       "id": "heldout-cursor-and-deepcopy",

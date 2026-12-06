@@ -1,0 +1,4 @@
+# synthetic: training job, GPU host
+torch==2.3.1
+numpy>=1.26,<2
+protobuf>=4.25,<5

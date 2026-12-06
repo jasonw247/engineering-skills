@@ -1,12 +1,13 @@
 # Source provenance
 
-Written locally on 2026-10-12 and tightened on 2026-11-12.
+Written locally on 2026-10-12 and tightened on 2026-11-12. Revised on 2026-12-06 after independent review.
 
 ## Scope notes
 
 - FastAPI and Pydantic are treated as optional examples alongside other Python web and validation libraries.
 - Separation of active concurrency, task creation, queued input, ordered-result buffering, and return-list accumulation reflects a 2026-10-12 local refinement.
 - Standard-library `asyncio` semantics (`create_task` weak references, `CancelledError` inheriting from `BaseException` since Python 3.8, `TaskGroup` and `timeout` in Python 3.11+, `AsyncExitStack` unwind) were verified against Python 3.11–3.13 documentation on 2026-11-12. Check installed framework and SDK versions directly before relying on third-party dispatch details.
+- Checked by script on CPython 3.12.11 and 3.13.6 on 2026-12-06: closes after a lifespan `yield` are skipped when startup raises; a `TaskGroup` child ending in `CancelledError` leaves siblings running and the group exits normally; a non-`Exception` child failure raises `BaseExceptionGroup` and `SystemExit` is re-raised bare; a discard-only task set drops a child's exception; with one executor worker, further `to_thread` calls queue and cancelled queued calls never run; `async with semaphore` around `to_thread` exceeds its limit after awaiter cancellation; the reference's `call_blocking` pattern kept running plus queued items at the limit across 40 cancelled submissions, skipped the cancelled queued call, kept a `ContextVar` visible in the worker, and returned its permit when `submit` raised on a shut-down executor; `push_async_callback` with a synchronous `close` raises `TypeError` at unwind.
 
 ## Related documentation
 

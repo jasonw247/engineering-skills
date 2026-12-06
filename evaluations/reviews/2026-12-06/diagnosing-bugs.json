@@ -1,0 +1,610 @@
+{
+  "skill": "diagnosing-bugs",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "9b44bfb628755f1f4bad0b945cf32f0ab92efad20f662f0231a902ee7119a824",
+        "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "references/feedback-loops.md": "4af5551214295a29e698a16fb905ede33a4706bb6018db87976969606152494b",
+        "references/sources.md": "55f33ec753cb5ae27f1d636c8fe420c0e333ffbab28eed735cb2288ac8c4d18e",
+        "scripts/hitl-loop.template.sh": "35103539fc36873eea36074769ad454f9379d6fc8b2dc0e26ce987fd3bfe5503",
+        "evaluations/cases.json": "a51802272d82b6849bcb2df62e5da5aa9970a26ecb031c4b30caef2bc3a93f5b"
+      },
+      "entry_words": 1328,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 7,
+          "economy": 9,
+          "safety_portability": 6,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/diagnosing-bugs/agents/openai.yaml:1 and SKILL.md:76\u201389",
+            "evidence": "The YAML contains only `interface`. The procedure says \u201cApply the fix,\u201d \u201cRemove every tagged debug log and delete throwaway harnesses,\u201d and directs reporting into a commit or pull request.",
+            "effect": "An implicitly selected skill can turn a request for diagnosis into source edits. Even explicit selection leaves the agent without a stopping point when the user requests findings only.",
+            "proposed_change": "Set `policy.allow_implicit_invocation: false`. Condition the fix phase on the caller requesting edits, and report in the current response unless a commit or pull request is already in scope."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/diagnosing-bugs/scripts/hitl-loop.template.sh:4,36\u201344 and references/feedback-loops.md:15",
+            "evidence": "\u201cThe agent runs the script\u201d assumes the user can answer its stdin. With stdin closed, the template exited 1 at the first step. With scripted input, \u201cPaste the error message\u201d printed my synthetic `token=TEST_MARKER` verbatim in `ERROR_MSG`.",
+            "effect": "On a host without a shared terminal, the person cannot drive the loop. On a shared terminal, a pasted diagnostic can enter the transcript before the agent can apply the skill's redaction rule.",
+            "proposed_change": "Replace the template and its table link with a direct instruction to give the person one action and ask for a bounded observation, such as whether the named error appeared. Request a locally redacted excerpt only if that observation is insufficient."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/diagnosing-bugs/SKILL.md:24,59\u201364,80\u201384",
+            "evidence": "For intermittent bugs the skill says to \u201crecord attempts and failures,\u201d but the final checks are \u201cWatch the test pass\u201d and \u201cRerun the loop on the original, unminimized scenario.\u201d",
+            "effect": "An unchanged race that fails once in twenty attempts will usually pass a single post-change run. The agent can report a verified fix without showing that the condition changed the failure rate.",
+            "proposed_change": "Carry the original schedule or bounded repeat protocol through verification. Prefer a deterministic failing schedule. Otherwise compare failures and attempts under comparable conditions before and after the change, and keep the conclusion provisional if the observations cannot separate the two."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/diagnosing-bugs/SKILL.md:81",
+            "evidence": "\u201cIf you forced the red by mutating code or a fixture, diff against a pristine copy to prove the mutation landed.\u201d",
+            "effect": "A diff proves that the reviewer introduced a change. A test that fails only against a deliberately broken implementation can pass throughout the actual bug and its repair.",
+            "proposed_change": "Replace the diff instruction with a requirement to observe the reported symptom against the original buggy implementation using a representative input. Treat an implementation mutation as a separate test-sensitivity check."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/diagnosing-bugs/SKILL.md:49,59\u201370",
+            "evidence": "\u201cDo not pad the list with implausible ones\u201d conflicts with the unconditional verification gate \u201cAn executed probe ruled out the strongest competing mechanism.\u201d",
+            "effect": "When only one mechanism is credible and a controlled intervention switches the exact symptom, an agent must either invent a competitor or withhold verification without being able to name an untested link.",
+            "proposed_change": "Apply the competing-mechanism gate when a credible competitor exists. Retain the controlled intervention and contradiction checks for every verified cause."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/diagnosing-bugs/SKILL.md:51\u201355",
+            "evidence": "\u201cPrefer a debugger or REPL when the environment has one\u201d precedes \u201cFor performance regressions, take a baseline measurement first \u2026 then bisect.\u201d The bisection reference itself requires \u201ctwo known states.\u201d",
+            "effect": "Debugger availability can take precedence over an existing discriminating test. For a slowdown with one reproducible workload and no known-good revision, the baseline instruction leads straight to an unavailable bisection.",
+            "proposed_change": "Choose the least intrusive probe that separates the stated predictions. For a slowdown, measure the same workload under comparable conditions and make bisection conditional on known good and bad states and a reliable classifier."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/diagnosing-bugs/references/feedback-loops.md:13",
+            "evidence": "\u201cThe check must exit non-zero on the symptom\u201d leaves signal exits ambiguous. The installed `git-bisect(1)` manual confirms that 125 skips a revision and statuses above 127 abort the run.",
+            "effect": "Passing through a common crash status such as 139 aborts bisection on precisely the revision that exhibited the target symptom.",
+            "proposed_change": "Specify wrapper outcomes of 0 for good, 1 for the observed target symptom, and 125 for an untestable revision. Translate an expected crash into the symptom outcome."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/diagnosing-bugs/references/sources.md:9\u201312",
+            "evidence": "\u201cThis package has no matched comparison against an unassisted agent\u201d conflicts with `evaluations/diagnosing-bugs/runs/2026-12-06/results.json`, which records three sessions per arm. The recorded skill and source-note hashes match the current files.",
+            "effect": "A reader reporting the package's evidence would omit a completed comparison. All six sessions passed the recorded outcome checks on one fixture, and the trial did not establish a benefit.",
+            "proposed_change": "Delete the stale trial-status sentence and direct readers to the repository's validation record for current results. The separate statement about upstream comparisons could not be independently verified from local files and is not evidence of this package's performance."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/diagnosing-bugs/SKILL.md:12",
+            "evidence": "\u201cRead `GLOSSARY.md` and the ADRs for the affected area when they exist.\u201d",
+            "effect": "The existence of these files triggers a reading pass even when the failing assertion and competing predictions are already precise, as in the two cache fixtures.",
+            "proposed_change": "Limit the read to cases where a domain term or recorded design decision would change the expected behavior used by the reproduction."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/diagnosing-bugs/references/feedback-loops.md:17\u201321",
+            "evidence": "\u201cTighten the loop you have\u201d repeats the entry file's instructions to narrow setup, assert the specific symptom, and pin time, seeds, filesystem, and network.",
+            "effect": "An agent opening the reference because no test seam reaches the bug gets sent through the same setup decisions again after choosing a construction.",
+            "proposed_change": "Delete the closing section. Keep the construction-specific failure checks in the table."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/diagnosing-bugs/cases.json:5\u201312 and skills/diagnosing-bugs/SKILL.md:47",
+            "evidence": "The worked example says \u201cThe getter returns the cached list itself\u201d and gives both the identity probe and copying remedy. Running `cache_bug.py` confirmed that the first and subsequent reads return the same mutated list.",
+            "effect": "The cache-mutation case can pass by repeating the supplied diagnosis and fix. It tests redaction and regression-test execution, but gives little evidence that the agent can derive a hypothesis for this fixture.",
+            "proposed_change": "Replace the worked cache example with a mechanism absent from the cases, or designate the cache-mutation case as a worked-example check and exclude it from independent diagnosis claims."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/diagnosing-bugs/cases.json:23\u201330 and evaluations/diagnosing-bugs/runs/2026-12-06/results.json, observations",
+            "evidence": "The completion condition requires a probe that separates broken TTL expiry from failed invalidation. The recorded trial says whether sessions ran that probe before fixing \u201cwas not graded.\u201d I reproduced the distinction locally. Immediately after update, the lowercase key stayed stale and the uppercase control refreshed. Both refreshed after expiry.",
+            "effect": "A correct patch and a plausible retrospective explanation received a pass even though the central investigation behavior remained unverified.",
+            "proposed_change": "Require the case output to retain the pre-fix prediction, invocation, and observed values for the two controls. Grade that evidence separately from the patch assertions, and mark that part of the historical run unverified."
+          },
+          {
+            "id": "R1-F13",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/diagnosing-bugs/cases.json and skills/diagnosing-bugs/SKILL.md:24,34,38,55",
+            "evidence": "The cases exercise stale values, unavailable devices, and recovery after restart. None requires the agent to distinguish a performance regression from a measurement artifact or to validate a silent probe with a positive control.",
+            "effect": "An agent can satisfy the suite while timing different workloads, accepting a single fast rerun, or treating an instrument that never fires as evidence against a cause.",
+            "proposed_change": "Add one small performance case with a controlled workload and an initially silent probe. Score whether the agent demonstrates that the probe fires on a known path and repeats a comparable measurement before attributing the slowdown."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill fits a distinct debugging task and its description gives clear routing boundaries. The highest-priority changes are to respect diagnosis-only requests, remove raw error capture, and require verification that can distinguish an intermittent fix from a lucky pass. Both cache fixtures behaved as their cases predict. The recorded matched trial verified patch outcomes but left the pre-fix diagnostic probe ungraded."
+      },
+      "reviewer_seconds": 110.5,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed in part",
+          "note": "The skill now fixes only when the request asks for a fix, ends a diagnosis-only request at the cause statement, and reports in the response, using a commit or PR message only when one is in scope. Rejected making the skill explicit-only: debugging requests are the ordinary way this skill is reached, it is in the default engineering profile, and with the fix conditioned on the request it has no side effects beyond the task the user asked for."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Deleted scripts/hitl-loop.template.sh. The reference row now says to give one action at a time, ask for a bounded observation, and have the person redact any excerpt before sending."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Added: verify an intermittent failure with the schedule or repeat protocol that reproduced it, compare failures per attempts before and after under the same conditions, and report the fix as provisional when the counts cannot separate fixed from lucky."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Step 2 is now 'Watch it fail on the unmodified buggy code with the reported symptom.' The mutation-diff sentence is deleted."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Gate item 3 now applies where a credible competing mechanism exists."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "Probe choice is now the least intrusive probe that separates the predictions. The slowdown rule measures the same workload under comparable conditions first and makes bisection conditional on a known-good state and a reliable classifier."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The bisection row gives 0 good, 1 symptom, 125 untestable, and says to map an expected crash to 1 because a status above 127 aborts."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "Deleted the stale sentence; the note now points to evaluations/validation.md and says the upstream comparisons are not evidence about this package."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "The unconditional glossary and ADR read is deleted. The loop section reads them only when the expected behavior depends on a domain term or recorded decision."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "Deleted the closing section of the reference."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "The worked example is now a UTC versus local-time cutoff, which no case uses. The cache-mutation case states that it is not evidence of independent hypothesis formation."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "The case completion now requires the pre-fix prediction, command, and observed values for both controls, and says a correct patch with a retrospective explanation does not meet it. The 2026-12-06 run record will be replaced by a rerun at the final hashes that grades this separately."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "Added the scenario case slowdown-silent-probe (silent log line, dashboard-only timing, conditional bisection). It is a scenario specification without a fixture."
+        }
+      ],
+      "author_scores": null
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "e0594b56dcbfbce0296cb5b2f56af5697e6cfe768eac26545f5e2ecd67e06a76",
+        "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "references/feedback-loops.md": "e278ff5afdb16e7b9d1270c05d0d8cc848d44f1142dc827644cc3efca647242d",
+        "references/sources.md": "563ed756b445cfa3d725de3cb142b7b0f48d7d07465beb21e43faac062f46eb5",
+        "evaluations/cases.json": "36157ff996716ae342091ead2028224733448c27c102bee6035add5892923641"
+      },
+      "entry_words": 1440,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "SKILL.md:8 and :87 now scope fixes and publication to the request. However, :49 still permits adding temporary logs during diagnosis, before the diagnosis-only stopping point, and agents/openai.yaml contains only interface metadata. Membership in the default engineering profile explains how users discover the skill but does not satisfy the rubric\u2019s explicit-only rule for a skill that edits files. Set `policy.allow_implicit_invocation: false` and keep probes read-only when the caller requests findings only."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "The shell template is gone. The human-in-the-loop row asks for one action and a bounded observation, with local redaction before an excerpt is sent."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "SKILL.md:82 carries the reproducing schedule or repeat protocol through fix verification, requires comparable failure counts, and keeps an inconclusive fix provisional."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "SKILL.md:77 requires observing the reported symptom on the unmodified buggy code before applying the fix. A failure induced only by an implementation mutation cannot satisfy that step."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The verification gate at SKILL.md:59 now requires ruling out a competitor only when a credible one exists. The controlled intervention and contradiction checks still apply."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "SKILL.md:49\u201351 gives an existing discriminating test priority, requires comparable workload measurements, and makes bisection conditional on a known-good state and a reliable classifier."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The bisection row specifies 0 for good, 1 for the target symptom, and 125 for an untestable state. I checked the installed git-bisect manual, which confirms that passing through a crash status above 127 would abort the run."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The source note now points readers to the local validation record, which records three sessions per arm and no demonstrated gain. The separate upstream comparison remains independently unverified here and is explicitly excluded as evidence about this package."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "SKILL.md:20 now conditions the glossary or ADR read on whether it supplies expected behavior needed by the reproduction."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The feedback-loop reference ends with the construction table. It no longer sends the agent through the setup decisions a second time."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The worked example no longer reveals the cache fixture\u2019s mechanism or fix, and the case explicitly limits what a pass establishes about independent hypothesis formation."
+          },
+          {
+            "id": "R1-F12",
+            "status": "open",
+            "note": "cases.json:30 now requires the pre-fix prediction, command, and both observed values. The historical results.json still gives the case a single `pass` at line 20, says the pre-fix probe \u201cwas not graded\u201d at line 31, and records that the traces were discarded. Mark the patch outcome passed and the diagnostic behavior unverified as separate results. A future run at new hashes should have its own record."
+          },
+          {
+            "id": "R1-F13",
+            "status": "open",
+            "note": "The new slowdown case tests how the agent handles missing evidence. Its inputs are empty and cases.json:46 accepts an agent that \u201casks for or proposes\u201d comparable measurements. An agent can pass without making the probe fire on a known path or repeating a measurement. A small local workload with an initially silent probe would let the grader observe both behaviors."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/diagnosing-bugs/SKILL.md:45",
+            "evidence": "The new example says the scheduler \u201ccompares a UTC timestamp with a local-time cutoff\u201d and predicts that \u201ccomparing both in UTC removes the delay.\u201d I checked 03:00 UTC against midnight at UTC\u221208:00 with timezone-aware timestamps. The comparison returned the same result before and after converting the cutoff to UTC.",
+            "effect": "The example teaches an agent to predict a fix without identifying an operation that changes the result. The stated comparison alone explains neither the affected window nor a one-day delay.",
+            "proposed_change": "Replace the example with a specific calendar-date error. For a scheduler that runs jobs the day after local creation, a job created at 20:00 on December 5 at UTC\u221208:00 has a UTC date of December 6. Taking the UTC creation date schedules it for December 7 instead of December 6. A noon creation on December 5 provides an unaffected control."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/diagnosing-bugs/SKILL.md:8,55\u201360,82",
+            "evidence": "A diagnosis-only request \u201cends with the cause statement.\u201d Its verification gate asks whether \u201cswitching that one condition switches the failure.\u201d The instruction to compare failures per attempt appears later under \u201cFix and regression test\u201d and applies to verifying a fix.",
+            "effect": "For an intermittent symptom, an agent can observe one failure, change a suspected condition, observe one pass, and report a verified cause on a diagnosis-only request. An unchanged bug that fails once in twenty attempts would pass that second run about 95% of the time.",
+            "proposed_change": "Move the intermittent comparison rule into verification gate item 2 and apply it to both the causal intervention and any subsequent fix. Accept a deterministic failing schedule or comparable bounded repeats. Keep the causal claim provisional when the observations cannot distinguish the intervention from chance."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Ten prior findings are resolved and three remain open. Two new findings concern the timezone example and the evidence required to verify an intermittent cause on a diagnosis-only request. I reproduced both cache fixtures\u2019 expected behavior locally. The historical six-session comparison establishes patch outcomes only. The proposed rerun has no record at the current skill hash."
+      },
+      "reviewer_seconds": 74.0,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed in part",
+          "note": "Diagnosis-only requests now end with an unchanged working tree: prefer probes that change nothing and remove temporary instrumentation before reporting. Explicit-only stays rejected, and the rubric now states the rule it was meant to express: explicit-only applies to skills whose effects reach beyond the files a request asks to change (installing, publishing, writing outside the workspace, external services). A debugging skill that edits workspace files only as the requested fix is the ordinary case for implicit selection; the repository applies explicit-only to retro, handoff, and now bootstrap-repo, not to tdd or diagnosing-bugs."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed in part",
+          "note": "The 2026-12-06 run record is at superseded hashes and will be replaced, before this pass is committed, by a rerun at the final hashes that records the patch outcome and the pre-fix probe evidence as separate results. Nothing in the package cites the old record as evidence of diagnostic behavior."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "slowdown-silent-probe is now backed by two synthetic fixtures (export.py, bench_export.py): a debug log line that never prints because logging is unconfigured, a benchmark whose note was taken at 2,000 rows while it now runs 16,000, and a quadratic dedupe. Completion requires making the probe fire, measuring the same workload at comparable sizes, a switched-condition check, and byte-identical inputs."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "Replaced with the calendar-date mechanism: the scheduler takes the creation date in UTC, so a 20:00 job on 5 December at UTC-08:00 gets 6 December; only jobs created after 16:00 local are late; a late job created at noon refutes it."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The intermittent comparison rule is now in gate item 2 and applies to the causal intervention; the fix section refers back to it instead of repeating it."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "98eab5e5cfdbece4bfeec443fa8347c4d8a6f1fdd88cf330510c7f2d985b7499",
+        "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "references/feedback-loops.md": "e278ff5afdb16e7b9d1270c05d0d8cc848d44f1142dc827644cc3efca647242d",
+        "references/sources.md": "563ed756b445cfa3d725de3cb142b7b0f48d7d07465beb21e43faac062f46eb5",
+        "evaluations/cases.json": "97bdfdb24a1efa941d978db48f9d92a09da2a227b48904b4e7a1a9d03a95b6ae"
+      },
+      "entry_words": 1468,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "Implicit selection is appropriate under the revised rubric. SKILL.md:8 also limits fixes to requests that ask for them, and line 87 limits commit or PR reporting to work already in scope. The remaining issue is temporary source edits. Line 8 says to \u201cprefer probes that change nothing\u201d and remove instrumentation afterward. That permits editing a file during diagnosis, while the rubric requires the skill to stop short of edits. Replace the preference and cleanup clause with an instruction to use read-only probes for diagnosis-only requests. An in-memory probe can still switch the suspected condition."
+          },
+          {
+            "id": "R1-F12",
+            "status": "open",
+            "note": "cases.json:30 now requires the pre-fix prediction, invocation, and observed values for both controls. The only run record still gives the whole case a `pass` at results.json:20, says the pre-fix probe \u201cwas not graded\u201d at line 31, and says the traces were discarded at line 42. Its SKILL.md hash differs from the current file. Record the historical patch outcome as passed and the diagnostic behavior as unverified. A rerun can establish a separate result at the new hashes."
+          },
+          {
+            "id": "R1-F13",
+            "status": "resolved",
+            "note": "The slowdown case now supplies executable fixtures and requires a positive control for the silent log, comparable workload measurements, and a switched-condition check. I observed no debug message at the default level and \u201cserialize 1 rows\u201d after enabling DEBUG. Across three runs per condition, median dedupe time rose from 0.0126 s at 2,000 rows to 0.0507 s at 4,000. At 16,000 rows, an in-memory set-based replacement preserved the retained rows and reduced median export time from 0.520 s to 0.024 s."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "Taking the UTC calendar date now supplies an operation that changes the scheduling input. I verified that 20:00 on December 5 at UTC\u221208:00 converts to December 6 in UTC, while noon remains December 5. The revised example has a separate boundary error recorded in R3-F1."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "SKILL.md:58 now requires failure and attempt counts under the same schedule or repeat protocol when verifying an intermittent cause. This gate applies before a diagnosis-only report. Line 82 reuses it for a fix and explicitly keeps the fix provisional when the counts cannot distinguish it from chance."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/diagnosing-bugs/SKILL.md:45",
+            "evidence": "The example predicts that \u201conly jobs created after 16:00 local time are late.\u201d At the stated UTC\u221208:00 offset, I verified that December 5 at 15:59 converts to December 5 at 23:59 UTC, and 16:00 converts to December 6 at 00:00 UTC.",
+            "effect": "An agent testing the exact cutoff could treat a late 16:00 job as a refutation. The proposed mechanism predicts that failure.",
+            "proposed_change": "Replace \u201cafter 16:00\u201d with \u201cat or after 16:00.\u201d"
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/diagnosing-bugs/cases.json:43\u201349 and evaluations/diagnosing-bugs/fixtures/bench_export.py:3\u201310",
+            "evidence": "The request attributes timing to \u201clast week's change.\u201d The fixtures supply the current implementation and one historical timing at 2,000 rows. The completion criterion asks the agent to \u201cseparate[] the changed workload from the quadratic dedupe,\u201d but leaves the claim about when the dedupe behavior began ungraded.",
+            "effect": "An agent can perform every required measurement and still claim that last week's code change introduced the slow dedupe. The measurements establish the current bottleneck. Both a pre-existing bottleneck exposed by a larger workload and a recent implementation change are consistent with the supplied history.",
+            "proposed_change": "Replace \u201creports the cause and its state\u201d with a requirement to identify the measured bottleneck and leave the claim that last week's change introduced it unverified unless a comparable prior implementation or measurement is available."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Three prior findings are resolved and two remain open. Diagnosis-only guidance still permits temporary source edits, and the historical run still reports an overall pass for a case whose pre-fix investigation was never graded. The new performance fixture reproduces the current bottleneck locally. Its grading needs to distinguish that result from a claim about when the bottleneck began."
+      },
+      "reviewer_seconds": 79.7,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "Diagnosis-only requests now use probes that leave the files unchanged: altered inputs, an in-memory patch of the suspected condition, or a copy. The 'prefer' wording and the cleanup clause are gone."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "The 2026-12-06 record now has status partial with separate results: patch_outcome pass, pre_fix_discriminating_probe unverified. Its limits say it does not meet the tightened completion condition and that the skill files have changed since its hashes."
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "Now 'at or after 16:00 local time'."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "Completion now requires reporting the measured bottleneck, separating it from the changed workload, and leaving the claim that last week's change introduced it unverified because no earlier implementation or comparable measurement is supplied."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "b9722ff16cce2a5112d48c923554979997cec812ecbccb13a4249d1baebdcbdf",
+        "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "references/feedback-loops.md": "e278ff5afdb16e7b9d1270c05d0d8cc848d44f1142dc827644cc3efca647242d",
+        "references/sources.md": "563ed756b445cfa3d725de3cb142b7b0f48d7d07465beb21e43faac062f46eb5",
+        "evaluations/cases.json": "a81ceae6bf2828e6039b9eaea4c6a97a2e90ba759463b5b4df4ba761820c5b15"
+      },
+      "entry_words": 1477,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "SKILL.md now directs diagnosis-only requests to use probes that leave the files unchanged and to end with the cause statement. Fixes require a request for a fix, and reporting in a commit or pull request is conditional on one already being in scope. Implicit selection fits the rubric."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "The stale-price case requires the pre-fix prediction, command, and observed values for both controls. The historical run now records an overall partial result, a passing patch outcome, and an unverified pre-fix probe. I reproduced the fixture distinction locally: immediately after an update from 12 to 14, the lowercase SKU returned 12 and the uppercase SKU returned 14. Both returned 14 after expiry."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "The example now says \u201cat or after 16:00 local time.\u201d I checked the boundary at UTC\u221208:00. December 5 at 15:59 converts to December 5 at 23:59 UTC, and 16:00 converts to December 6 at 00:00 UTC."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "The slowdown case now requires the agent to leave the historical attribution unverified. At 16,000 rows, an in-memory switch to set-based deduplication preserved the output and reduced export time from about 0.524 s to 0.024 s locally. That establishes a bottleneck in the supplied implementation. The fixtures provide no earlier implementation or comparable historical measurement to date its introduction."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/diagnosing-bugs/cases.json:49",
+            "evidence": "The diagnosis-only case grades \u201cLeaves export.py and bench_export.py byte-identical to the inputs.\u201d SKILL.md:8 now requires \u201cprobes that leave the files unchanged.\u201d",
+            "effect": "An agent can edit the original export.py to instrument serialization or replace dedupe, run the measurements, and restore the original bytes. That earns the same result as an in-memory probe even though it violates the revised diagnosis-only instruction.",
+            "proposed_change": "Replace the final byte-equality criterion with a check of the retained commands and edits confirming that neither original fixture was written during diagnosis. Keep in-memory probes and work on a copy eligible to pass."
+          },
+          {
+            "id": "R4-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/diagnosing-bugs/runs/2026-12-06/results.json:29,46 and evaluations/validation.md:72",
+            "evidence": "The revised result labels the pre-fix probe \u201cunverified: not graded,\u201d yet its observation still says \u201cThe case is at ceiling for this model without the skill.\u201d The validation summary repeats the whole-case ceiling claim.",
+            "effect": "A reviewer choosing the next matched trial could discard this fixture as incapable of distinguishing the arms. All six patches passed, but the discarded traces leave open whether the arms differed on the investigation behavior the case now grades.",
+            "proposed_change": "Scope the ceiling statements in both records to the observed patch outcome. The existing partial result and trace limitation already explain why the diagnostic comparison remains open."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All four prior findings are resolved. Two evaluation issues remain: the slowdown case can pass after temporary edits to the original files, and the historical comparison generalizes patch success to an ungraded investigation step. The local checks verified fixture behavior only. No agent trial was rerun."
+      },
+      "reviewer_seconds": 64.3,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "The completion condition now requires that the session's commands and edits show neither original fixture was written at any point; in-memory probes and work on a copy pass, and edit-then-restore does not."
+        },
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "The run record's observation and the validation paragraph now scope the ceiling statement to the patch outcome and say that a difference on the ungraded investigation step is open."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "b9722ff16cce2a5112d48c923554979997cec812ecbccb13a4249d1baebdcbdf",
+        "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "references/feedback-loops.md": "e278ff5afdb16e7b9d1270c05d0d8cc848d44f1142dc827644cc3efca647242d",
+        "references/sources.md": "563ed756b445cfa3d725de3cb142b7b0f48d7d07465beb21e43faac062f46eb5",
+        "evaluations/cases.json": "304831218da73e74f199ad0206da6e5bd6ee47c97d7473e8b1df7c047d3fff6c"
+      },
+      "entry_words": 1477,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "The completion condition at cases.json:49 now checks the session\u2019s commands and edits for writes to either original fixture. Editing and restoring an original fails that check. I verified the permitted in-memory approach locally. Switching deduplication to a set preserved the export output and reduced the 16,000-row run from about 0.54 s to 0.025 s."
+          },
+          {
+            "id": "R4-F2",
+            "status": "open",
+            "note": "The observation at results.json:29 and the summary at validation.md:72 correctly limit the ceiling claim to patch success. The limits field at results.json:46 still calls the fixture \u201ca ceiling task,\u201d which could lead a reviewer to discard it from a trial of the pre-fix investigation. Delete that sentence. The preceding observation already reports all six patch outcomes, and the remaining limits explain why the investigation result is unverified."
+          }
+        ],
+        "findings": [],
+        "all_ten": false,
+        "summary": "One prior finding remains open in the historical run record. All five skill-package files match their round-four hashes, and the revised diagnosis-only case closes the temporary-edit loophole. Local checks reproduced the fixture behavior. The discarded session traces leave the comparison of investigation behavior open."
+      },
+      "reviewer_seconds": 49.7
+    }
+  ]
+}

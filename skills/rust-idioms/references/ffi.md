@@ -8,13 +8,13 @@ Under Edition 2024, `extern` blocks are written `unsafe extern "C" { … }`, exp
 
 ## Panics
 
-A panic that reaches an `extern "C"` function aborts the process; it cannot unwind into C, and a `catch_unwind` outside the boundary cannot intercept it. When the C API needs an error code instead of an abort, wrap the body in `std::panic::catch_unwind` inside the exported function and map the panic to an error code.
+From Rust 1.81, a panic that reaches an `extern "C"` function aborts the process; it cannot unwind into C, and a `catch_unwind` outside the boundary cannot intercept it. On an older supported compiler, unwinding out of the function is undefined behavior, so the exported function itself must stop every panic. Return expected failures as error codes through ordinary `Result` handling inside the exported function. `std::panic::catch_unwind` there turns a panic into an error code only in a build that unwinds; under `panic = "abort"` the process still terminates, so promise C callers a status for panics only when the crate fixes its panic strategy to unwind.
 
 ## Errors
 
 - **Flat enums:** give each variant an explicit discriminant and convert it to the integer error code (`impl From<Error> for c_int`).
 - **Enums carrying data:** return an integer code, and expose the detail through a separate description function.
-- **Error structs:** mirror the struct as a `#[repr(C)]` type and convert with `From`, keeping the Rust type free of C-layout constraints.
+- **Error structs:** define a separate `#[repr(C)]` struct whose fields come from the C contract and are C-compatible all the way down (integers, fixed arrays, raw pointers, nested `#[repr(C)]` types), and convert with `From`. `repr(C)` on the outer struct does not give a `String`, `Vec`, or Rust-layout field a C representation; pass that data through a caller buffer or an opaque handle, as below.
 
 Any string or buffer allocated for the caller needs a documented owner and a matching free function exported from the same library. Memory goes back to the allocator that produced it.
 
@@ -26,8 +26,10 @@ Borrow rather than copy, and convert in one small `unsafe` block:
 use std::ffi::{CStr, c_char};
 
 /// # Safety
-/// `msg` must be non-null, point to a NUL-terminated string, and stay
-/// unmodified for the duration of the call.
+/// `msg` must be non-null and point to a NUL-terminated string that is
+/// readable through its terminator, lies within one allocation, is smaller
+/// than `isize::MAX` bytes including the terminator, and stays unmodified
+/// for the duration of the call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mylib_log(msg: *const c_char) {
     // SAFETY: guaranteed by the caller, per the contract above.
@@ -52,11 +54,11 @@ unsafe { geterr(buf.as_mut_ptr().cast(), buf.len() as c_int) };
 let msg = CStr::from_bytes_until_nul(&buf)?.to_str()?.to_owned();
 ```
 
-- Keep ownership on the Rust side unless the C API requires a transfer. If it does, pair `CString::into_raw` with a Rust-exported function that calls `CString::from_raw` to free it.
+- Keep ownership on the Rust side unless the C API requires a transfer. If it does, pair `CString::into_raw` with a Rust-exported function that calls `CString::from_raw` on that same pointer exactly once. `from_raw` recomputes the length, which must equal the original, so C must not move the first NUL; a string C may shorten or extend needs a buffer-and-length API instead.
 
 ## Shaping an exported API
 
-- **Object-based design.** Stateful library types are opaque handles: Rust owns them, the caller manages them only through `create`/`destroy` functions, and the caller never sees their layout. Data exchanged with the caller uses transparent `#[repr(C)]` types that the caller owns. All behavior is functions taking the handle.
+- **Object-based design.** Stateful library types are opaque handles: Rust owns them, the caller manages them only through `create`/`destroy` functions, and the caller never sees their layout. Data exchanged with the caller uses transparent `#[repr(C)]` types with C-compatible fields, which the caller owns. All behavior is functions taking the handle.
 - **Group lifetimes into the parent handle.** Fold borrowing state, such as an iterator, into the parent handle. A separately exported borrowing handle can be used by C after its parent is destroyed, or while the parent is mutated, which is undefined behavior. The folded form is `first_key(db)` and `next_key(db)` on a wrapper holding the collection and a cursor. It costs expressiveness, such as one iteration at a time per object.
 - **Wrapper types.** When several related Rust types must cross the boundary, consolidate them into one wrapper struct whose methods contain no `unsafe`. Re-creating a borrow on each call (for example, a stored index and `nth()`) is safer than storing a lifetime-erased borrow, which almost always ends in undefined behavior once another call takes `&mut` to the parent.
 - Each function's documentation states which pointers it accepts (only those returned by this library, not after destroy) and who frees every returned allocation.

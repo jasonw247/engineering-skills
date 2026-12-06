@@ -5,11 +5,9 @@ description: Investigate difficult bugs and performance regressions using repeat
 
 # Diagnosing Bugs
 
-Find the cause of a hard bug with evidence, then fix it. Use only the parts that separate candidate causes or verify the fix; an obvious local correction does not need this workflow.
+Find the cause of a hard bug with evidence, and fix it when the request asks for a fix. A request for diagnosis only ends with the cause statement. Use probes that leave the files unchanged: run the code with altered inputs, patch the suspected condition in memory, or work on a copy. Use only the parts that separate candidate causes or verify the fix; an obvious local correction does not need this workflow.
 
 Scale the investigation to the caller's time and attempt bounds. When a round of probes yields nothing that separates the candidates, change the feedback loop or the access you have instead of repeating the probes. When command execution is unavailable, supply the reproduction command, probes, and predictions for the caller to run, and report the cause as unverified.
-
-Read `GLOSSARY.md` and the ADRs for the affected area when they exist.
 
 ## Build a loop that can go red
 
@@ -19,7 +17,7 @@ Before theorizing, get one command that you have already run and that fails on t
 - **Repeatable:** pin time, seeds, filesystem, and network where they matter, and record the nondeterminism that remains.
 - **Cheap to rerun:** narrow the setup so the loop can run after every change while keeping the real failure path.
 
-Start with a failing test at the seam that reaches the bug. When no test seam reaches it, read [feedback loops](references/feedback-loops.md) for replay, differential, bisection, property, and human-in-the-loop constructions.
+Start with a failing test at the seam that reaches the bug. When no test seam reaches it, read [feedback loops](references/feedback-loops.md) for replay, differential, bisection, property, and human-in-the-loop constructions. When the expected behavior depends on a domain term or a recorded design decision, read the repository's glossary or ADR for it first.
 
 For intermittent failures, raise the failure rate with bounded repeats, controlled scheduling, stress, or fault injection, and record attempts and failures. A low rate is still evidence. Failing to reproduce does not prove absence.
 
@@ -44,23 +42,21 @@ State each candidate as a mechanism, a prediction, and what would refute it:
 
 > If `<condition>` is the cause, then `<path to the symptom>`, so `<observation A>` will appear and `<change B>` will remove the failure. `<Observation C>` would refute it.
 
-"A cache problem" cannot be tested. "The getter returns the cached list itself, so one caller's append changes later reads" predicts that two reads return the same object and that copying on read removes the symptom. Distinct objects on each read would refute it.
+"A timezone problem" cannot be tested. "The scheduler takes the creation date in UTC, so a job created at 20:00 on 5 December in UTC-08:00 gets 6 December and runs a day late" predicts that only jobs created at or after 16:00 local time are late and that taking the date in the job's zone removes the delay. A late job created at noon would refute it.
 
 When more than one mechanism is plausible, name the strongest competitor before probing. Do not pad the list with implausible ones. Keep each rejected hypothesis with the observation that rejected it.
 
-Each probe tests one prediction that you wrote before running it, and changes one variable.
+Each probe tests one prediction that you wrote before running it, and changes one variable. Use the least intrusive probe that separates the predictions: an existing test or command, then debugger or REPL inspection, then targeted logs at the boundaries that separate the hypotheses. Tag every temporary log with one unique prefix such as `[DEBUG-a4f2]` so a single search removes them all.
 
-1. Prefer a debugger or REPL when the environment has one.
-2. Otherwise add targeted logs at the boundaries that separate the hypotheses. Tag every temporary log with one unique prefix such as `[DEBUG-a4f2]` so a single search removes them all.
-3. For performance regressions, take a baseline measurement first (timing harness, profiler, query plan), then bisect. Logs rarely locate a slowdown.
+For a slowdown, measure the same workload under comparable conditions before attributing it to code; a changed workload or a changed measurement is a candidate cause. Bisect only when a known-good state exists and the check classifies each state reliably.
 
 ## Decide whether the cause is established
 
 Call the cause **verified** only when all of these hold:
 
 1. It explains the reported symptom, its onset when known, and which cases are and are not affected.
-2. On the red-capable loop, switching that one condition switches the failure.
-3. An executed probe ruled out the strongest competing mechanism.
+2. On the red-capable loop, switching that one condition switches the failure. For an intermittent failure, compare failures per attempts with and without the condition under the same schedule or repeat protocol; one passing run shows nothing.
+3. Where a credible competing mechanism exists, an executed probe ruled it out.
 4. No observation still contradicts it.
 
 Otherwise report the state that applies and the smallest evidence that would change it:
@@ -78,15 +74,17 @@ A fix applied on a provisional cause is a mitigation. Say so. When the trigger, 
 Write the regression test before the fix when a correct seam exists: one where the test exercises the bug pattern as it occurs at the call site. A test at a seam too shallow to reproduce the triggering chain gives false confidence. When no correct seam exists, state the verification gap. Missing access or test infrastructure is not evidence that the design needs to change.
 
 1. Turn the minimized reproduction into a failing test at that seam.
-2. Watch it fail. If you forced the red by mutating code or a fixture, diff against a pristine copy to prove the mutation landed.
+2. Watch it fail on the unmodified buggy code with the reported symptom.
 3. Apply the fix.
 4. Watch the test pass.
 5. Rerun the loop on the original, unminimized scenario.
 
+Verify an intermittent fix the way gate item 2 verifies its cause. If the counts cannot separate fixed from lucky, report the fix as provisional.
+
 Before finishing:
 
 - Remove every tagged debug log and delete throwaway harnesses, or move them to a clearly marked debug location.
-- State the cause and its state (verified, provisional, inconclusive, or blocked) in the commit or pull request message, with the hypotheses you ruled out.
+- State the cause, its state (verified, provisional, inconclusive, or blocked), and the hypotheses you ruled out in your response, and in the commit or pull request message when one is in scope.
 
 ## Redact
 

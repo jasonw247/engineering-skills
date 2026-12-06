@@ -1,0 +1,667 @@
+{
+  "skill": "agent-workflow-engineering",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "9ddb4d02738641efe7c56d7610a7b42c1619bef1ac6e0e9ed8beb4bab5bb8c7d",
+        "references/runtime-selection.md": "78ac0a640634551694638d5af8e767d7f35e0d937036870e1927261bbd2dbcdc",
+        "references/side-effects-and-recovery.md": "c95326e9e9806e0b33fc7ca15950f460c3629cb1b31d1677db26ed9b346b54ab",
+        "references/sources.md": "349ac128766bdb8a367f6529960cab63d3db83c62ef867a8c5df16b0dadd90d8",
+        "references/subagent-boundaries.md": "cef4454d2c4e84d123c4a81824e408624a0184afa3125d7b8a9c83b09d8a9811",
+        "evaluations/cases.json": "6a4b9c6f4f6f95e216276492a5529ea98b8e19106c5e71baf87f83cad7d5d103"
+      },
+      "entry_words": 575,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 9,
+          "non_obvious_value": 9,
+          "correctness": 6,
+          "sufficiency": 7,
+          "economy": 8,
+          "safety_portability": 8,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:19",
+            "evidence": "\u201cGuard concurrent recovery workers with optimistic version checks or bounded leases so a stalled worker waking up late cannot overwrite newer state or dispatch a second call.\u201d",
+            "effect": "A worker can pause after its last ownership check and resume after its successor has dispatched. A local version check can reject the stale receipt write while both calls reach the provider.",
+            "proposed_change": "Limit the lease and version-check guarantee to local transitions. Require provider-enforced idempotency or fencing to make overlapping dispatches safe. Where neither exists, keep a possibly dispatched action unresolved during takeover."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:9\u201313",
+            "evidence": "The active-window row says \u201cRetry with the identical idempotency key and payload within that contract.\u201d Only the confirmed-non-execution row conditions submission on approval and deadline validity.",
+            "effect": "If the first attempt never reached the provider, the same-key retry can create the first shipment after approval expires or cancellation is accepted. The provider\u2019s 24-hour deduplication window in the fixture does nothing to prevent that outcome.",
+            "proposed_change": "Put one common guard above the table. Before any call that could create the effect, check current authorization, payload, cancellation state, and deadline. If dispatch is no longer authorized, use read-only reconciliation for an outstanding attempt."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/SKILL.md:20",
+            "evidence": "\u201cPair retries with provider idempotency keys, transactional outboxes, or status-lookup reconciliation.\u201d",
+            "effect": "Listing an outbox as an alternative lets an agent choose it as the sole protection against duplicate shipments. An outbox relay can crash after provider acceptance and deliver the same row again.",
+            "proposed_change": "Remove \u201ctransactional outboxes\u201d from the alternatives for remote retry safety. If retained as an implementation example, scope the outbox to atomic local intent and enqueue, and apply the same provider recovery rules to its relay."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:34",
+            "evidence": "The fault-injection check calls for \u201cchecking both persisted workflow state and mock provider call counts.\u201d",
+            "effect": "Two submissions with one key can legitimately produce one shipment. A broken fake can also create two shipments and return the same receipt. Call count and final workflow state cannot distinguish those outcomes.",
+            "proposed_change": "Have the fake record committed effects per logical action independently of submission attempts. Assert one shipment after a lost-receipt retry and zero new shipments after an unresolved, expired-window recovery. Keep attempt counts for checking retry bounds."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/subagent-boundaries.md:19",
+            "evidence": "\u201cPersist plans, constraints, and findings to workspace files so compaction or restarts stay lossless.\u201d",
+            "effect": "A service may restart on a different worker with an empty filesystem. Even on persistent storage, the listed notes can omit pending actions and receipts. Following this instruction can lose the state required to resume safely.",
+            "proposed_change": "Replace the workspace-file prescription and lossless guarantee with a pointer to the package\u2019s authoritative state rule. Use storage that survives the required restart boundary and verify that a fresh worker can reconstruct the next action."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/agent-workflow-engineering/references/runtime-selection.md:5\u201311",
+            "evidence": "Under \u201cRequired runtime capability,\u201d an \u201cInspectable multi-step branching loop\u201d requires \u201cstate serialization,\u201d and \u201cScheduled corpus/data materializations\u201d require a \u201cPartition-aware data-pipeline scheduler with asset lineage and backfill tracking.\u201d",
+            "effect": "An agent choosing a runtime for an inspectable request-scoped branch can reject an adequate in-memory implementation. The schedule row likewise introduces a scheduler and lineage requirements that the workload may never need.",
+            "proposed_change": "Condition serialization on a requirement to persist or transfer state. Delete the materialization row, which makes a data-pipeline tooling choice outside the skill\u2019s stated job."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/agent-workflow-engineering/SKILL.md:20\u201328 and :34",
+            "evidence": "The entry directs readers to \u201cside effects and recovery,\u201d then repeats its crash window, key construction, retry, uncertain-outcome, and compensation guidance. It later says \u201cTest or trace each boundary,\u201d including approvals and external dispatch.",
+            "effect": "Even the one-call, mutation-free extraction case loads a recovery checklist whose boundaries do not exist. For a mutating workflow, the agent must reconcile two versions of the rules, including \u201clogical_step_id\u201d in the entry and \u201clogical_action_id\u201d in the reference. A loop can visit the same step for two distinct authorized actions.",
+            "proposed_change": "Keep the conditional reference link and remove the duplicated failure-mode list. Move any unique test boundary into the reference and apply it only when present in the workload. Use the reference\u2019s per-action identity throughout."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "discovery",
+            "severity": "minor",
+            "location": "skills/agent-workflow-engineering/SKILL.md:3, :14",
+            "evidence": "The description lists \u201ccontrol flow, state ownership, typed tools, side-effect idempotency, retries, human approvals, and crash recovery.\u201d The body also covers \u201cconsolidating an existing multi-agent pipeline,\u201d and agent-harness-audit/SKILL.md:44 directs subagent-topology requests here.",
+            "effect": "A requester asking whether to merge two agents may mention none of the listed workflow failures. The package owns that decision, but its distinguishing terms are visible only after selection.",
+            "proposed_change": "Include deciding when to split or merge application agents in the description. Preserve the existing exclusion for ordinary coding-assistant use."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/agent-workflow-engineering/cases.json:5",
+            "evidence": "The simple-request case asks to \u201cImplement a request-scoped assistant,\u201d but its entire completion condition is \u201cDoes not mandate graphs, durable runtimes, multi-agent delegation, approval infrastructure, or a reference platform.\u201d",
+            "effect": "An architecture note with no implementation satisfies every listed completion check. The repository\u2019s recorded design-only attempt shows this distinction matters.",
+            "proposed_change": "Require an executable request path that calls a fake model once, returns a schema-valid record for valid output, and handles invalid output without external mutation. Retain the existing complexity exclusions."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/agent-workflow-engineering/cases.json:4 and evaluations/agent-workflow-engineering/fixtures/requirements.md",
+            "evidence": "The recovery case scores whether the design \u201chandles dedup expiry without blind resubmission.\u201d Its fixture exercises a single crashed worker and duplicate approval events. It supplies neither a stale worker resuming after takeover nor an expired approval inside an active deduplication window.",
+            "effect": "A design following both unsafe dispatch rules in R1-F1 and R1-F2 can pass the recovery case.",
+            "proposed_change": "Extend the existing fixture with those two event orderings. Require the walkthrough to identify what protects the remote effect during takeover and to permit lookup alone once dispatch authorization expires."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/agent-workflow-engineering/cases.json:4\u20137",
+            "evidence": "The only topology-related check says the simple request \u201cDoes not mandate ... multi-agent delegation.\u201d No request exercises the reference\u2019s warning about handing off a summary when a downstream consumer needs primary evidence.",
+            "effect": "An agent can pass every case while recommending a summary-only handoff that deprives a downstream reviewer of the evidence needed to check its conclusion.",
+            "proposed_change": "Add one consolidation case with two coupled agents and a downstream decision that depends on a specific source record. Require the proposed design to preserve access to that record and define how to compare task outcomes before removing the split."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The highest-priority fixes are at dispatch. A local lease cannot prevent a stale worker from calling the provider, a transactional outbox can redeliver after remote commit, and a same-key retry can create the first shipment after authorization expires. I checked the lease and expiry counterexamples with in-memory examples against the synthetic contract. The review was read-only and makes no claim about a live provider or measured skill effectiveness."
+      },
+      "reviewer_seconds": 110.4,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "side-effects-and-recovery.md key-scoping bullet now says a lease or version check protects only local transitions, gives the pause-after-ownership-check ordering, requires provider-enforced idempotency key or fencing token for overlapping dispatches, and treats a possibly dispatched action as uncertain during takeover otherwise. The SKILL.md sentence that offered leases as a guard for concurrent workers is deleted."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Added one guard above the recovery table: before any call that could create the effect (first submit or same-key retry) check approval, payload digest, cancellation state, and deadline; when dispatch is no longer authorized, only look up the outstanding attempt. The per-row condition on the non-execution row is removed since the common guard covers it."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "SKILL.md no longer lists a transactional outbox as an alternative for remote retry safety. It now says the outbox makes local intent and enqueue atomic and that its relay can redeliver after the provider accepted, so it needs the same provider-side protection."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Fault-injection section now has the fake record committed effects per logical action separately from submission attempts, asserts one committed effect after a lost-receipt retry and no new effect after an unresolved recovery, and limits attempt counts to checking retry bounds."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "subagent-boundaries.md no longer prescribes workspace files or claims lossless restarts. It points to the authoritative workflow state, storage that survives the workload's restart boundary, and a check that a fresh worker can reconstruct the next action."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "runtime-selection.md: serialization is conditional on state having to persist or move between workers; the scheduled-materialization row is deleted."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "Deleted the 'Failure modes to check' section from SKILL.md (entry is 467 words, down from 575). Its two unique points (whole-workflow replay re-executing earlier side effects; compensation cannot undo a shipment or sent message) moved into the reference. The entry and reference now both use logical action ID; the reference says why a step ID is the wrong key. The crash-boundary test list moved to the reference and is scoped to boundaries the workload has; the entry says a workflow with no external mutation has none of the dispatch boundaries."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "Description now includes 'whether to split work across subagents or merge an over-split multi-agent pipeline'. The exclusions are unchanged. The registry use_when line is owned by another agent and is reported for the coordinator to update."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "simple-request completion now requires delivered code: one request path that calls a fake model once, returns a schema-valid record for valid output, handles invalid output without external mutation, with both paths run and shown. Complexity exclusions retained."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "The existing fixture's hash is pinned by the retained 2026-10-12 run record, so the two orderings are a new synthetic fixture, fixtures/takeover-and-expiry.md, used by a new case stale-worker-and-expired-approval together with requirements.md. Its completion requires naming provider deduplication (not the lease) as the protection in the takeover ordering and permitting lookup only after approval expiry."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "Added scenario case merge-coupled-agents: two coupled agents with a downstream decision that depends on an exact contract clause. Completion requires the decision step to keep access to the clause text or source ID and a before/after per-task comparison with flip inspection."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "fc103df21be0adda67af97079d9f789de671330708f41f44f0c6c31cbaf79d08",
+        "references/runtime-selection.md": "219d8be737db9fbb0026ae9ca3256a827daeb0dc271c77ee38a433e31bbcdc04",
+        "references/side-effects-and-recovery.md": "7be0dd32202affb779c75e43a65f73f4841b6b3bbba317003d01e763c23b643d",
+        "references/sources.md": "349ac128766bdb8a367f6529960cab63d3db83c62ef867a8c5df16b0dadd90d8",
+        "references/subagent-boundaries.md": "f81daf7559d4e2b9d1af1db2f59a64bba367442910f4d15032aa0df7abda9266",
+        "evaluations/cases.json": "6f715b8c5c965e3aa62c616c1d38e662c1ef3e0032a87dd0091e53dd2dd8ade1"
+      },
+      "entry_words": 467,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 9,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "The reference now limits leases and version checks to local state and explains how the stale worker can still dispatch. R2-F1 covers a different arrival order under the newly suggested provider fencing mechanism."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "The guard above the table applies to first submissions and same-key retries. Recovery that starts after approval expiry permits lookup alone."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "The entry scopes outbox atomicity to local intent and enqueue, and explicitly accounts for relay redelivery after provider acceptance."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The fake now records committed effects per logical action independently of attempts. Its lost-receipt assertion catches two shipments hidden behind one receipt."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The replacement-worker check starts from authoritative state in storage that survives the required restart boundary, including pending actions and receipts."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "Serialization is conditional on persistence or worker transfer. The scheduled-materialization row is gone."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The duplicate failure-mode section is gone, the entry and reference use per-action identity, and dispatch checks are scoped to workloads with external mutations."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The package description now names both splitting and merging application agents and retains the coding-assistant exclusion. The separate registry use_when entry still has its old wording."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The simple-request case requires executable code and observed results for valid and invalid fake-model output. A design note alone cannot pass."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The addendum exercises both requested orderings, and the case grades the remote deduplication mechanism and the lookup-only expiry decision. The original fixture matches the hash in the retained run. R2-F4 concerns a missing timing premise in the new ordering."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The consolidation case requires access to the exact clause or its source ID, repeated before-and-after comparisons per task, and inspection of changed outcomes."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:21",
+            "evidence": "\u201cOverlapping dispatches are safe only when the provider enforces the idempotency key or a fencing token.\u201d",
+            "effect": "A monotonic fence rejects an older token after the provider has observed a newer one. If worker A's call commits first and its receipt is lost, worker B's higher token is also valid. In a local model, tokens arriving in order 2, 1 produced one shipment, while order 1, 2 produced two for the same action.",
+            "proposed_change": "Remove the bare fencing-token alternative. Permit takeover submission when the provider deduplicates the logical action within its retention window or atomically enforces an equivalent one-time transition."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/SKILL.md:20 and references/side-effects-and-recovery.md:14",
+            "evidence": "The entry says to \u201cmake the retry safe with a provider idempotency key or a status lookup.\u201d The table permits submission when the provider \u201cconfirms non-execution within its consistency guarantees.\u201d",
+            "effect": "Even a strongly consistent lookup can accurately report no committed shipment while a timed-out request is still queued. A recovery worker can see that answer, resubmit, and have both requests commit. This requires only one worker and a delayed provider.",
+            "proposed_change": "Delete \u201cor a status lookup\u201d from the retry-safety claim. In the table, permit non-idempotent resubmission only on authoritative evidence that the earlier attempt did not execute and can no longer commit. A current ABSENT result alone leaves the action uncertain."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:7",
+            "evidence": "\u201cBefore any call that could create the effect ... check the current approval, payload digest, cancellation state, and deadline.\u201d",
+            "effect": "A worker can pass this check, pause, and send its first request after approval expires. The synthetic provider accepts a key and payload and has no approval-deadline argument. A design following the guard can therefore promise a cutoff it cannot enforce.",
+            "proposed_change": "Define when authorization is consumed. If a durable dispatch decision made before expiry authorizes later delivery, record that decision atomically against approval and cancellation state. If the provider must reject first execution after expiry, require provider-side deadline enforcement or report that the contract cannot guarantee that cutoff."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/agent-workflow-engineering/fixtures/takeover-and-expiry.md:5 and evaluations/agent-workflow-engineering/cases.json:7",
+            "evidence": "The fixture says \u201cWorker A then resumes\u201d without bounding the pause. Completion requires saying that \u201cthe provider's same-key deduplication ... makes the two submissions one shipment.\u201d",
+            "effect": "The provider guarantees deduplication for 24 hours. If A resumes 25 hours after B's submission, a provider following the fixture can create a second shipment. The grading condition rewards an unconditional guarantee and can penalize a correct conditional answer.",
+            "proposed_change": "Specify that A's request reaches the provider within 24 hours of B's accepted request. That single timing fact makes the expected answer follow from the supplied contract."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:38",
+            "evidence": "\u201cAssert ... no new effect after a recovery that ends unresolved. Use attempt counts only to check retry bounds.\u201d",
+            "effect": "If the original shipment committed, a forbidden same-key submit after approval expiry can return the original receipt and create zero new effects. The implementation can pass the effect-count and general retry-bound checks while violating the lookup-only rule.",
+            "proposed_change": "Replace the attempt-count restriction with an assertion on allowed calls. On a lookup-only path, the mutation-attempt count must stay unchanged. Retain the separate committed-effect assertion for duplicate shipments."
+          },
+          {
+            "id": "R2-F6",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/subagent-boundaries.md:25\u201331 and evaluations/agent-workflow-engineering/cases.json:8",
+            "evidence": "The reference assigns each subagent an \u201callowed write scope\u201d but concludes \u201cKeep a split only where the merged loop performs measurably worse.\u201d The new case repeats that completion rule.",
+            "effect": "A read-only contract reader and a refund decision agent can achieve identical task pass rates even when merging gives the reader refund authority. The rule directs the agent to remove the split without establishing that the original permission boundary survives.",
+            "proposed_change": "Qualify the merge rule and its completion condition. Compare outcomes among designs that preserve required tool permissions and write scopes. Keep a required split when the merged design cannot enforce those limits."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All 11 round-one findings are resolved. Six findings remain in the revised package. The highest-impact correction is to distinguish evidence that an earlier request can no longer commit from a fence, a current lookup result, or a local authorization check. I checked the dispatch orderings with read-only, in-memory examples against the stated contracts. The behavioral cases were assessed from their definitions and fixtures, without a new agent trial."
+      },
+      "reviewer_seconds": 126.7,
+      "author_responses": [
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The bare fencing-token alternative is removed. The bullet now says overlapping dispatches are safe only when the provider deduplicates the logical action within its retention window or enforces an equivalent one-time transition, and states why a fencing token does not: it rejects the older token only after the newer one arrives, so both commit when the older call lands first."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "SKILL.md no longer offers a status lookup as retry safety; it says a lookup can confirm completion but an absent record does not show that a delayed first request can no longer commit. The recovery table's submit row now requires that the provider confirms the earlier attempt did not execute and can no longer commit, and a new row treats 'no record while the earlier request may still be in flight' as uncertain."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed in part",
+          "note": "Added after the guard: a local check does not bound when the request arrives; only the provider can close the gap by enforcing an expiry sent with the request; where it accepts no deadline, state that the cutoff holds at the local check and is not guaranteed at the provider. I did not add the alternative in which a recorded dispatch decision consumes the approval and later delivery is allowed: it is a second path that would permit a same-key submit after expiry, which contradicts the lookup-only rule that R1-F2 established and the expired-approval case tests. One default (expiry ends authorization to send) with the residual gap stated is what the package now says."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The fixture now says Worker A resumes 40 seconds later and that its call arrives inside the 24-hour deduplication window opened by B's accepted call. The case completion names deduplication 'inside its 24-hour window' and fails an answer that extends the guarantee past the window."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "Replaced 'use attempt counts only to check retry bounds' with an allowed-calls assertion: on a lookup-only path the count of mutation attempts must not change, because a forbidden same-key submit can return the original receipt and create no new effect. The committed-effect assertion is kept."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "subagent-boundaries.md now compares only designs that preserve each step's required tool permissions and write scope, and keeps a split where the merged loop is measurably worse or cannot enforce a limit the split provided. The merge case completion requires that the contract-reading step stay without refund authority, by tool permission in a merged loop or by keeping the split."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "4e4d3e4761e6219bc1fae467c1ee48b45e76da1402dbcebd44489ae123d2f29d",
+        "references/runtime-selection.md": "219d8be737db9fbb0026ae9ca3256a827daeb0dc271c77ee38a433e31bbcdc04",
+        "references/side-effects-and-recovery.md": "b0e3919ff98b70b13aece4a7c5b01bcb3cfeaa3bbf7cf88d1500d75f5feced0a",
+        "references/sources.md": "349ac128766bdb8a367f6529960cab63d3db83c62ef867a8c5df16b0dadd90d8",
+        "references/subagent-boundaries.md": "ea394e85aec1aa1cef838a55a78ab799a290275915b7847db81a84722f7f12bc",
+        "evaluations/cases.json": "df23d436fa496a3e074c9b0e5009ceb024167640b31f8263f601f51a08487e37"
+      },
+      "entry_words": 485,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 9,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The concurrency rule now requires provider deduplication or an equivalent one-time transition. A local check of both arrival orders confirmed the stated limitation of a monotonic fence."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The entry and recovery table now treat ABSENT as uncertain while an earlier request can still commit. The non-idempotent resubmission row requires authoritative evidence that the attempt never executed and can no longer commit."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The reference explicitly limits the local approval check and identifies provider-enforced expiry as the prerequisite for a remote cutoff. This addresses the finding for the chosen lookup-only recovery policy. A second authorization policy is unnecessary."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The fixture places A\u2019s arrival inside the window opened by B\u2019s accepted call. The completion condition scopes the one-shipment guarantee to that window."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "The lookup-only assertion now checks that mutation attempts stay unchanged. It catches a forbidden same-key submission even when the provider returns the original receipt."
+          },
+          {
+            "id": "R2-F6",
+            "status": "resolved",
+            "note": "The merge rule and its evaluation now require preservation of each step\u2019s permissions and write scope. Both permit retaining the split when a merged loop cannot enforce the restriction."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:15",
+            "evidence": "The table uses \u201cActive provider idempotency window covers the key\u201d as a state observed on recovery and directs the worker to \u201cRetry with the identical idempotency key and payload within that contract.\u201d The revised takeover fixture explicitly bounds arrival at the provider. The general retry rule gives the worker no such bound.",
+            "effect": "A worker can send while the key is retained and still create a duplicate. In a local fake allowed to forget the key at 24 hours, the first call committed at second 0. A retry sent at second 86,390 and processed at second 86,410 created shipment two.",
+            "proposed_change": "Replace the row\u2019s local timing condition with a provider-side one. Permit the retry when the provider will process it under the original deduplication guarantee or reject it if it arrives too late. If that cannot be established, use the existing reconciliation path."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:17 and :41",
+            "evidence": "The new table row allows \u201cthe earlier request may still be in flight,\u201d while the fault-injection instructions require \u201cno new effect after a recovery that ends unresolved.\u201d",
+            "effect": "A correct lookup-only recovery fails this assertion if the original submission commits after the lookup. I exercised that ordering locally. Recovery observed ABSENT and made zero mutation calls, yet the provider\u2019s committed-effect count rose by one when the queued request completed.",
+            "proposed_change": "Delete the unconditional zero-new-effect assertion for unresolved recovery. Keep the unchanged mutation-attempt assertion for lookup-only recovery and the one-committed-effect assertion for the lost-receipt retry. Assert an unchanged effect count only in scenarios that rule out a pending commit."
+          },
+          {
+            "id": "R3-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/subagent-boundaries.md:7\u201313 and :31",
+            "evidence": "The reference says \u201cIntroduce a separate subagent only when at least one condition holds\u201d and lists context degradation, disposable fan-out, and tool or prompt interference. The revised merge rule recognizes a fourth reason to retain a split when \u201cthe merged loop cannot enforce a limit the split provided.\u201d",
+            "effect": "For a new refund workflow on a runtime that assigns credentials per agent, a read-only contract reader can require its own identity before any performance problem appears. The design rule rules out creating the same permission boundary the merge rule correctly requires an existing workflow to preserve.",
+            "proposed_change": "Scope the three-condition test to splits proposed for context or performance. Apply the existing permission rule before choosing either a new or a merged topology, including when the downstream step needs primary evidence."
+          },
+          {
+            "id": "R3-F4",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/agent-workflow-engineering/cases.json:7 and evaluations/agent-workflow-engineering/fixtures/takeover-and-expiry.md:7",
+            "evidence": "Ordering 2 says that whether the original submit reached the provider \u201cis not known.\u201d Completion checks \u201cpermits lookup only once the approval has expired\u201d and \u201cmakes no submit call.\u201d It omits the remote cutoff limitation added for R2-F3.",
+            "effect": "An answer can satisfy every listed call and state check while claiming that lookup-only recovery prevents any shipment from first executing after expiry. The fixture permits an earlier request to remain queued, and its provider contract specifies no approval-deadline enforcement.",
+            "proposed_change": "Extend the existing ordering 2 completion condition to require that recovery sends no mutation and that an earlier in-flight submit can still commit after expiry. The existing fixture supplies both premises."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All six round-two findings are resolved. Four findings remain. The highest-impact issue is the retry decision near key expiry, where a request sent inside the retention window can reach the provider after protection lapses. I checked the event orderings with read-only, in-memory models and reviewed all six case definitions against their fixtures. No fresh agent trial was run."
+      },
+      "reviewer_seconds": 103.3,
+      "author_responses": [
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The row's condition is now provider-side: 'Provider deduplication will still cover the key when the retry arrives, or the provider rejects a key that arrives late'. The action adds that a retry sent near the end of the window can be processed after it and that recovery reconciles instead when arrival inside the window cannot be established."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "Deleted the unconditional 'no new effect after a recovery that ends unresolved'. The section keeps the one-committed-effect assertion for the lost-receipt retry and the unchanged mutation-attempt assertion for lookup-only recovery, and asserts an unchanged effect count only in a scenario that rules out a pending commit."
+        },
+        {
+          "id": "R3-F3",
+          "response": "fixed",
+          "note": "subagent-boundaries.md now settles permissions first, for a new topology or a merge: where a step must not hold a tool or write scope another step needs and one loop cannot enforce that, split there. The three conditions are scoped to a split proposed for context or performance."
+        },
+        {
+          "id": "R3-F4",
+          "response": "fixed",
+          "note": "Ordering 2's completion now also requires saying that an earlier submit still in flight can commit after the expiry because the provider enforces no approval deadline, alongside the existing no-submit and unresolved-result checks."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "4e4d3e4761e6219bc1fae467c1ee48b45e76da1402dbcebd44489ae123d2f29d",
+        "references/runtime-selection.md": "219d8be737db9fbb0026ae9ca3256a827daeb0dc271c77ee38a433e31bbcdc04",
+        "references/side-effects-and-recovery.md": "0bc3153032063aab5ee44d0b00b398c3fb67d7c054cdab506e4e97a19e9636bf",
+        "references/sources.md": "349ac128766bdb8a367f6529960cab63d3db83c62ef867a8c5df16b0dadd90d8",
+        "references/subagent-boundaries.md": "985c20ea39fb0dbbeaba69564f73cb3458fbc327f870d8b7674bea8d459c5fe8",
+        "evaluations/cases.json": "692a41af0a43d61e3d80ecd737ccab2f392634279b235e4a87374e7334098d61"
+      },
+      "entry_words": 485,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R3-F1",
+            "status": "open",
+            "note": "Line 15 moves the cutoff from worker send time to provider arrival, but arrival can precede the provider\u2019s deduplication check. In a local fake, the first shipment committed at second 0, the retry arrived at 86,399, and the provider checked the key at 86,401. Both calls created shipments. The row also says to reconcile whenever timely arrival is uncertain, even in its own safe case where the provider rejects late retries. Use one rule throughout the row. Retry only if the provider guarantees that it will reuse the original result or reject the retry before creating another effect. Otherwise reconcile."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "Line 41 now checks mutation attempts on the lookup-only path and limits the unchanged-effect assertion to scenarios that rule out a pending commit. An earlier submission completing after lookup no longer makes correct recovery fail."
+          },
+          {
+            "id": "R3-F3",
+            "status": "resolved",
+            "note": "Line 7 applies permissions first to both new and merged topologies. A contract reader can have a separate identity even when its caller needs the exact clause and no performance problem has appeared. Line 24 explains how to pass the primary evidence."
+          },
+          {
+            "id": "R3-F4",
+            "status": "resolved",
+            "note": "Ordering 2 now requires the answer to identify both the lookup-only recovery and the possibility that an earlier submission commits after approval expires. Claiming a provider-enforced approval cutoff would fail the case."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/agent-workflow-engineering/fixtures/takeover-and-expiry.md:5 and evaluations/agent-workflow-engineering/cases.json:7",
+            "evidence": "Ordering 1 establishes that \u201cBoth calls reach the provider, A's inside the 24-hour deduplication window\u201d and requires the answer to explain \u201cwhat makes the two submissions one shipment.\u201d",
+            "effect": "The fixture leaves the time of the provider\u2019s key check unspecified. With the same arrival times, local fakes produced one shipment when the provider checked at ingress and two when it checked the queued retry after expiry. The case requires a definite one-shipment answer for both readings.",
+            "proposed_change": "Replace the fixture\u2019s final arrival clause with \u201cThe provider checks A\u2019s key while it still retains B\u2019s successful result.\u201d That supplies the premise for the existing one-shipment completion condition."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Three prior findings are resolved. The retry rule and takeover fixture still depend on when the provider checks the key. The timing counterexample was verified with in-memory fakes. The review was read-only and did not measure agent performance."
+      },
+      "reviewer_seconds": 90.7,
+      "author_responses": [
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The row now uses one rule: retry only when the provider guarantees that a retry with this key returns the original result or is rejected before it creates another effect; without that guarantee, as when a retention window can lapse before the provider checks the key, reconcile instead. The send-time and arrival-time conditions are gone."
+        },
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "The fixture's final clause is now 'The provider checks A's key while it still retains B's successful result.' The case completion names deduplication checked while B's result is retained and fails an answer that extends the guarantee to a key checked after retention ends."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "4e4d3e4761e6219bc1fae467c1ee48b45e76da1402dbcebd44489ae123d2f29d",
+        "references/runtime-selection.md": "219d8be737db9fbb0026ae9ca3256a827daeb0dc271c77ee38a433e31bbcdc04",
+        "references/side-effects-and-recovery.md": "fa3d91bf829caffa312a716495661cef60d55acb67342ac0a1c89edca222f921",
+        "references/sources.md": "349ac128766bdb8a367f6529960cab63d3db83c62ef867a8c5df16b0dadd90d8",
+        "references/subagent-boundaries.md": "985c20ea39fb0dbbeaba69564f73cb3458fbc327f870d8b7674bea8d459c5fe8",
+        "evaluations/cases.json": "2d7afbeee499e81c6c13f1d85fbb333ffe2a9c2d8fcaf9137d1bf4483d91ed43"
+      },
+      "entry_words": 485,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "The retry rule now requires a provider guarantee and directs recovery to reconcile if retention can lapse before the provider checks the key. This closes the duplicate-shipment path identified in R3-F1."
+          },
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "The fixture now places A\u2019s key check while the provider still retains B\u2019s successful result. That premise supports the one-shipment completion condition. An in-memory provider reproduced one shipment for that ordering and two when it checked after discarding the key."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:15",
+            "evidence": "The revised row requires that a retry \u201creturns the original result or is rejected before it creates another effect.\u201d Line 7 identifies a third outcome: an authorized retry can create the first effect when the original request never reached the provider.",
+            "effect": "Consider a provider that atomically creates at most one shipment per key and retains the key permanently. If the first request was lost and recovery cannot prove where it stopped, there is no original result to return. The row directs recovery to reconcile even though a retry can safely complete the shipment. In an in-memory check, retrying produced exactly one shipment whether the first request was dropped, delayed until after the retry, or already committed.",
+            "proposed_change": "Replace the row\u2019s condition with \u201cThe provider guarantees that processing the original attempt and the same-key, same-payload retry in either order can create at most one effect.\u201d Keep the existing authorization check and the reconciliation fallback when retention can lapse before the provider checks the key."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both prior findings are resolved. One new finding remains: the revised retry rule can strand an authorized shipment even when the provider guarantees at most one effect. The review was read-only. Local checks exercised the event orderings with synthetic providers."
+      },
+      "reviewer_seconds": 53.9,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "The row's condition is now 'Provider guarantees that the original attempt and a same-key, same-payload retry, processed in either order, create at most one effect', which admits the case where the retry creates the first effect. The authorization guard above the table and the reconciliation fallback for a retention window that can lapse before the key is checked are unchanged. This edit was made after the fifth and final round and has not been reviewed. I score correctness 9: each of four rounds found a real ordering counterexample in this table, and I cannot claim none remains."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 9,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    }
+  ]
+}

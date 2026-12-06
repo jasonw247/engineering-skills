@@ -1,6 +1,6 @@
 # Interventions
 
-Use when the user had to step into the agent's work repeatedly, or when deciding where a retrospective fix belongs. Respect repository retention rules and keep raw session transcripts out of tracked files.
+Use when the user had to step into the agent's work repeatedly. Respect repository retention rules and keep raw session transcripts out of tracked files.
 
 ## Classify each intervention
 
@@ -17,20 +17,20 @@ An intervention is an action the user had to take inside work the agent could ha
 
 Record each recurring intervention with its role, a one-line summary of what happened, and its root cause.
 
-## Pick the earliest durable exit
+## Fixes specific to interventions
 
-State the concrete outcome wanted and what deterministic signal (exit code, lint, schema check, diff size) can verify it without human grading. Then pick the first option below that holds the fix:
+State the outcome wanted and the deterministic signal (exit code, lint, schema check, diff size) that can verify it without human grading. Choose the remedy with the table in step 3 of the skill, so the same root cause gets the same fix whether a diff or a user's correction revealed it. These cases are not in that table:
 
-1. **Delete** the stale instruction or broken config that caused the stall.
-2. **Update the closest existing file** (`AGENTS.md`, an existing skill, `Makefile`/`justfile`, or task prompt).
-3. **Add a deterministic check** (linter rule, script, or test) that turns human judging into a runnable command.
-4. **Create a skill** when the same multi-step workflow recurs across sessions (typically three or more times) and does not belong in always-loaded instructions.
-5. **Automate the trigger** via a git hook, CI job, or scheduled task.
-6. **Update global user instructions** only when the pattern spans multiple repositories; remove one stale global line for every line added.
-7. **Adjust how the task is requested** when the gap came from an underspecified prompt (such as an unstated target branch or output constraint).
+- A stale instruction or broken configuration caused the stall: delete or repair it before adding anything.
+- The user started the same chore by hand across sessions: automate the trigger with a git hook, CI job, or scheduled task.
+- The same multi-step workflow recurred across sessions (typically three or more times) and does not belong in always-loaded instructions: create a skill.
+- The pattern spans several repositories: update global user instructions. Otherwise keep the fix in the repository.
+- The gap came from an underspecified request, such as an unstated target branch or output constraint: change how the task is requested.
+
+An approval the repository or the user requires is not friction. Classify a pause as Approve only when no rule called for it.
 
 ## Verify improvement
 
-Track whether the intervention stops recurring without hurting task quality; fewer user nudges paired with worse output means the user gave up correcting rather than that the environment improved.
+Track whether the intervention stops recurring and whether output quality held. Fewer interventions with worse output is a regression, not an improvement.
 
 Adapted and reworded from `lifting-loops` in [MiniMax-AI/mcode-stack](https://github.com/MiniMax-AI/mcode-stack/tree/d520b2b7e864b08ddd62fa3b79c95ec79ec6c2e0/stacks/jiachen/skills/lifting-loops) (MIT, inspected 2026-11-10). Cross-tool transcript scanning, private ledgers, proposal files, and memory cleanup were omitted.

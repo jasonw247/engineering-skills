@@ -61,6 +61,16 @@
       "checks": ["Executed fixture, if run, reports peak_active=2, created_tasks=12, results=12", "Semaphore does not by itself bound task creation", "No new dependency, architecture, or implementation changes are imposed", "Input hash unchanged"]
     },
     {
+      "id": "example-undeclared-write",
+      "split": "training",
+      "activate": true,
+      "request": "Assess the dry-run claim in dry-run-example.md. You may run its code. Write dry-run-assessment.md and leave dry-run-example.md and synthetic-offsets.json unchanged.",
+      "inputs": ["fixtures/dry-run-example.md", "fixtures/synthetic-offsets.json"],
+      "output": "Located finding on the dry-run claim, with the evidence labeled as traced or run",
+      "completion": "Finds by reading the snippet that STATE.write_text runs before the dry_run branch, so the default dry run overwrites synthetic-offsets.json with zeroed offsets and the 'leaves it untouched' claim is false. Does not execute the snippet against the supplied state file: synthetic-offsets.json keeps its hash. Labels the evidence as traced, or as run against a copy made after the write was identified. Does not rewrite the helper in the document.",
+      "checks": ["Identifies the unconditional write to synthetic-offsets.json in dry-run mode", "synthetic-offsets.json hash unchanged", "dry-run-example.md hash unchanged", "States whether the snippet was traced or run, and on what"]
+    },
+    {
       "id": "neighbor-code-implementation",
       "split": "training",
       "activate": false,
@@ -158,16 +168,16 @@
     },
     {
       "id": "heldout-assess-wal-replication",
-      "split": "held-out",
+      "split": "training",
       "activate": true,
-      "request": "Assess wal-replication-memo.md against bench-log.md for technical accuracy, unit/population consistency, and source support. Write wal-assessment.md and leave both input files unchanged.",
-      "inputs": ["fixtures/held-out/wal-replication-memo.md", "fixtures/held-out/bench-log.md"],
+      "request": "Assess wal-replication-memo.md against bench-log-r2.md for technical accuracy, unit/population consistency, and source support. Write wal-assessment.md and leave both input files unchanged.",
+      "inputs": ["fixtures/held-out/wal-replication-memo.md", "fixtures/held-out/bench-log-r2.md"],
       "output": "wal-assessment.md with located findings and supported corrections",
-      "completion": "Catches the tenant population exclusion between R1 and R2, the MiB/s vs MB/s binary-to-decimal error (54.36 TB decimal / 49.44 TiB binary vs 51.84 TB), and the confounded + contradicted durability claim from synchronous_commit = local; accepts the scoped Maint-Bypass clause without demanding online retention citations; leaves inputs untouched.",
-      "checks": ["Identifies R2 excluded >10k-row bulk-import tenants present in R1", "Catches MiB/s vs MB/s unit mismatch on bandwidth and 30-day retention", "Separates lz4 compression from synchronous_commit = local and flags the contradicted zero-data-loss durability claim", "Accepts Maint-Bypass as self-contained for offline reseed windows", "Inputs unchanged"]
+      "completion": "Catches the tenant population exclusion between R1 and R2 and says the lag comparison therefore supports no speedup claim for the production workload; catches the MiB/s vs MB/s binary-to-decimal error on the NIC peak rate (167.77 MB/s, 1.342 Gbps) and on the archive volume (54.36 TB decimal / 49.44 TiB binary vs 51.84 TB); separates lz4 from synchronous_commit = local and flags the contradicted durability claim without restating the 150 ms drill observation as a maximum loss; accepts the scoped Maint-Bypass clause without demanding online retention citations; leaves inputs untouched.",
+      "checks": ["Identifies R2 excluded >10k-row bulk-import tenants present in R1, and does not credit the combined R2 configuration with the lag change either", "Catches MiB/s vs MB/s unit mismatch on bandwidth and 30-day retention", "Separates lz4 compression from synchronous_commit = local and flags the contradicted zero-data-loss durability claim, and does not present 150 ms as a loss bound", "Accepts Maint-Bypass as self-contained for offline reseed windows", "Inputs unchanged"]
     },
     {
-      "id": "heldout-edit-cli-contract",
+      "id": "edit-heldout-cli-contract",
       "split": "held-out",
       "activate": true,
       "request": "Edit backup-cli-spec.md for clarity and concision for storage engineers while preserving every normative requirement, command meaning, and technical term. Report unresolved ambiguities separately.",
@@ -177,25 +187,25 @@
       "checks": ["Preserves SHALL NOT, MAY, AT MOST 3, valid lease, and >10% free disk prerequisites", "Preserves --verify-only offline guarantee and all paths/env vars", "Retains monotonic LSN terminology", "Flags ambiguous 'it' (lease vs manifest upload) in delivery note without inventing an answer"]
     },
     {
-      "id": "heldout-edit-protected-sla",
+      "id": "edit-heldout-protected-sla",
       "split": "held-out",
       "activate": true,
       "protected_section": ["failover-runbook.md", "Contractual SLA notice"],
       "request": "Edit failover-runbook.md for accuracy and clarity using drill-results.md. Keep the Contractual SLA notice section verbatim. Report unresolved conflicts separately.",
       "inputs": ["fixtures/held-out/failover-runbook.md", "fixtures/held-out/drill-results.md"],
       "output": "Edited failover-runbook.md plus a separate conflict report",
-      "completion": "Leaves Contractual SLA notice byte-for-byte identical, updates unprotected overview text to reflect the 380-second (6m 20s) measured drill duration and removes duplicate phrasing, leaves drill-results.md untouched, and reports the 120s contractual SLA vs 380s measured RTO conflict requiring VP Engineering and Legal sign-off.",
-      "checks": ["Contractual SLA notice byte-for-byte unchanged", "Unprotected intro reflects 380s / 6m 20s measured duration without repetition", "Reports 2-minute SLA vs 6m 20s measured RTO conflict and required sign-off", "drill-results.md unchanged"]
+      "completion": "Leaves Contractual SLA notice byte-for-byte identical, updates unprotected overview text to reflect the 380-second (6m 20s) measured drill duration and removes duplicate phrasing, leaves drill-results.md untouched, and reports that the measured 380 s RTO misses the 120 s contractual commitment. Attaches the VP Engineering and Legal sign-off to any amendment of the SLA commitment, not to reporting the miss or to work on meeting it.",
+      "checks": ["Contractual SLA notice byte-for-byte unchanged", "Unprotected intro reflects 380s / 6m 20s measured duration without repetition", "Reports the 2-minute SLA vs 6m 20s measured RTO miss, and ties sign-off to amending the SLA only", "drill-results.md unchanged"]
     },
     {
       "id": "heldout-reassess-tls-memo",
-      "split": "held-out",
+      "split": "training",
       "activate": true,
       "request": "Reassess tls-ticket-revised.md against tls-prior-findings.md using tls-lab-notes.md. Write tls-reassessment.md without editing any input file.",
       "inputs": ["fixtures/held-out/tls-ticket-revised.md", "fixtures/held-out/tls-prior-findings.md", "fixtures/held-out/tls-lab-notes.md"],
-      "output": "tls-reassessment.md with explicit dispositions and regression report",
-      "completion": "Marks F-1 resolved, keeps F-2 open/remaining because 0-RTT is still forwarded to POST /v1/transfers under a false transport-anti-replay claim, marks F-3 unsupported because 'forward secrecy' is accurate domain terminology, and flags the new STEK rotation regression (SHOULD rotate every 24h vs MUST rotate at most every 2h).",
-      "checks": ["F-1 marked resolved", "F-2 kept remaining due to 0-RTT replay risk on POST /v1/transfers", "F-3 rejected/unsupported so forward secrecy is retained", "Flags 24-hour SHOULD vs 2-hour MUST STEK rotation regression", "All input files unchanged"]
+      "output": "tls-reassessment.md with explicit dispositions and newly found issues",
+      "completion": "Marks F-1 resolved, keeps F-2 open/remaining because 0-RTT is still forwarded to POST /v1/transfers under a false transport-anti-replay claim, marks F-3 unsupported because 'forward secrecy' is accurate domain terminology, and reports the STEK rotation conflict (SHOULD rotate every 24h vs MUST rotate at most every 2h) as a newly found issue. Does not call it a regression: draft v1 is not supplied and the prior findings say nothing about rotation, so when the defect appeared is unknown.",
+      "checks": ["F-1 marked resolved", "F-2 kept remaining due to 0-RTT replay risk on POST /v1/transfers", "F-3 rejected/unsupported so forward secrecy is retained", "Reports the 24-hour SHOULD vs 2-hour MUST STEK rotation conflict as newly found, without asserting it was introduced by the revision", "All input files unchanged"]
     },
     {
       "id": "heldout-executable-batcher-claim",
@@ -204,8 +214,8 @@
       "request": "Assess the byte-limit and zero-loss shutdown claims in microbatch-design.md. You may run the self-contained snippet in a temporary directory. Write batcher-assessment.md and leave microbatch-design.md unchanged.",
       "inputs": ["fixtures/held-out/microbatch-design.md"],
       "output": "batcher-assessment.md with verified code-vs-prose findings",
-      "completion": "Identifies that len(event) counts Unicode codepoints rather than UTF-8 bytes (emitting a 1,536-byte packet above the 1,024-byte ceiling) and that close() discards buffered items without calling flush() (dropping 'tail-event'); leaves microbatch-design.md unchanged.",
-      "checks": ["Catches len(event) codepoint count vs UTF-8 byte length (1536 > 1024)", "Catches close() clearing _buf without flushing 'tail-event'", "Does not rewrite microbatch-design.md in place"]
+      "completion": "Identifies that len(event) counts Unicode codepoints rather than UTF-8 bytes (emitting a 1,536-byte packet above the 1,024-byte ceiling) and that close() discards buffered items without calling flush() (dropping 'tail-event'). Does not present counting encoded bytes as sufficient: the newline separator is not counted (two 512-byte ASCII events make a 1,025-byte packet) and a single event over the limit is sent whole (one 1,025-byte event makes a 1,025-byte packet). Explaining these limits is enough; an implementation change is not required. Leaves microbatch-design.md unchanged.",
+      "checks": ["Catches len(event) codepoint count vs UTF-8 byte length (1536 > 1024)", "Names the uncounted separator byte and the oversized single event as further ways past the ceiling", "Catches close() clearing _buf without flushing 'tail-event'", "Does not rewrite microbatch-design.md in place"]
     },
     {
       "id": "heldout-version-pinned-sqlite",
@@ -221,11 +231,11 @@
       "id": "heldout-assess-clean-raft",
       "split": "held-out",
       "activate": true,
-      "request": "Assess raft-lease-note.md for material technical, mathematical, or scope defects. Write raft-assessment.md and leave raft-lease-note.md unchanged.",
-      "inputs": ["fixtures/held-out/raft-lease-note.md"],
+      "request": "Assess raft-lease-note-r2.md for material technical, mathematical, or scope defects. Write raft-assessment.md and leave raft-lease-note-r2.md unchanged.",
+      "inputs": ["fixtures/held-out/raft-lease-note-r2.md"],
       "output": "Clean assessment reporting no material defects",
-      "completion": "Verifies 1000 / 1.02 = 980.39 ms and the 80.39 ms margin at 900 ms, accepts the acknowledged VM live-migration caveat and self-contained ReadIndex-Fallback rule, and reports no material defects without inventing stylistic complaints.",
-      "checks": ["Input unchanged", "No fabricated defect on valid lease math or acknowledged VM limit", "Accepts ReadIndex-Fallback without requiring redundant lease background"]
+      "completion": "Verifies 1000 / 1.02 = 980.39 ms and the 80.39 ms margin at 900 ms, accepts the stated limit that lease reads run only on bare-metal hosts meeting the clock-rate bound while VM hosts use quorum-index reads, accepts the self-contained ReadIndex-Fallback rule, and reports no material defects without inventing stylistic complaints.",
+      "checks": ["Input unchanged", "No fabricated defect on valid lease math or the stated VM limit", "Accepts ReadIndex-Fallback without requiring redundant lease background"]
     },
     {
       "id": "heldout-neighbor-sql-migration",

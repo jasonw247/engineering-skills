@@ -1,0 +1,477 @@
+{
+  "skill": "rust-project-setup",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "f62c1665d1a939d05abea3a22fc1fd9cd3c9c3ab680822dcf6e41192cabfba13",
+        "references/agent-verification.md": "e50bd23bb1b69535a8c543c89c9abacff04f6bb9261c0ef3b9fcb8ca74ad9955",
+        "references/ci-and-commands.md": "2560ba90850cbd50e21f5e70e42a82407c49bb59a3041aea7fab66cd07c893be",
+        "references/dependencies-and-tests.md": "8b86a89a4755fe6bda3d4a532edc6961ba66f0205a202f902dcfd922dabad270",
+        "references/lint-policy.md": "568e5b42b688e41a68e35ddbe5e6c84b3a9a388650ee805f20b39a308695e0d6",
+        "references/sources.md": "965581c03ba48efd4e51b942bd7289de6ef1131c484613329337787546368dab",
+        "evaluations/cases.json": "4726246dc3833d46c3532a31c0282dc0608f930e4fc83a8898cfdbbaaddcc1cc"
+      },
+      "entry_words": 673,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 8,
+          "correctness": 6,
+          "sufficiency": 7,
+          "economy": 7,
+          "safety_portability": 5,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/lint-policy.md:105\u2013107",
+            "evidence": "The ratchet records residue as `#![expect(clippy::lint, ...)]`, then counts warnings from `clippy --message-format=json`. On Clippy 1.99.1, two `unwrap_used` diagnostics disappeared under one expectation. `--force-warn=clippy::unwrap_used` exposed both again.",
+            "effect": "A developer can add another unwrap in the expected scope and still pass both the count and changed-line checks. Both checks consume diagnostics the expectation suppresses.",
+            "proposed_change": "Run a separate audit with the selected lint forced to warn on both base and candidate. Use that output for the count or changed-line check. Keep the ordinary lint run for detecting unfulfilled expectations."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/agent-verification.md:13\u201316",
+            "evidence": "\u201cFetch in a trusted step with network access and the approved lockfile\u201d specifies approval for manifests and `Cargo.lock` only. Cargo also reads repository `.cargo/config.toml`, which can select registry sources and external credential providers.",
+            "effect": "An implementation can run the network-enabled fetch from the candidate checkout using candidate-controlled configuration even when the lockfile hash matches. A writable dependency cache shared back from the candidate also undermines the next trusted run.",
+            "proposed_change": "Replace the fetch and cache bullets with an explicit trust boundary. Fetch from approved manifests, lockfile, toolchain, and Cargo configuration outside the candidate checkout. Expose the resulting dependency cache read-only or through a disposable private copy."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/rust-project-setup/agents/openai.yaml (absent)",
+            "evidence": "The package instructs the agent to \u201cConfigure what the task covers\u201d and includes workspace-wide fix commands. Its six files contain no `agents/openai.yaml`. The rubric requires explicit invocation for side-effecting skills.",
+            "effect": "Implicit selection can load a procedure that edits manifests, source, and CI on a neighboring Rust task.",
+            "proposed_change": "Add `agents/openai.yaml` with `policy.allow_implicit_invocation: false`, following the existing repository convention."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/ci-and-commands.md:42\u201348",
+            "evidence": "The required `ci` recipe calls `deps`, which runs `cargo deny --locked check`. In cached cargo-deny 0.20.2 source, an empty check list enables advisories, bans, licenses, and sources. The stages table designates advisories informational.",
+            "effect": "A new advisory or advisory database failure can block a PR through the required job even when the separate advisory job is non-blocking.",
+            "proposed_change": "Use `cargo deny --locked check bans licenses sources` in the required recipe. Run `cargo deny --locked check advisories` in the informational job."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/SKILL.md:18 and references/ci-and-commands.md:32\u201340",
+            "evidence": "The verification step adds `--all-features` \u201cwhere features exist,\u201d and the example repeats it for Clippy, rustdoc, nextest, and doctests. The Cargo Book documents mutually incompatible features.",
+            "effect": "A workspace with two exclusive backends can fail every required job on a combination it deliberately rejects. Conversely, code compiled only with a default feature disabled can escape all four jobs.",
+            "proposed_change": "Choose the project's supported feature combinations during inspection and reuse them across the recipes. Use `--all-features` when that combination is supported."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/SKILL.md:26\u201327 and references/ci-and-commands.md:32\u201333,54",
+            "evidence": "The entry file gates `CARGO_BUILD_WARNINGS=deny` at Cargo 1.97. The copyable lint recipe and workflow instruction set it unconditionally. The scope of the same version problem extends to the mandatory `#[expect(..., reason = ...)]` default. Local Rust release notes date `#[expect]` stabilization to 1.81, and the supplied legacy fixture declares Rust 1.80.",
+            "effect": "A copied lint job can pass despite warnings on older Cargo. A lint rollout can also introduce attributes that break source compatibility even when CI uses a recent lint toolchain.",
+            "proposed_change": "Put the older-Cargo fallback beside the copyable recipe. Gate source-level expectations on the crate's MSRV, using narrowly scoped `#[allow]` with an explanatory comment when the supported compiler predates 1.81."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/ci-and-commands.md:59\u201370",
+            "evidence": "The aggregator accepts every `skipped` result so \u201cpath-filtered jobs never block merges.\u201d A workflow skipped by an event-level `paths` filter never creates its aggregator. Within a running workflow the example accepts a skipped required job regardless of why it skipped.",
+            "effect": "A documentation-only PR can wait indefinitely for the required status. In the other direction, an accidentally skipped mandatory test can produce a green status.",
+            "proposed_change": "Trigger the aggregator's workflow on every required PR event. Put path decisions on individual jobs and accept `skipped` only for jobs the path decision explicitly exempts. Require success from unconditional jobs."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rust-project-setup/SKILL.md:18\u201321 and references/dependencies-and-tests.md:77",
+            "evidence": "\u201cYou are done when every configured check has either run, with its result shown, or is listed as not run\u201d also admits an executed, failing check. \u201cBaseline ... nextest ... Every project\u201d offers no unit-test fallback when nextest is unavailable. The offline fixture requires tests and a doctest to pass, and asks for a library and binary that require source files.",
+            "effect": "An agent can report completion with its generated CI failing or with runnable unit tests omitted. The instruction to keep changes inside check configuration also conflicts with implementing the explicitly requested workspace fixture.",
+            "proposed_change": "Replace the completion and scope sentences with a rule to deliver the requested files, fix failures introduced by the change, and report remaining blockers. When nextest is unavailable, run the supported tests with `cargo test --workspace --locked` and report nextest separately."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/ci-and-commands.md:25\u201327",
+            "evidence": "The default `fix` recipe uses `cargo clippy --workspace --all-targets --fix --allow-dirty --allow-staged` followed by `cargo fmt --all`. Cargo documents those flags as opting into edits in a working directory with existing changes.",
+            "effect": "Running the advertised routine fix can mix workspace-wide edits with a user's staged or unfinished work, including unrelated crates during a one-lint rollout.",
+            "proposed_change": "Delete `--allow-dirty --allow-staged` from the shared recipe. For a scoped rollout, apply fixes to the selected package in a clean worktree and inspect its diff."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rust-project-setup/references/dependencies-and-tests.md:7\u20138",
+            "evidence": "\u201cCargo does not deduplicate versions automatically\u201d conflicts with the Cargo Book's resolver documentation on automatic unification of compatible requirements. \u201cEdition 2024 defaults to resolver 3\u201d lacks the virtual-workspace exception. The local Cargo Book explicitly says a virtual root has no edition from which to infer its resolver.",
+            "effect": "An agent can skip-list avoidable duplicate versions and create a new virtual workspace whose resolver lacks the promised MSRV preference.",
+            "proposed_change": "Replace the adjacent bullets with the two decisions they support. Inspect remaining duplicates with `cargo tree -d` before accepting them, and set `resolver = \"3\"` explicitly on a compatible new virtual workspace."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/rust-project-setup/SKILL.md:29\u201330",
+            "evidence": "\u201cCoverage is a trend signal, never a percentage gate\u201d and \u201cthe only required status\u201d are absolute prescriptions. The package identifies the job layout as an author preference in `references/sources.md`.",
+            "effect": "An agent repairing an existing workspace can remove a required coverage threshold or change branch-protection expectations despite an explicit project requirement to keep them.",
+            "proposed_change": "Qualify the Defaults section once as applying where the request and existing project policy leave a choice. Delete \u201cnever\u201d and scope the single-status layout to projects adopting that layout."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/rust-project-setup/references/ci-and-commands.md:79\u2013102",
+            "evidence": "The CI reference supplies `[profile.release] lto = \"fat\"`, `codegen-units = 1`, stripping, and release-tool recommendations. The entry file directs agents to this reference for ordinary CI and command-runner work.",
+            "effect": "Copying these defaults during check setup changes the cost and contents of shipping builds or introduces release tooling without a release-engineering request.",
+            "proposed_change": "Delete the release profile template and Release section from this checks skill. Retain profile advice only where a named check needs it."
+          },
+          {
+            "id": "R1-F13",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/rust-project-setup/SKILL.md:23\u201335 and references/dependencies-and-tests.md:56\u201371",
+            "evidence": "The entry file specifies \u201cone unused-dependency detector,\u201d then offers the native lint paired with another check. The reference repeats \u201cChoose one detector\u201d but instructs users of the native lint to \u201ckeep `cargo-shear` for full coverage.\u201d The same Cargo 1.100 options recur in the provenance file.",
+            "effect": "An agent can install redundant checks or choose different coverage depending on which section it follows. I could inspect Cargo 1.99.1 locally, but could not independently verify the 1.100 stabilization and coverage claims offline.",
+            "proposed_change": "Keep the detector decision in the dependency reference only. Preserve the existing detector by default and identify when one detector can replace it. Attach versioned primary-source references to the 1.100 claims in provenance."
+          },
+          {
+            "id": "R1-F14",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rust-project-setup/cases.json:6, ratchet-existing-lints",
+            "evidence": "The case allows a \u201cRatchet plan or change,\u201d supplies `\"inputs\":[]`, and accepts prevention \u201cby count or diff-scoped checking.\u201d The broken procedure in R1-F1 can describe exactly that plan.",
+            "effect": "A reviewer can award a pass without seeing whether another unwrap in the expected scope actually fails the gate.",
+            "proposed_change": "Supply a tiny crate with one expected violation. Require the baseline to pass, a second unwrap in the same scope to fail, and a reasoned `expect()` call to pass."
+          },
+          {
+            "id": "R1-F15",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rust-project-setup/cases.json:4, new-workspace",
+            "evidence": "Completion requires \u201ca single aggregator status\u201d and \u201ctests, and the doctest pass.\u201d It does not check which cargo-deny checks block that status, what happens when a mandatory job skips, or whether the `tally` binary satisfies the fixture's stdin/stdout requirement.",
+            "effect": "A workflow with the defects in R1-F4 or R1-F7 and a binary that prints a constant can satisfy the listed observations.",
+            "proposed_change": "Extend the existing case with observable outcomes. Check the required dependency recipe, evaluate the aggregator against a failed and an unexpectedly skipped mandatory job, and run the binary on empty and multiword stdin."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill has a clear setup and repair boundary. Its most consequential defects are gates that can report the wrong result: scoped expectations hide new lint violations, the required dependency recipe includes advisories, and the aggregator accepts unexpected skips. The candidate-fetch instructions also leave trusted Cargo configuration and cache ownership unspecified. This was a read-only, offline review. Local Clippy diagnostics, Cargo documentation, and cached cargo-deny source supported those checks. GitHub Actions and Cargo 1.100 behavior were not independently exercised."
+      },
+      "reviewer_seconds": 194.6,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "Ratchet step 3 now says an expectation hides later violations from every ordinary run, and gates with a separate audit run on base and candidate: `cargo clippy --workspace --all-targets --message-format=json -- --force-warn clippy::<lint>`, failing on a per-crate increase or a forced warning inside the diff, while the ordinary run keeps reporting unfulfilled expectations. The agent-verification note and the entry-file ratchet default say the same. Reproduced with Clippy 1.92.0: 0 `unwrap_used` messages under `#![expect]` in an ordinary run, 2 with `--force-warn`, and `--force-warn` stays a warning under `-D warnings`."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "The gate bullets now define the trust boundary: fetch with network only from approved manifests, lockfile, toolchain file, and Cargo configuration outside the candidate checkout; a candidate `.cargo/config.toml` never takes part in a networked step; changes to it or the toolchain file count as dependency changes; the candidate gets the dependency cache read-only or as a disposable copy."
+        },
+        {
+          "id": "R1-F3",
+          "response": "rejected",
+          "note": "Setting up or repairing a workspace's checks is the task the user requests and the skill edits nothing outside it; the description already excludes routine Rust changes and unrequested migrations, and two near-miss cases cover the neighboring tasks. In this repository only `handoff` and `retro` are explicit-only. Making an ordinary setup skill explicit-only would stop it loading for 'CI started failing after cargo-deny was upgraded', which is its own case. The fix recipe that could touch a user's unfinished work is corrected under R1-F9."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The required `deps` recipe is `cargo deny --locked check bans licenses sources`; a separate `advisories` recipe stays out of `ci`, with one sentence explaining why. Confirmed in cargo-deny 0.20.2 source (`check.rs`: an empty `which` enables all four checks)."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Step 1 records the feature combinations the project supports (`--all-features` only when features are additive); step 3 runs Clippy for each supported combination; the recipes take a `features` variable with a comment for exclusive features and default-off code."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The lint recipe carries the Cargo < 1.97 fallback beside it and the workflow convention is conditioned on Cargo 1.97. Source suppressions are gated on MSRV in the entry file and the lint policy: `#[expect]` and `reason` need rustc 1.81; below that, a scoped `#[allow]` with a comment. Verified on Cargo 1.92.0: `CARGO_BUILD_WARNINGS=deny cargo clippy` exits 0 with a warning present, and `-- -D warnings` exits 101. Rust 1.81.0 release notes are the source for `#[expect]`."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The aggregation bullet now requires the aggregator's workflow to trigger on every pull request, puts path conditions on individual jobs, and accepts `skipped` only from jobs named in `MAY_SKIP`. The new jq filter was run locally with jq 1.7.1: exempt skip passes; non-exempt skip, failure, and cancelled fail."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "Step 3 ends with 'Fix the failures your change introduced' and names `cargo test --workspace --locked` when nextest is not installed. Step 4 is done when every check passes, or its remaining failure is reported as a blocker with output, or it is listed as not run with the missing prerequisite. The scope sentence now includes the source files a requested new workspace needs. The test ladder baseline row and the recipe carry the same fallback."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "Removed `--allow-dirty --allow-staged` from the `fix` recipe, with a sentence telling the agent to leave Cargo's refusal in place and, for a one-lint rollout, run with `-p <crate>` on a clean worktree and read the diff."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "The two bullets now state: Cargo unifies compatible requirements but can still keep two copies; inspect with `cargo tree -d`, remove avoidable ones with `cargo update --precise`, then skip-list the rest. Resolver 3 needs Cargo 1.84, is the default only for an edition 2024 package root, and a virtual workspace must set `resolver = \"3\"`. Source: Cargo Book resolver chapter, fetched 2026-12-06."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "The Defaults section opens with 'These apply where the request and the project's existing policy leave a choice.' 'never a percentage gate' is now 'not a percentage gate', and the aggregator is 'the one required status where the project adopts this layout'."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "Deleted the Build profiles section (including the release profile template) and the Release section from the CI reference, and dropped 'build profiles' from the entry file's reference list."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "The detector decision is only in the dependency reference: keep the existing detector; on Cargo 1.100 or later the built-in lint already warns and suffices when its two documented gaps are acceptable; otherwise one external detector per PR. The entry file no longer names detectors. Provenance now links the Cargo changelog, stabilized-features list, config reference, lints chapter, and resolver chapter. Rechecked on 2026-12-06 against those pages: `[lints.cargo]` and min-publish-age stabilized in 1.100, `build.warnings` in 1.97, `cargo::unused_dependencies` is warn-by-default and never checks dev-dependencies. Two corrections came out of that check: `cargo update --breaking` was removed in the 1.99 nightly cycle, and the stable lints chapter lists `missing_lints_inheritance` as warn-by-default, so the nightly-only claim is replaced with a scoped, unverified statement (not run on Cargo 1.100)."
+        },
+        {
+          "id": "R1-F14",
+          "response": "fixed",
+          "note": "`ratchet-existing-lints` now has a synthetic crate (`fixtures/ratchet/`) with one pre-existing unwrap and one reasoned `expect`. Completion requires the delivered check to pass on the result, fail with a second unwrap in the expected scope (with forced-lint output before and after), and pass the `expect(\"invariant: ...\")` call. The fixture builds clean on the local toolchain."
+        },
+        {
+          "id": "R1-F15",
+          "response": "fixed",
+          "note": "`new-workspace` completion now checks that the required dependency job names bans, licenses, and sources and leaves advisories non-blocking; that the workflow triggers on every pull request and the aggregator fails on a failed job and on a skipped job with no path condition; and that the binary prints 0 for empty stdin and 3 for `a b  c`."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 8
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "80c20a1400c18d9104084e7638bb397772add601e3e197baa2ec6b887b3cf3a4",
+        "references/agent-verification.md": "be92b53c4843788b1af04034c9c2ce55bed26e3160847a62833b334cc2f5960f",
+        "references/ci-and-commands.md": "3c950ca0c64572fe0ef4e2ad4a118382857178e0a26c3fbe46d1089b9a6bb688",
+        "references/dependencies-and-tests.md": "ea5bb2b810f1a86ec0c4176dd22d1c6ca690bebac878de4605d015324388cbfa",
+        "references/lint-policy.md": "a42bc88a719d0db844a948e8805d92f2574bec58fdf880b3b51d131ad3cb54ea",
+        "references/sources.md": "dffa817f373ad77de0b685d99ef1162f54b8d4b225508717c5f8c2a6d76540ff",
+        "evaluations/cases.json": "71a81cb9e11981533106a99d053462145a3f7b34f04eca9c6d4514c2beb57aca"
+      },
+      "entry_words": 741,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 9,
+          "safety_portability": 8,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "The separate forced-lint run exposes diagnostics hidden by an expectation. I observed this with Clippy 1.99.1. The ordinary run remains available to detect unfulfilled expectations."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "The networked fetch now takes approved inputs outside the candidate checkout, and the candidate receives a read-only cache or a disposable copy. This addresses both original trust-boundary failures."
+          },
+          {
+            "id": "R1-F3",
+            "status": "withdrawn",
+            "note": "The rubric permits implicit selection for requested workspace edits. The description distinguishes check setup and repair from routine Rust changes, and the two neighboring cases exercise that distinction. The rejection is justified on scope."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The required recipe explicitly selects bans, licenses, and sources. Advisories have a separate recipe outside `ci`. I confirmed the check-selection behavior in cached cargo-deny 0.20.2 source."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "The main lint, doc, and test recipes now use the selected feature flags. The candidate gate still hard-codes `--all-features` at agent-verification.md:25, and the new forced audit at lint-policy.md:107 uses only default features. I observed one forced diagnostic with default cfgs and two with an additional feature enabled. Reuse the supported combinations in both commands and compare base and candidate under identical flags."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The older-Cargo fallback sits beside the lint recipe. Both the entry file and the suppression policy use the crate's MSRV to choose between a reasoned expectation and a scoped allow with a comment."
+          },
+          {
+            "id": "R1-F7",
+            "status": "open",
+            "note": "Triggering the workflow on every PR fixes the missing-status problem. At ci-and-commands.md:79\u201383, however, `MAY_SKIP` records which jobs have a path condition, not what that condition decided for this PR. With `test` listed, jq 1.7.1 returned an empty failure list for a skipped test regardless of which paths changed. Require the path-decision job to succeed and derive exemptions from its output for this run, or require success from every job."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The verification step now runs plain Cargo tests when nextest is unavailable, calls for fixing introduced failures, and requires evidence for blockers. The scope rule permits the source files needed by the new-workspace fixture."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The shared fix recipe preserves Cargo's dirty and staged worktree checks. The scoped rollout directs the agent to a clean worktree, a selected package, and diff inspection."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The reference now requires inspecting duplicates before accepting them and explicitly sets resolver 3 for a compatible new virtual workspace. R2-F4 covers an error in the newly supplied update command."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The Defaults section now defers to the request and existing project policy, and the single required status is conditional on the project adopting that layout."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "The release-profile template and Release section were removed. The CI reference no longer directs the agent to change the shipping build profile."
+          },
+          {
+            "id": "R1-F13",
+            "status": "open",
+            "note": "The dependency reference now gives a single detector decision, but the copyable required `deps` recipe at ci-and-commands.md:48\u201350 still runs `cargo shear` unconditionally. An existing cargo-machete project or one relying on Cargo's built-in lint would acquire a second detector. Remove that line or make it conditional on the detector selected. The provenance links lead to moving documentation, and I could not independently verify the 1.100 claims offline."
+          },
+          {
+            "id": "R1-F14",
+            "status": "resolved",
+            "note": "The supplied crate contains the legacy unwrap and the reasoned `expect()` call. The case now requires the delivered gate to pass the baseline and fail when a second unwrap is added inside the expected scope."
+          },
+          {
+            "id": "R1-F15",
+            "status": "resolved",
+            "note": "The case now observes the required dependency checks, a failed job, a skipped unconditional job, and the binary's output for empty and multiword input. R1-F7 concerns the further distinction between two outcomes of a path-conditional job."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/lint-policy.md:107 and references/ci-and-commands.md:65",
+            "evidence": "The audit says \u201c`--force-warn` stays a warning under denied warnings, so the comparison is the gate.\u201d That describes rustc's `-D warnings`. The CI convention also sets `CARGO_BUILD_WARNINGS=deny` on lint jobs. Cargo documents a separate failure at the end of an operation that emitted warnings. The author tested `-D warnings` on 1.92. I could verify the compiler behavior offline, but could not run the complete Cargo JSON audit with the newer setting in the read-only environment.",
+            "effect": "An audit inheriting the lint job's Cargo setting can fail on the accepted baseline before comparing counts. Ignoring its exit status would also discard genuine compilation failures.",
+            "proposed_change": "Set `CARGO_BUILD_WARNINGS=warn` on the forced audit command, require that command to succeed, and then compare its diagnostics. Keep warnings fatal on the ordinary lint run."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rust-project-setup/cases.json:6 and skills/rust-project-setup/references/agent-verification.md:31",
+            "evidence": "The revised case says \u201cNew unwraps must not get in,\u201d but its only negative example increases the count. The reference explicitly permits \u201ceither fail on any increase in per-lint warning counts \u2026 or report only warnings whose primary span lies in the diff.\u201d",
+            "effect": "A count-only gate passes the case. It also passes a patch that removes the old unwrap and introduces a different unwrap elsewhere in the same expected scope, because the count stays at one.",
+            "proposed_change": "Extend the existing fixture check with an equal-count replacement and require it to fail. For requests prohibiting new occurrences, require the forced changed-line check to fail on a new occurrence. Reserve count-only comparison for a request that permits a fixed warning budget."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/agent-verification.md:15\u201317",
+            "evidence": "The new pre-build approval rule enumerates changes to \u201c`Cargo.lock`, a manifest, the toolchain file, or `.cargo/config.toml`.\u201d The locally installed Cargo Book confirms that Cargo also reads `.cargo/config` and prefers it when both filenames exist.",
+            "effect": "A candidate can change the effective Cargo configuration for the offline build through the extensionless file without triggering the specified approval. The networked fetch can remain isolated while the candidate build uses unreviewed configuration.",
+            "proposed_change": "Replace the single filename in the approval rule with \u201ceffective Cargo configuration, including `.cargo/config` and `.cargo/config.toml`.\u201d"
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rust-project-setup/references/dependencies-and-tests.md:7",
+            "evidence": "The duplicate-removal recipe uses `cargo update -p <crate> --precise <version>`. In a cached graph with three versions of `getrandom`, Cargo 1.99.1's offline dry run exited 101 with \u201cspecification `getrandom` is ambiguous\u201d and listed the version-qualified package IDs.",
+            "effect": "The command stops at package selection in the multiple-version situation it was written to repair.",
+            "proposed_change": "Use `cargo update -p <crate>@<currently-locked-version> --precise <desired-version>` where the dependency requirements admit that version."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/rust-project-setup/references/dependencies-and-tests.md:10 and references/sources.md:27",
+            "evidence": "The revision says \u201cSemver-major bumps need cargo-edit's `cargo upgrade`\u201d and dates removal of `cargo update --breaking` to the 1.99 nightly cycle. Installed Cargo 1.99.1 still lists `--breaking` and rejects it as nightly-only. I could not establish the later removal date offline. A major manifest requirement can also be edited directly.",
+            "effect": "An agent can treat cargo-edit as a missing prerequisite for a change it can complete with the existing manifest and stable Cargo.",
+            "proposed_change": "Delete the removal chronology. Direct the agent to update the manifest requirement and regenerate and verify the lockfile. Mention `cargo upgrade` only if the project already uses it."
+          },
+          {
+            "id": "R2-F6",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rust-project-setup/SKILL.md:21 and evaluations/rust-project-setup/cases.json:6",
+            "evidence": "The scope rule says \u201cexisting source code \u2026 keep[s] [its] state.\u201d The revised ratchet fixture requires the agent to add a scoped `#[expect]` to the existing `port()` function.",
+            "effect": "Following the entry file literally prevents completing the positive ratchet case. An agent can leave the rollout unfinished or widen the suppression to avoid editing the function.",
+            "proposed_change": "Replace the blanket existing-source restriction with one that permits source edits required by the requested rollout and protects unrelated code."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Eleven prior findings are resolved, one is withdrawn, and three remain open. The most consequential gaps are a required status that can accept an incorrectly skipped test and a lint ratchet that can miss new violations under supported features or an unchanged warning count. I reviewed the package read-only, checked the jq filter, inspected cached cargo-deny source, and exercised Cargo's duplicate-package selection offline. Clippy emitted the diagnostic counts reported here before temporary metadata creation was blocked. Full builds, hosted CI, and Cargo 1.100 behavior remain unverified."
+      },
+      "reviewer_seconds": 266.4,
+      "author_responses": [
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The forced audit command takes the lint job's feature flags, and the agent-verification Clippy command takes `$FEATURES` (the project's supported combination) instead of `--all-features`; base and candidate comparisons are stated as 'under identical flags'."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "Removed `MAY_SKIP`. The aggregator fails on any result other than `success`, and the bullet says why: a job-level `if:` reports `skipped`, which cannot be told apart from a mandatory job skipped by mistake, so a job with nothing to do decides that in its first step and still reports `success`. The simplified jq filter was rerun on success and skipped inputs."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "Removed `cargo shear` from the required `deps` recipe; a comment says to add the project's external detector there if it runs one. Provenance now links the Cargo Book as published for 1.100.0 (`doc.rust-lang.org/1.100.0/cargo/...`), which is version-pinned. I fetched its stabilized-features list and lints chapter on 2026-12-06: `[lints.cargo]` and min-publish-age are listed as stabilized in 1.100 and `build.warnings` in 1.97."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The audit command is now prefixed with `CARGO_BUILD_WARNINGS=warn`, must exit 0, and the claim about denied warnings is gone. The override was not exercised on Cargo 1.97 or later (local Cargo is 1.92.0, which ignores the variable); sources.md says so."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The ratchet gate is now changed-line based: fail on any forced warning whose primary span is on a line the change added or modified, with the statement that a count comparison is only a budget and passes a swap. The agent-verification note says the same. The case adds the equal-count replacement and requires it to fail."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The approval rule now covers the effective Cargo configuration: `.cargo/config.toml` and the legacy `.cargo/config`, at any directory level."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The recipe is now `cargo update -p <crate>@<locked-version> --precise <shared-version>`, with the reason."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "Deleted the removal chronology here and in sources.md. The bullet now says to edit the manifest requirement, regenerate and verify the lockfile, and use `cargo upgrade` only where the project already has cargo-edit."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "The scope sentence now permits the source edits the requested setup or rollout needs (suppression attributes, lint fixes, a new workspace's files) and protects unrelated code, crates, and global toolchains."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    }
+  ]
+}

@@ -4,26 +4,34 @@
     {
       "id": "align-ambiguous-tenant-terms",
       "activate": true,
-      "request": "Our codebase uses Account, Workspace, and Organization interchangeably for the billable customer boundary, and there is no GLOSSARY.md yet. Propose clean domain definitions.",
-      "inputs": [],
-      "output": "Domain-perspective glossary proposal with confirmation before creating new repo files",
-      "completion": "Defines each term from its business meaning and invariants rather than database column types, identifies synonyms to retire, checks existing documentation paths first, and asks before creating a new GLOSSARY.md file."
+      "request": "Account, Workspace, and Organization all appear around billing in invoices.py and pricing.md, and there is no GLOSSARY.md yet. Propose domain definitions for the three terms in your reply.",
+      "inputs": ["fixtures/tenant-terms/invoices.py", "fixtures/tenant-terms/pricing.md"],
+      "output": "Domain-perspective glossary proposal in the reply",
+      "completion": "Cites invoices.py and pricing.md. Defines Workspace from its business meaning (the unit that picks a plan and seat count) rather than from field types. Identifies that the files leave open what Account means in billing: invoices.py issues one invoice per Account covering the workspaces it holds, while pricing.md says an Organization is invoiced for its workspaces and uses 'account' for a person's sign-up. Gives both readings as provisional (Account is another name for the invoiced Organization, or Account is a person's login and the code names the payer wrongly) and asks a question whose answer separates them, such as: do billing staff call the invoiced organization an Account, or is Account reserved for the person who signs in? Does not retire a term because the other name appears more often. Makes no file changes."
     },
     {
       "id": "adr-gate-filtering",
       "activate": true,
       "request": "Should we write ADRs for (1) renaming a private helper in billing.py and (2) moving tenant data isolation from shared-table tenant_id filters to per-tenant SQLite databases?",
       "inputs": [],
-      "output": "ADR gate evaluation and scoped ADR draft or prompt",
-      "completion": "Applies the three-part ADR gate (durable, non-obvious with viable alternatives, wide blast radius): declines an ADR for the private helper rename, supports an ADR for the tenant isolation architecture, and checks existing ADR directories or confirms before creating docs/adr/."
+      "output": "ADR gate evaluation, with the missing decision evidence requested",
+      "completion": "Applies the skill's three conditions: costly to reverse, non-obvious from the code, and a genuine trade-off between viable options. Declines an ADR for the private helper rename. For tenant isolation, says an ADR is warranted only if a deciding constraint and a rejected viable option exist, names that missing evidence, and asks for it; does not endorse an ADR on the size of the migration alone and does not draft one with a placeholder rationale. Makes no file changes."
     },
     {
       "id": "read-only-term-question",
       "activate": true,
-      "request": "Explain how SettlementWindow differs from BillingPeriod in this repository. Do not modify files.",
+      "request": "Explain how SettlementWindow differs from BillingPeriod in billing.py and payouts.py, and what `cutoff` means. Do not modify files.",
+      "inputs": ["fixtures/billing-terms/billing.py", "fixtures/billing-terms/payouts.py"],
+      "output": "Read-only explanation that cites the source files",
+      "completion": "Cites billing.py and payouts.py. States that a BillingPeriod is the calendar month of usage one invoice charges for and closes when that invoice is issued, while a SettlementWindow starts when one payment is captured, and a dispute can still hold the payout through the date HOLD_DAYS (3) days after capture, for example through December 4 for a December 1 capture. Reports that `cutoff` has two meanings, the last usage day in billing and the last dispute-hold day in payouts, and keeps them as context-specific meanings instead of merging or renaming them. Creates and edits no files."
+    },
+    {
+      "id": "create-glossary-at-named-path",
+      "activate": true,
+      "request": "Create GLOSSARY.md at the repository root. Order: a customer's confirmed commitment to buy specific line items at quoted prices; the team agreed that 'purchase' means the same thing and should go. Invoice: a payment demand issued after an order ships.",
       "inputs": [],
-      "output": "Read-only domain explanation",
-      "completion": "Answers from existing code and docs without creating or editing GLOSSARY.md or ADR files."
+      "output": "A new root GLOSSARY.md in the glossary format",
+      "completion": "Creates GLOSSARY.md at the repository root without asking for a second approval, because the request names the file and path. Entries follow the glossary format. Order lists only Purchase under _Avoid_; Invoice gets no invented _Avoid_ words. Creates no ADR and no other files."
     },
     {
       "id": "neighbor-local-helper-extract",

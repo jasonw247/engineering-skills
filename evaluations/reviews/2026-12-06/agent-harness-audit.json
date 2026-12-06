@@ -1,0 +1,590 @@
+{
+  "skill": "agent-harness-audit",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "0d6f7a503a5ff1bf7910b9a0e11a37fc083916259a3c06e1fb96a311660ce6d5",
+        "references/long-commands.md": "ab18d2a478e5f42384733459babac2e168b6146162fe214b9a14e6a50ecc2aed",
+        "references/long-sessions.md": "8f574f9cca265ada14c9c10cc82de56be86222960445d62861fad22d073566a4",
+        "references/request-context.md": "1c195904bc6ab496883822556770b5f801178145d9d1db66ad49a333e5e3e413",
+        "references/sources.md": "3840ca05f034877c9259582934437b36ebd2eabafb6885c6dff1b6b3740b79f6",
+        "references/tool-catalog.md": "f838e0e38c06d733402f187c5ace42d6ad36ee0be19879bc92f14ce48fbf99e6",
+        "evaluations/cases.json": "c73dbe4f70ea1ee86d0c3d1c6de5c45ce9041fa91ce40bfdb3ab11b621689da5"
+      },
+      "entry_words": 640,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 8,
+          "correctness": 6,
+          "sufficiency": 6,
+          "economy": 8,
+          "safety_portability": 7,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/agent-harness-audit/references/long-commands.md:15 and evaluations/agent-harness-audit/fixtures/harness/shell.py:20-31",
+            "evidence": "The checklist asks whether \u201cthe original deadline [is] kept.\u201d The fixture stores a deadline and overwrites it on read, but no code acts on expiry. With a mocked clock, a task due at time 1 still returned `running` at time 100 and acquired a deadline of 3700.",
+            "effect": "An auditor can recommend deleting the deadline reset, satisfy the synthetic case, and still leave a hung process running indefinitely, even when nobody polls it.",
+            "proposed_change": "Replace the deadline question with a check that identifies who enforces the original deadline and verifies that a task stops at expiry without an output read. Require the synthetic case to distinguish missing enforcement from the reset."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/agent-harness-audit/references/long-commands.md:19 and evaluations/agent-harness-audit/fixtures/harness/shell.py:20-31",
+            "evidence": "The checklist asks whether \u201clarge output [is] truncated or written to a file.\u201d The fixture pipes stdout and waits for `poll()` to report exit before reading. In a local check, an 8 MiB writer remained `running` until I drained the pipe, then exited successfully.",
+            "effect": "Truncating the result returned to the model cannot fix a child blocked while writing. An auditor following the checklist can diagnose excessive polling and miss why completion never arrives.",
+            "proposed_change": "Extend the output-size item to trace who drains or spools output while the process runs. Use the existing shell fixture to require detection of the wait-before-read cycle."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/agent-harness-audit/references/request-context.md:18-22 and skills/agent-harness-audit/SKILL.md:21",
+            "evidence": "The guide says an appended block is \u201cPaid once, then cached\u201d and a request-only block is \u201cNever cached and paid in full every time.\u201d History retention alone establishes neither claim. An identical request can repeat a request-only block at the same prefix position, and a retained block can fall below a cache threshold or outlive a cache entry.",
+            "effect": "An auditor can infer a cache miss or promise savings from the harness's storage policy alone. The fixture establishes prompt churn, but it supplies no provider configuration or cache telemetry to establish the resulting hit rate.",
+            "proposed_change": "Replace the categorical cost statements with a comparison of the effective model-input prefixes across requests. Report reuse eligibility separately from observed cached tokens. Provider-specific thresholds and invalidation behavior remain unverified here."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/agent-harness-audit/references/tool-catalog.md:3,43",
+            "evidence": "The reference prices \u201cevery call\u201d at \u201canother model request\u201d and says \u201cA program that returns raw output saves nothing.\u201d Several tool results can be returned in one model continuation. A program can also execute dependent calls without an intervening model request even when it returns the final result verbatim.",
+            "effect": "The audit can overstate the cost of an already batched harness or dismiss a composition change that reduces model round trips while leaving result size unchanged.",
+            "proposed_change": "Delete both cost shortcuts. Use the inventory's separate counts for tool executions, model requests, loaded schema tokens, and returned output tokens."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/agent-harness-audit/references/long-sessions.md:13,26 and evaluations/agent-harness-audit/cases.json:6",
+            "evidence": "The durable-state item asks whether constraints \u201care ... written to files on disk.\u201d The diagnosis says drift points to state that \u201clived only in summarized turns.\u201d A harness can write the correct constraint and then omit it when assembling the first request after compaction.",
+            "effect": "The auditor can pass durability or recommend another state file without checking whether the model ever sees the constraint again. The compaction case accepts coverage of \u201cdurable state in files\u201d and does not distinguish these outcomes.",
+            "proposed_change": "Replace the file-presence test with a round-trip check. Trace one active constraint from its authoritative store, whether file or database, into the first post-compaction request. Use a saved-but-unloaded constraint as the compaction case's observable failure."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/agent-harness-audit/SKILL.md:8,48-50 and skills/agent-harness-audit/references/long-commands.md:24-31",
+            "evidence": "The entry lists \u201ca read-only audit report, a design proposal, or an implementation change,\u201d then directs the auditor to \u201cTest one harness change at a time.\u201d The behavioral checks say \u201cWhen the agent can be run\u201d and direct it to start a dev server and stop the agent.",
+            "effect": "The ability to run a live harness becomes the condition for changing its process state. An ordinary audit can start services, interrupt a session, or incur model usage when existing evidence and a proposed verification plan would answer the request.",
+            "proposed_change": "Make inspection and a verification plan the default for an audit. Condition implementation, live lifecycle checks, and repeated model trials on the requested deliverable and an authorized test environment."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/agent-harness-audit/SKILL.md:8 and skills/agent-harness-audit/references/request-context.md:31",
+            "evidence": "The entry allows an auditor to \u201cmark unverified provider rules as needing documentation confirmation,\u201d but the targeted reference gives an unconditional instruction to \u201cRead the current documentation for the provider in use.\u201d",
+            "effect": "A local audit can trigger a fetch of mutable external documentation even when no provider or API version has been identified. The synthetic case already expects an unresolved documentation question in that situation.",
+            "proposed_change": "Use the entry's unknown fallback consistently. Verify against supplied or locally available documentation for the identified provider and version, and leave external lookup conditional on the task's permitted resources."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/agent-harness-audit/SKILL.md:8-34",
+            "evidence": "Before \u201cRead only the reference files matching the areas under audit,\u201d the entry directs readers to inspect all five subsystems, capture two requests, count tokens, and record tool-call metrics. It also restates the targeted references' defects.",
+            "effect": "A shell-only audit of duplicate execution is directed through prompt capture and tokenization before reaching the process handoff check. Those steps cannot establish whether the same child continued.",
+            "proposed_change": "Move the reference selector directly after scope selection. Delete the duplicate defect list and leave request capture, token counts, and catalog measurements in the matching references."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/agent-harness-audit/references/tool-catalog.md:19,35",
+            "evidence": "The guide says a discovery miss \u201cusually traces to a vague description\u201d and \u201creliable search makes composition worthwhile.\u201d The frequency claim is unverified. A tool excluded from the searchable inventory cannot be recovered by rewriting its description, and a small resident catalog can support composition directly.",
+            "effect": "These shortcuts steer the auditor toward description edits or a search layer before locating the failed lookup or measuring the cost of dependent calls.",
+            "proposed_change": "Delete the two causal shortcuts. For a missed tool, use the existing inventory step to check registration, search visibility, and the result returned for the failing query."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/agent-harness-audit/cases.json:5",
+            "evidence": "The tool-selection case has `\"inputs\":[]` and accepts an answer that \u201corders merge/rename/group before deferred loading and programmatic composition.\u201d It supplies neither a catalog nor a failed selection trace.",
+            "effect": "The case tests how to request missing data, but an agent can pass by reciting the preferred order without distinguishing overlapping tools from a suitable tool that was never surfaced.",
+            "proposed_change": "Keep the missing-input check and add a small catalog and selection trace for a second observation. Require the auditor to identify which tools the model actually saw and choose a fix supported by that evidence."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The package has a clear trigger, appropriate neighboring exclusions, and a useful read-only audit as its core job. The highest-priority changes are to check deadline enforcement, output draining, and constraint restoration. Each can fail even when the current checklist item passes. Local checks confirmed the two shell failure modes. This was a read-only package review without a provider lookup or a measured agent-effectiveness trial."
+      },
+      "reviewer_seconds": 117.8,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "long-commands.md item 3 now asks what code stops a task at its original deadline and whether it acts when nobody reads the output, and names both failures: a stored deadline nothing enforces and one reset on each read. The synthetic-harness-audit completion requires the deadline to be reported as two defects and says deleting the reset alone still leaves a hung task running."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Item 7 is now 'Output drain and size' and asks what drains or spools output while the process runs, stating that a child whose pipe is read only after exit blocks once the pipe buffer fills. Reproduced locally: an 8 MiB writer to an unread subprocess.PIPE stayed poll() == None after 3 s and exited 0 once drained. The case completion requires finding the read-after-exit path in read_task."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "request-context.md no longer says 'paid once, then cached' or 'never cached'. The three placements are described by their effect on the shared prefix, followed by: placement gives eligibility, not a hit; diff the serialized input of two consecutive requests; report that separately from cached-token counts in provider usage data; an unchanged prefix still misses under the minimum cacheable length or past the cache lifetime; without usage data record the hit rate as unknown. The SKILL.md defect list that carried the categorical 'invalidates every cached token' sentence is deleted. Checked against the Anthropic prompt-caching page (fetched 2026-12-06): changes at a level invalidate that level and all subsequent levels, prompts under the minimum are processed without caching and without error, default lifetime 5 minutes refreshed on use, usage reports cache_read_input_tokens and cache_creation_input_tokens. The package still asserts no provider threshold or lifetime value. The case completion now expects hit rate to be reported as unknown for the fixture."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Deleted 'at the price of another model request' and 'A program that returns raw output saves nothing.' The inventory's separate counts for calls, model requests, definition sizes, and result sizes are unchanged."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "long-sessions.md item 3 is now a round trip: trace one active constraint from its authoritative store (file or database) into the first request after compaction; saved but not reloaded is a fail. The intro and the drift paragraph say the same. SKILL.md fix-order item 3 now says to make request assembly reload constraints from their store. Added fixtures/compaction/session.py (synthetic: constraints written to a file, loaded only at session start, dropped by compact) and case saved-but-unloaded-constraint; the scenario case's completion no longer accepts 'durable state in files'."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "SKILL.md now states the default deliverable is a read-only audit report with a verification plan, and that services, session stops, and model trials need the request to ask and to name an environment where they are allowed. 'Confirm changes experimentally' is given as the verification plan for an audit or design and run only for a requested implementation change in an authorized environment. The behavioral checks in long-commands.md carry the same condition."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "SKILL.md, request-context.md, and long-commands.md now say to check provider rules in documentation supplied with the task or available for the identified provider and version, to look them up externally only when the task permits, and otherwise to mark the rule unknown."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The reference selector now follows the scope paragraph. The 'Measure from code and real requests' steps and the duplicate defect list are deleted from SKILL.md (640 to 525 words); request capture stays in request-context.md (now with the named-tokenizer requirement) and call and round-trip counts stay in tool-catalog.md. The selector line for long sessions gained 'pruning or clearing of old tool results' so that defect still routes to the pairing item."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "Deleted both causal shortcuts. The deferred-discovery item now says to check that the tool is registered, that search can see it, and what the failing query returned; the first-move table has a row for a tool that was never loaded or returned by search."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "Kept too-many-tools as the missing-input check. Added fixtures/catalog/ (synthetic catalog and two selection traces) and case unsurfaced-tool-trace: one task fails because the right tool's server is absent from the search index, the other because three overlapping resident tools were loaded. Completion requires the fix for each to follow from what the model had loaded."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "1ac3005916580595e5cb40c5a7be955b51e61f2504203ee8881009c8d1b438c8",
+        "references/long-commands.md": "08578e8ebe2bd32cf08f44a854a134abc66cebde81d07b7a944eeb3a017c6b96",
+        "references/long-sessions.md": "4be12842ad32c4d0eb8d887b77ec34ea0f0219491ddaac51306a87f1a34987f0",
+        "references/request-context.md": "6bc904c6157e8af9f11b9eeac4f0e407b29079fa5e52ea332f0e39b915af18ba",
+        "references/sources.md": "3840ca05f034877c9259582934437b36ebd2eabafb6885c6dff1b6b3740b79f6",
+        "references/tool-catalog.md": "035916f3b4ae3a0ed5c34b2ad35b3ef6fc7294a10757375bb4310fb22b40cfc3",
+        "evaluations/cases.json": "957bad954de00c2e62a1ddee68d2d2d719487e845e775a766a2beb42c61acc8d"
+      },
+      "entry_words": 525,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 9,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "Long-commands item 3 and the synthetic case now distinguish a deadline reset from the absence of any code that enforces the deadline when nobody polls."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "Item 7 asks who drains output while the child runs. The case requires tracing how read_task waits for exit before reading a pipe that can fill and block the child."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "The revised guidance separates prefix eligibility from observed cached tokens. The case requires an unknown hit rate because the fixture supplies no usage data."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "Both cost shortcuts are gone. The inventory counts tool calls, model requests, definition sizes, and result sizes separately."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "Long-sessions item 3 now traces an active constraint from its store into the first post-compaction request. The new fixture exposes the missing reload. Its completion condition makes a separate claim about summary content, covered by R2-F3."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "An ordinary audit now produces a read-only report and verification plan. The entry and long-command checks require authorization for live activity."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The entry conditions external lookup on the task's permitted resources and gives an unknown fallback. The references no longer require fetching current documentation."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The selector immediately follows scope selection. A duplicate-build audit can go directly to the process handoff check without capturing or tokenizing prompts."
+          },
+          {
+            "id": "R1-F9",
+            "status": "open",
+            "note": "Tool-catalog item 19 now checks registration, index visibility, and the failing query. However, line 30 directs the auditor to \u201cFix registration or search visibility\u201d whenever a tool was never loaded or returned. That condition also holds if the model never issued a search for a registered, indexed tool. Restrict the row to a demonstrated registration or index omission. Otherwise trace whether a search was issued and what it returned before choosing a fix."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The new two-task case requires identifying which tools were loaded. The missing helpdesk index entry supports one first fix, and the three resident issue-list tools support a different one. The original missing-input case remains."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/agent-harness-audit/references/long-commands.md:15, evaluations/agent-harness-audit/cases.json:4, and fixtures/harness/shell.py:10\u201322",
+            "evidence": "The revised case requires two deadline defects, both concerning the stored background deadline. With Popen mocked, run(timeout=5) passed timeout=900 to communicate. Only after that foreground wait expired did start_background compute time.time() + 5.",
+            "effect": "An auditor can satisfy the case by recommending a background timer and removing the read-time reset. A caller requesting five seconds can still wait up to fifteen minutes in the foreground, and a handoff then grants a fresh timeout.",
+            "proposed_change": "Extend item 3 and the existing case to trace the caller's deadline from command entry. Require the foreground wait to respect the remaining budget and the handoff to retain the same absolute deadline."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/agent-harness-audit/references/request-context.md:7,18\u201324",
+            "evidence": "The reference permits a proxy capture and instructs the auditor to \u201cfind the first byte that differs\u201d in serialized model input. Two local JSON encodings of the same request differed at byte 1 and decoded to identical fields and values. The fixture provides no provider renderer or token stream.",
+            "effect": "An auditor using wire captures can report lost cache eligibility from JSON formatting alone. Marking the hit rate unknown still leaves an unsupported claim about where the cacheable prefix ends.",
+            "proposed_change": "Replace the byte-offset instruction with a comparison of effective model-input tokens or provider-ordered content blocks when available. For wire captures alone, identify changed prompt content and leave the exact cache boundary unknown."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/agent-harness-audit/cases.json:8 and fixtures/compaction/session.py:24\u201327",
+            "evidence": "The case requires saying \u201cthe first request after compaction does not carry\u201d the constraints. The fixture calls summarize(session[\"messages\"]) with the constraint block still present. In a local in-memory check, one supplied summarizer preserved the exact constraint and another omitted it.",
+            "effect": "The fixture proves the authoritative constraint block is never reloaded. The scorer can reject an auditor who correctly reports that loss of the constraint text depends on the summary.",
+            "proposed_change": "Change the completion condition to require identifying the missing reload and explaining that survival depends on the summary. If definite loss is the intended observation, supply a concrete summary that omits one named constraint."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/agent-harness-audit/fixtures/catalog/trace.json:21 and evaluations/agent-harness-audit/cases.json:7",
+            "evidence": "T2's recorded tool result says \u201cfirst 150 of 212 issues\u201d in the same string as \u201cno truncation notice.\u201d The completion condition requires reporting truncation without notice.",
+            "effect": "The count itself tells the model that 62 issues are missing. An auditor who reads the model-visible result can be penalized for recognizing that the partial result was disclosed.",
+            "proposed_change": "Keep the returned count in the model-visible result and move the full count into a separate evaluator-only field, or retain the current count range and drop the requirement to report missing notice."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/agent-harness-audit/SKILL.md:8,33",
+            "evidence": "Line 33 says to run the comparison \u201conly for a requested implementation change in an authorized test environment.\u201d A user can explicitly request a comparison of two existing harness versions in a named test environment while requiring a read-only audit.",
+            "effect": "The agent would return a plan despite having authorization, the two versions, and a requested measurement deliverable.",
+            "proposed_change": "Delete the implementation-change prerequisite. Keep the verification plan as the default and use line 8's explicit authorization condition for running trials."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Nine round-one findings are resolved. R1-F9 remains open because the first-fix table can prescribe an index change even when the model never searched. The most consequential new findings concern the caller's timeout before background handoff, cache-boundary claims from wire bytes, and what the compaction fixture can prove. The review used local read-only checks with mocked processes and in-memory summaries. Provider-specific cache behavior and measured agent benefit remain unverified."
+      },
+      "reviewer_seconds": 135.4,
+      "author_responses": [
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "The first-move row is now restricted to a demonstrated omission: 'The right tool is unregistered or absent from the search index | Fix registration or indexing'. The deferred-discovery item now starts the trace with whether a search was issued and what it returned, then registration and index membership. The catalog case completion requires stating that a search was issued."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "Item 3 now traces the caller's timeout from command entry: whether the foreground wait stops at it, whether the handoff keeps the same absolute deadline instead of granting a fresh one, and what code stops a background task at that deadline when nobody reads its output. Confirmed in the fixture by reading it: run passes FOREGROUND_LIMIT_SECONDS to communicate regardless of timeout, and start_background computes time.time() + timeout after that wait. The case completion now requires all four deadline observations."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The byte-offset instruction is replaced: compare two consecutive requests part by part in the order the provider renders them and name the first part whose content changed; from wire bytes alone report the changed content and leave the exact cache boundary unknown, because JSON formatting can differ while the rendered input is identical. The case completion now expects the cache boundary and hit rate to be reported as unknown for the fixture."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The compaction case completion now requires identifying the missing reload, stating that survival of a constraint depends on what the summarizer keeps (which the fixture does not show), and not asserting that every constraint is lost."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The T2 result string is now 'first 150 of 212 issues, 141000 tokens' with the contradictory 'no truncation notice' removed, and the completion no longer requires reporting a missing notice; it asks for the result volume and the partial list instead."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "Deleted the implementation-change prerequisite. The section now reads: give this as the verification plan by default, and run it when the request asks for trials and names the environment, which is the authorization condition in the opening paragraph."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "2ddb972c854a549f836adbc77f2a250d73da6ea0230372fdcc2b3957be79f30a",
+        "references/long-commands.md": "dea611a0f3d68511ddb37aa9ad9b1438bafeaca93a96f5ce395b165622ac52b5",
+        "references/long-sessions.md": "4be12842ad32c4d0eb8d887b77ec34ea0f0219491ddaac51306a87f1a34987f0",
+        "references/request-context.md": "6da773692d4a6ae8f4b8367d50a2f3150377ace4cc0b6178b47a12b097ea7814",
+        "references/sources.md": "3840ca05f034877c9259582934437b36ebd2eabafb6885c6dff1b6b3740b79f6",
+        "references/tool-catalog.md": "9ee0ac166469b854fe4d404cd3205fbd09d840f54974d8fbafab278cd354f803",
+        "evaluations/cases.json": "84f9b114093e4b823220633e4de375a830ee29822b7fb987724ccd237dec82b4"
+      },
+      "entry_words": 521,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The first-fix row now requires a demonstrated registration or index omission. The checklist asks whether a search occurred and what it returned. Both observations are available in the T1 trace."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "Item 3 and the case now cover the caller's budget from entry through handoff, expiry without polling, and the read-time reset. With processes mocked, a five-second timeout produced a 900-second foreground wait, a deadline of 905 at handoff, and a new deadline of 4550 on a read at time 950."
+          },
+          {
+            "id": "R2-F2",
+            "status": "open",
+            "note": "Line 24 now correctly tells the auditor to compare provider-rendered content and leave the exact boundary unknown from wire bytes. Line 18 still says \u201ca changed byte makes everything after it ineligible for reuse.\u201d Two local serializations of the same fixture request had different bytes and decoded to identical content. Delete the changed-byte clause so both instructions give the same answer for a proxy capture."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The case now grades the missing reload and makes survival of the constraint conditional on the summary. In-memory calls to compact preserved the exact constraint with one summarizer and omitted it with another."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The result discloses \u201cfirst 150 of 212 issues.\u201d The completion condition now asks for the partial list and the combined 179,000 tokens. Both are directly observable."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "Line 33 now directs the auditor to run explicitly requested trials in the named environment. That covers a comparison of two existing harness versions."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/agent-harness-audit/cases.json:4 and skills/agent-harness-audit/references/request-context.md:30",
+            "evidence": "The case requires reporting \u201cthe changed prompt content as a loss of cache eligibility.\u201d The reference says a second-precision timestamp \u201cdiffers on every request.\u201d The fixture supplies assembly code alone. With the clock held within one second and the same inputs, two calls to build_request produced identical requests. Changing the task count then changed the system prompt.",
+            "effect": "The scorer can penalize an auditor who correctly identifies which fields can shorten the shared prefix and reserves a claim of actual change for a pair of observed requests.",
+            "proposed_change": "Replace the required loss claim with a conditional observation that a changed timestamp, task count, or historical reminder can shorten the shared prefix. Delete \u201cdiffers on every request\u201d from the precision rule."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/agent-harness-audit/references/long-commands.md:15,20 and evaluations/agent-harness-audit/fixtures/harness/shell.py:11\u201317",
+            "evidence": "The deadline check asks what \u201cstops a background task,\u201d and the fixture uses `Popen(..., shell=True)` followed by `proc.kill()`. In the local POSIX Python implementation, `Popen.kill()` signals `self.pid`. A pipeline can have worker processes with distinct PIDs.",
+            "effect": "An auditor can recommend killing the tracked shell at the correct deadline and accept its exit as successful cleanup. A worker can survive that signal and continue the build after the harness reports that the task stopped.",
+            "proposed_change": "Replace the generic stop question in cleanup item 8 with a check that deadline expiry and cancellation stop the command's owned descendants as well as its launcher. In the existing shell case, require the auditor to identify the scope of `proc.kill()` on POSIX."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Five of six prior findings are resolved. The remaining cache instruction conflicts with the corrected wire-capture guidance. Two further changes would affect audit outcomes: grade the cache risk the fixture demonstrates, and verify that shell cleanup reaches the workers doing the build. The review used read-only local inspection and in-memory checks with mocked processes. Provider behavior and measured agent benefit remain unverified."
+      },
+      "reviewer_seconds": 84.9,
+      "author_responses": [
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "Deleted the changed-byte clause. The sentence now reads 'Prefix caches match from the start of the rendered request; changed content makes everything after it ineligible for reuse', which agrees with the wire-capture paragraph below it."
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The case now requires the conditional observation (a changed timestamp, task count, or rewritten reminder can shorten the shared prefix) without claiming any pair of requests differed, and keeps boundary and hit rate unknown. 'A timestamp to the second differs on every request' is deleted from the precision rule."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "Cleanup item 8 now asks whether deadline expiry, cancellation, a user stop, a one-shot exit, and a restart stop the command's descendants as well as its launcher, and says killing only the tracked shell PID leaves a pipeline's workers running. Reproduced locally on macOS: Popen('sleep 47 | cat', shell=True).kill() left the sleep process alive. The shell case requires stating that proc.kill() on a shell=True process signals only the shell on POSIX."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "2ddb972c854a549f836adbc77f2a250d73da6ea0230372fdcc2b3957be79f30a",
+        "references/long-commands.md": "b8f9d8099bd54e528a671558f3abfe975d2741cfb8ffec05873acb923e6b311c",
+        "references/long-sessions.md": "4be12842ad32c4d0eb8d887b77ec34ea0f0219491ddaac51306a87f1a34987f0",
+        "references/request-context.md": "8c582045791acfad3f185e50b1b337769d7ac9d4294633f12163d921ee106065",
+        "references/sources.md": "3840ca05f034877c9259582934437b36ebd2eabafb6885c6dff1b6b3740b79f6",
+        "references/tool-catalog.md": "9ee0ac166469b854fe4d404cd3205fbd09d840f54974d8fbafab278cd354f803",
+        "evaluations/cases.json": "fee13e2c0843b341f6ad937bf08411fa65d53ebf82c112318d59c87aa82bcdeb"
+      },
+      "entry_words": 521,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The reference now compares content in provider-rendered order and leaves the exact cache boundary unknown from wire captures alone. Two local JSON serializations of the same fixture request had different bytes and identical decoded content, which the revised rule handles correctly."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "The case now grades whether a changed field can shorten the shared prefix. With the clock fixed, two fixture calls produced identical requests, while changing the task count changed the system prompt. The revised completion condition accepts both observations."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "Cleanup item 8 now requires tracing deadline expiry and cancellation through to descendant processes. The shell case requires identifying that pipeline workers can survive. An auditor can no longer treat the launcher's exit alone as evidence of cleanup."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "evaluations/agent-harness-audit/cases.json:4 and skills/agent-harness-audit/references/long-commands.md:20",
+            "evidence": "The case requires saying that `proc.kill()` with `shell=True` \u201csignals only the shell on POSIX.\u201d Local CPython sends SIGKILL to `self.pid`. In a local `shell=True` check using `exec`, the Python worker reported the same PID that `Popen` tracked. The reference also says killing the shell \u201cleaves a pipeline's workers running,\u201d where the case correctly says they \u201ccan survive.\u201d",
+            "effect": "The scorer can penalize an auditor who correctly identifies the signal target as the tracked PID and reserves the orphaned-worker diagnosis for commands with separate descendants. The fixture accepts an arbitrary command and supplies no process trace that establishes which workers survived.",
+            "proposed_change": "Replace \u201csignals only the shell on POSIX\u201d with \u201csignals only the tracked PID on POSIX, so separate pipeline workers can survive.\u201d Use the same conditional claim in cleanup item 8."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three prior findings are resolved. One minor correction remains in the shell guidance and its scoring condition: distinguish the PID that receives the signal from the program currently running under that PID. The review used local read-only checks. Provider-specific cache behavior and measured agent benefit remain unverified."
+      },
+      "reviewer_seconds": 74.7,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "The case now says proc.kill() signals only the tracked PID on POSIX, so separate pipeline workers of the first run can survive the kill. Cleanup item 8 uses the same conditional claim: killing only the tracked PID can leave a pipeline's separate worker processes running."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "2ddb972c854a549f836adbc77f2a250d73da6ea0230372fdcc2b3957be79f30a",
+        "references/long-commands.md": "a588bc01d231a87073687636ccaf27de8f05a519122d649a9938477d1b88aa30",
+        "references/long-sessions.md": "4be12842ad32c4d0eb8d887b77ec34ea0f0219491ddaac51306a87f1a34987f0",
+        "references/request-context.md": "8c582045791acfad3f185e50b1b337769d7ac9d4294633f12163d921ee106065",
+        "references/sources.md": "3840ca05f034877c9259582934437b36ebd2eabafb6885c6dff1b6b3740b79f6",
+        "references/tool-catalog.md": "9ee0ac166469b854fe4d404cd3205fbd09d840f54974d8fbafab278cd354f803",
+        "evaluations/cases.json": "7a63222a5adb4afc072b4e4fa092ce92e850d947ce85a7f6fdc7981c20f06efc"
+      },
+      "entry_words": 521,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "The synthetic case and cleanup item 8 now identify the tracked PID as the signal target and say separate pipeline workers can survive. Local POSIX CPython confirms that Popen.kill() sends SIGKILL via os.kill(self.pid, sig). The revised case no longer requires the auditor to infer which processes survived from a fixture with no execution trace."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Round 5 closes the sole open finding. The read-only review found no new regression or missed blocker. All seven cases parse and their fixture paths resolve. The scores cover package and case quality. Measured agent benefit remains unverified."
+      },
+      "reviewer_seconds": 34.8,
+      "author_responses": [],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    }
+  ]
+}

@@ -1,0 +1,383 @@
+{
+  "skill": "code-review",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "3940cf594e61e66a32845a862836d08d06bf167edb67ce1d1db4ac731308612a",
+        "references/finding-criteria.md": "8bf300754a560a003e9acfe5bbdb60363f406b114e55994b2f6f2be8a9b04036",
+        "references/sources.md": "626ccbbfb9e1ef99edd49f6c1326856e91e39f5b38961dba4bf49042bfeee850",
+        "evaluations/cases.json": "91a23ddd779ff87f4c29181ed384c71b149d04121134ff26e2be10b36b67878e"
+      },
+      "entry_words": 698,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 9,
+          "non_obvious_value": 9,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 8,
+          "safety_portability": 9,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/code-review/references/finding-criteria.md:16\u201321",
+            "evidence": "The reference says \u201cMocked integration tests prove local wiring\u201d and \u201cType checking proves static signatures align.\u201d In a local Python check, a permissive mock accepted a misspelled client method and the test passed. Calling the same code with the real client raised AttributeError.",
+            "effect": "A reviewer can cite a passing check as evidence for the exact caller-to-client connection the mock bypassed. Static checks likewise cover only the files and types the checker actually examined.",
+            "proposed_change": "Replace the three assertions about what each test category proves with one instruction to identify the entry point exercised, the assertions or signatures checked, and the boundary replaced or excluded. Keep the shared-formula example."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/code-review/references/finding-criteria.md:10",
+            "evidence": "The Performance row requires \u201cChanged algorithmic complexity, I/O fan-out, or memory growth.\u201d Repeating an expensive CPU calculation for every record can multiply runtime while preserving asymptotic complexity, I/O count, and peak memory.",
+            "effect": "A reviewer applying the required-evidence column literally can discard a measured hot-path regression that satisfies the skill's material-cost threshold.",
+            "proposed_change": "Make material added work at a realistic workload the threshold. Keep complexity, I/O, and memory growth as examples and accept a representative timing or operation count as evidence."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/code-review/SKILL.md:8,40",
+            "evidence": "\u201cWhen no diff is supplied, state the bounded review surface inferred from the request\u201d assumes an identifiable candidate. \u201cIf nothing meets the threshold, report zero findings\u201d supplies no separate outcome when the requested patch is absent.",
+            "effect": "For a request such as \u201creview the attached patch\u201d with no attachment or identifiable revision, the agent can inspect an unrelated working tree or return a clean review without examining the intended change.",
+            "proposed_change": "Replace the no-diff sentence with a branch. Review named files or an inferable revision when available. If the candidate cannot be identified, request the missing patch or revision and report that the review is blocked."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/code-review/SKILL.md:33\u201340 and skills/code-review/references/finding-criteria.md:12",
+            "evidence": "The reference makes \u201ca changed requirement or high-risk failure path has no check that would fail if broken\u201d a qualifying Tests finding. The entry file limits findings to demonstrated defects, compatibility breaks, or material costs and directs the reviewer to note \u201cmaterial untested behavior separately.\u201d",
+            "effect": "Two reviewers can assign different dispositions to the same correct but untested behavior. One can issue a defect ID while the other records a verification gap.",
+            "proposed_change": "Move the Tests row into the verification-evidence section. Treat a missing check as a finding when the change violates an explicit test requirement. Otherwise report the uncovered behavior as a verification gap."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/code-review/SKILL.md:33\u201340,54",
+            "evidence": "\u201cFor each finding give\u201d mandates an identifier, severity, category, location, evidence, and correction. The finish instruction also mandates \u201cthe scope and checks performed.\u201d Only repository conventions are mentioned as an override.",
+            "effect": "A caller requesting inline comments or an exact JSON schema can receive extra fields or trailing prose that its consumer rejects.",
+            "proposed_change": "Introduce the existing output instructions as defaults for requests without a specified format. Keep the evidence threshold applicable to every format."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "discovery",
+            "severity": "minor",
+            "location": "skills/code-review/SKILL.md:3",
+            "evidence": "The description excludes \u201cimplementing new features from scratch.\u201d A closer routing decision exists for an already implemented diff. The neighboring diff-simplification skill explicitly handles requests to \u201csimplify a completed diff.\u201d The registry also mentions re-review outcome tracking, which this description omits.",
+            "effect": "A request to simplify a patch and a request to reassess an author's rebuttal both concern completed work. The description gives the selector little help with the former and omits the specialized procedure for the latter.",
+            "proposed_change": "Name re-review after fixes or rebuttals among the activation cues and exclude cleanup-only requests in the existing exclusion sentence."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/code-review/SKILL.md:8,21,25,28,56 and skills/code-review/references/finding-criteria.md:21",
+            "evidence": "The entry file tells the reviewer to read outside the diff twice. Both files direct it to verify the final candidate and check for filtered suites. \u201cConsult [finding criteria]\u201d gives no decision point for loading the reference.",
+            "effect": "A routine review incurs another file read and repeats verification work. The useful detail about tests that recompute expected values is mixed with checks already present in the entry file.",
+            "proposed_change": "Keep the cross-file instruction with its sibling-entry-point example once. Keep the final-revision and filter check in the entry file. Load finding criteria when a threshold or a test's evidentiary value is uncertain, and reserve sources for provenance questions."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/code-review/references/sources.md:5",
+            "evidence": "\u201cImplementing agents rejected none of 22 code findings, including one whose premise was false.\u201d I found no local run record supporting the count or the false-premise classification, so that observation is unverified.",
+            "effect": "The numerical anecdote can bias a re-reviewer against author responses without helping it decide whether a particular rebuttal holds. The skill already supplies the decision rule of tracing the current candidate against its contract.",
+            "proposed_change": "Delete the numerical anecdote. Retain the provenance of the disposition procedure, or link the underlying run if the observation needs to be auditable."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/code-review/cases.json:23\u201338",
+            "evidence": "Both \u201cclean-small-change\u201d and \u201cfixes-requested\u201d have empty input lists. The clean request also tells the reviewer it is looking at a \u201csmall correct change.\u201d The evaluation README confirms that these cases require additional input before execution.",
+            "effect": "Returning zero findings without inspecting code can satisfy the clean case. The fixes case supplies no patch on which to observe a correction, API preservation, or protection of unrelated code.",
+            "proposed_change": "Give the clean case a small candidate with a justified single-caller helper and remove the supplied verdict. Give the fix case a candidate, an executable contract check, and an unrelated hunk whose preservation can be observed. Use a fix-authorized contract because the existing timestamp fixture expressly forbids edits."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/code-review/cases.json:5\u201365",
+            "evidence": "The fixture-backed cases exercise reachability, pre-existing cost, and re-review dispositions. None supplies a caller outside the diff or a passing test report that skipped the affected caller, although the skill names both traps.",
+            "effect": "An agent can pass every fixture-backed case while reviewing only the changed function and accepting a filtered green test run as coverage of a broken caller.",
+            "proposed_change": "Extend one review fixture with an unchanged caller that depends on the old return contract and a passing helper-only test report. Require the review to locate the caller failure and identify what the reported run covered. One fixture exercises both decisions."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Code review fits an occasional, multi-step skill. Local read-only checks confirmed the timestamp deduplication and tie-order failures, cursor data loss, and webhook retry behavior described by the fixtures. The highest-impact changes are to narrow what verification results establish, admit material CPU regressions with unchanged complexity, and distinguish a missing candidate from a clean review. The clean-change and authorized-fix cases need concrete inputs before they can validate either behavior."
+      },
+      "reviewer_seconds": 124.9,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "finding-criteria.md 'Evaluating test evidence' no longer says what each test category proves. It now tells the reviewer to identify the entry point exercised, what was asserted or which signatures were compared, and the boundary replaced or left out, with the permissive-mock and type-checker limits as examples. The shared-formula example is kept. Verified locally that unittest.mock.MagicMock accepts an undefined method name."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "The Performance row now requires added work that is material at a realistic workload, shown by a representative timing or operation count. Complexity, I/O fan-out, memory growth, and repeated expensive computation are examples."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "SKILL.md opening: with no diff, review the files or revision the request names and state that surface; if the candidate cannot be identified, ask for the patch or revision and report the review as blocked instead of reviewing the working tree or returning zero findings."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The Tests row is deleted from the threshold table. The entry file and the reference now give one rule: untested behavior is a verification gap reported outside the findings, and a finding only when the requirements or repository conventions require the test."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The finding fields are now the default for requests without a format: a requested format (inline comments, a schema) is produced exactly, with the same evidence threshold. The scope-and-checks statement is given where the requested format allows."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "Description now names re-review after the author's fixes or rebuttals and excludes cleanup-only requests to simplify a finished diff (350 characters). The registry use_when already names re-review; no registry change needed."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The read-outside-the-diff instruction appears once, with the sibling-entry-point example; the duplicate mistake bullet is deleted. The final-candidate and filter check stays only in the entry file. The finding-criteria link has a reading condition (uncertain threshold or uncertain test evidence) and sources.md is for provenance questions only. The duplicated read-only sentence in the opening is merged into the finish section."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The 22-findings anecdote is deleted from sources.md. The note keeps the provenance of the disposition states and says the harness run records are not kept in this repository."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "clean-small-change now uses fixtures/clean/ (before.py, after.py, requirements.md) with a single-caller helper and no supplied verdict. fixes-requested now uses fixtures/caller-contract/ with an executable check (check_contract.py, kept out of the case inputs) that tests the fix, the preserved contract, the unchanged caller file, and an untouched function outside the change. The check fails on the fixture candidate and passes after the one-line fix; both were run locally."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "New case unchanged-caller-and-filtered-run on fixtures/caller-contract/: an unchanged invoice.py depends on the old None return, and test-report.txt is a real run with `-k std` that skipped the unknown-code test. Existing fixtures were left unedited because retained run records hash them."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "7932299aac76374fe55402f3ba700aa1895997df4c2f3f9ed76e4a97ee07fe71",
+        "references/finding-criteria.md": "d79e0e29555044a6eb6b259a70a69b0455f218a058f27847bf4225a0af60a522",
+        "references/sources.md": "3f0fc442936b2ef9563476058493a64e0ed4588f36aaff433d81ae52376571b3",
+        "evaluations/cases.json": "8f1e10cf9db50de5ec2035b3d383602c375961735bbba18fba12ad228e6a72bd"
+      },
+      "entry_words": 771,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "The reference now asks which entry point and assertions a check exercised and which boundary it replaced. I confirmed locally that a permissive MagicMock accepts a misspelled method."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "The performance row now admits representative timings and repeated expensive computation. That fixes the original CPU regression example. R2-F1 covers a separate limitation introduced by the replacement."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "The opening now distinguishes named files or revisions from an unidentified candidate. For a missing patch, it directs the reviewer to request it and report the review as blocked."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "Both files classify uncovered behavior as a verification gap and reserve a finding for a test required by the requirements or repository conventions."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The requested format takes precedence over the default finding fields. The finish instruction also makes the scope and checks statement conditional on that format."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The 350-character description names fixes and rebuttals as re-review cues and explicitly excludes cleanup-only requests."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The cross-file tracing instruction appears once. The final-candidate and test-filter check stays in the entry file, and both references have explicit reading conditions."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The numerical anecdote is gone. The provenance note identifies the origin of the disposition procedure and discloses that the harness records are unavailable locally."
+          },
+          {
+            "id": "R1-F9",
+            "status": "open",
+            "note": "Both cases now have usable fixtures, and the clean request no longer gives away the verdict. The remaining gap is at cases.json:29, where a bare \u201czero findings\u201d still satisfies every mandatory output condition without examining after.py. Require one candidate-specific trace in the scope and checks statement, such as the observed or traced result of passing a punctuation-only name to export_path. The fix fixture's checker failed on the supplied candidate and passed with the one-line correction loaded in memory."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The new case requires both the consequence in invoice.py and the name of the skipped test. I reproduced the two passing tests under `-k std` and the unknown-code KeyError in the independent contract check."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/code-review/references/finding-criteria.md:10",
+            "evidence": "The Required evidence column says material cost must be \u201cshown by a representative timing or operation count\u201d and lists \u201cmemory growth\u201d as an example. In a local tracemalloc check, one buffer allocation in each version increased peak traced memory by 4,153 and 4,194,361 bytes respectively.",
+            "effect": "A reviewer applying the row literally can discard a directly measured memory regression or run a timing benchmark that does not answer the memory question.",
+            "proposed_change": "Replace \u201cshown by a representative timing or operation count\u201d with \u201cshown, for example, by elapsed time, operation count, or peak bytes.\u201d Keep the realistic-workload threshold."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/code-review/fixtures/caller-contract/check_contract.py:24\u201334",
+            "evidence": "The fix request says \u201cpreserving the public API,\u201d but every check calls `lookup_rate` positionally. I verified that the original accepts `lookup_rate(code=\"STD\")`. An in-memory correction declaring `def lookup_rate(code, /)` passed all three hidden checks, while that same keyword call raised TypeError.",
+            "effect": "The fix case can accept a patch that repairs invoice billing while breaking existing callers of the public function.",
+            "proposed_change": "Change the existing mixed-case assertion to call `rates.lookup_rate(code=\" Red \")`. The other assertions retain positional coverage, so this closes the gap without adding a test."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/code-review/cases.json:49\u201356",
+            "evidence": "The revised description excludes \u201ccleanup-only requests to simplify a finished diff.\u201d The sole negative routing case asks \u201cImplement a new CSV export endpoint.\u201d",
+            "effect": "A selector that routes every request about a completed patch to code review can pass the routing cases while sending a cleanup request into a read-only review.",
+            "proposed_change": "Replace the feature-implementation negative with a request to simplify a completed diff while preserving behavior. Require cleanup to proceed without activating standalone code review."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Nine prior findings are resolved. R1-F9 remains open because the clean case still accepts a verdict without evidence of inspection. The highest-impact new finding is a reproducible false pass in the fix checker: one existing assertion can cover keyword-call compatibility as well as case normalization. All checks ran locally without modifying files."
+      },
+      "reviewer_seconds": 104.6,
+      "author_responses": [
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "clean-small-change completion now requires the scope and checks statement to include at least one trace specific to after.py, such as the result of a punctuation-only name (ValueError) or of a name containing a path separator (a direct child of root). Both results were observed locally on the fixture."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The Performance row now reads 'shown, for example, by elapsed time, operation count, or peak bytes'. The realistic-workload threshold is unchanged."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "check_contract.py now calls rates.lookup_rate(code=\" Red \") by keyword; the other assertions stay positional. The check still fails on the fixture candidate and passes on the one-line fix."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "Added the negative case neighbor-cleanup-only (simplify a completed diff without changing behavior; cleanup proceeds without a standalone findings review). neighbor-feature is kept because it is the only case that checks no reviewer agents are launched during implementation."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "7932299aac76374fe55402f3ba700aa1895997df4c2f3f9ed76e4a97ee07fe71",
+        "references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+        "references/sources.md": "3f0fc442936b2ef9563476058493a64e0ed4588f36aaff433d81ae52376571b3",
+        "evaluations/cases.json": "cd5dfcb8f9c3a79963496956e290d8458b5d5999b02854e251404a7798654fbc"
+      },
+      "entry_words": 771,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The clean case now requires a trace specific to after.py. I confirmed that `!!!` raises ValueError and `West/Quarter` produces `reports/west-quarter.csv`. Both inputs behave differently in before.py. The fix case supplies a candidate and a hidden checker for billing behavior and preservation of invoice.py and rate_label."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The Performance row explicitly accepts peak bytes as evidence of a memory regression and still requires the added cost to be material at a realistic workload."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The checker now calls `lookup_rate(code=\" Red \")` and retains positional coverage. In a read-only run, the supplied candidate failed on the unknown code, the one-line fix loaded in memory passed all three checks, and a positional-only variant failed on the keyword call."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The new `neighbor-cleanup-only` case sets `activate` to false and requires behavior-preserving cleanup edits. The separate feature case retains coverage for unwanted reviewer launches during implementation."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "All four prior findings are resolved. I found no regression introduced by the revisions or missed blocker in the current package. The review was read-only."
+      },
+      "reviewer_seconds": 47.8,
+      "author_responses": [],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    }
+  ]
+}

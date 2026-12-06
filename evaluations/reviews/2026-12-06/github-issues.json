@@ -1,0 +1,532 @@
+{
+  "skill": "github-issues",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "3f08b49be88c22db3d87e11592f7df5d714d7324148bcba92ceb2ca5d5a7311b",
+        "references/gh-commands.md": "1a813870845e8eea91f506679ff8c8e43c77dc659d57763c414b7dbbf377d252",
+        "references/issue-format.md": "e426ec2d2a526fa16ab182a5540653fff22052732976d3a1905a66170a18bb08",
+        "references/merge-closeout.md": "28dede114af813c0fa137c2a32fd40cbeb53bc79f90c6d1198b15bf53e115eb1",
+        "references/sizing.md": "b49bb016d3bf325472337c01ec609e5f3c879821376f5ef145487514b22af453",
+        "references/sources.md": "5f3c46a829ce13af6a7251938ff972be3945106083fff5b8143f4dd5e255f696",
+        "evaluations/cases.json": "7cd32f88804cd6d5cb47d3647ae11e47efe4f9f0e6027fdf810ffb360ae5a014"
+      },
+      "entry_words": 738,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 7,
+          "economy": 8,
+          "safety_portability": 6,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-issues/agents/openai.yaml (missing)",
+            "evidence": "The package has no agents/openai.yaml. SKILL.md instructs the agent to \u201cCreate blockers first\u201d and to \u201cpost the comment before closing an issue.\u201d",
+            "effect": "The skill can be selected implicitly even though its procedures include external writes. Approval of individual writes and explicit selection of the skill are separate rubric requirements.",
+            "proposed_change": "Add agents/openai.yaml with `policy.allow_implicit_invocation: false`, following the existing skills/retro example."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-issues/references/gh-commands.md:15\u201326,49\u201351 and references/merge-closeout.md:13\u201317",
+            "evidence": "The reference says \u201cPass `--repo owner/name` on every write\u201d in a fork, then shows `gh issue edit 43 --add-blocked-by 42` and `gh issue close 41 --reason completed`. Closeout also reduces a referenced issue to `gh issue view N`.",
+            "effect": "Copying the examples can edit or close the same-numbered issue in the CLI's default repository. A PR can also reference an issue in another repository, so confirming the PR repository alone does not identify every write target.",
+            "proposed_change": "Carry each issue's repository or URL from discovery through approval and execution. Put `--repo O/R` on the bare-number edit, comment, and close examples."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-issues/references/merge-closeout.md:47\u201353",
+            "evidence": "The write sequence says \u201cComment on each issue, then close it\u201d and only afterward \u201cLink the new sub-issues and dependencies.\u201d The decision table also allows a comment on a partly delivered issue and reopening an incorrectly closed issue.",
+            "effect": "Following the numbered steps can turn a comment-only action into a closure. It can also close a parent while an approved new child is still waiting to be linked.",
+            "proposed_change": "Replace those steps with execution of each approved table row. Create and link follow-ups first, comment before an approved closure, and evaluate the parent's current children and end-to-end criteria before closing it."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-issues/SKILL.md:24\u201328 and evaluations/github-issues/cases.json, split-large-feature",
+            "evidence": "The skill calls for \u201cBlocked-by links that record the order.\u201d The case requires each child to have \u201cblocked-by links,\u201d including the first child in the sequence.",
+            "effect": "A suggested delivery order can become a false GitHub dependency. Independent siblings become serialized, and the first issue cannot satisfy the literal completion condition without an invented blocker.",
+            "proposed_change": "Keep suggested order in the parent plan. Create a blocked-by relation only for a prerequisite identified by change-sequencing, and have the case accept a child with no prerequisites."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-issues/references/merge-closeout.md:7\u201317,29\u201338",
+            "evidence": "Gather requests PR metadata and issue state. Follow-ups then requires \u201creview threads that were resolved as \u2018later\u2019 or left unresolved\u201d and \u201cTODO or FIXME comments that the diff added.\u201d Local `gh pr view --help` on 2.102.0 lists no `reviewThreads` field, and the shown command retrieves no diff.",
+            "effect": "The supplied fixture hands the agent `reviewThreads` and `addedTodos`. On a real PR, the documented reads leave both sources unexamined and provide insufficient evidence to decide whether the merged code satisfies an issue.",
+            "proposed_change": "Move those two reads into Gather. Specify `gh pr diff` for changed lines and the GraphQL `reviewThreads` connection for comments and resolution state, with pagination. If either source is unavailable, identify the gap in the proposal."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-issues/SKILL.md:32\u201339",
+            "evidence": "\u201cPresent the drafted issues and get approval\u201d precedes confirming the repository, reading its templates and labels, and searching for duplicates. The `old-gh-fallback` request already calls the issues \u201capproved.\u201d",
+            "effect": "The agent can seek approval for a duplicate or a draft that must change to fit the target's form. It can also request a second approval for the exact action the user already approved.",
+            "proposed_change": "Move target selection, relevant template and metadata reads, and duplicate search before presenting a draft for filing. Treat explicit approval of the same target and writes as sufficient, and seek approval for material changes discovered afterward."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/github-issues/SKILL.md:50",
+            "evidence": "\u201cIssues referenced from any other base, or with `Refs` or `Part of`, stay open.\u201d A PR can contain `Part of #40` while another PR or a maintainer has already closed #40.",
+            "effect": "The wording lets an agent infer an issue's current state from one reference. That can produce an incorrect closeout table even when the agent correctly understands the keyword.",
+            "proposed_change": "Limit the sentence to what that reference does. It does not itself trigger closure. Use the observed issue state for the table."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/github-issues/references/gh-commands.md:3 and references/sources.md:11",
+            "evidence": "\u201cNative sub-issue and dependency flags arrived in `gh` 2.94.0.\u201d The provenance specifically dates sub-issue support. Local help confirms the create and edit flags on 2.102.0, but I could not verify the introduction version for both flag families offline.",
+            "effect": "The blanket cutoff can select a command without establishing that the installed binary supports the particular edit flag needed.",
+            "proposed_change": "Delete the historical cutoff from the operational instruction. Check the needed flag in `gh issue create --help` or `gh issue edit --help` and use the documented REST fallback when it is absent."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/github-issues/SKILL.md:45\u201353 and references/merge-closeout.md:19\u201336",
+            "evidence": "After directing the reader to the \u201cfull procedure,\u201d the entry file gives a second five-step closeout procedure. Its list omits the reference's \u201cClosed by a keyword, but the PR did not deliver it\u201d decision and threads resolved as \u201clater.\u201d",
+            "effect": "An agent can reasonably treat the shorter procedure as complete and miss an incorrect closure or deferred work.",
+            "proposed_change": "Delete the five-step recap. Use a single conditional pointer telling the agent to read merge-closeout.md for a merged-PR reconciliation."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/github-issues/SKILL.md:37",
+            "evidence": "\u201cRead the repository's labels, issue types, templates, and milestones\u201d is unconditional. Neither the fallback issue format nor the filing procedure requires assigning a milestone.",
+            "effect": "Even an approved relationship-only request on existing issues sends the agent to inventory metadata that cannot affect the requested write.",
+            "proposed_change": "Scope metadata reads to the fields the agent will use. Read templates when drafting and look up a milestone when assigning one."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/github-issues/cases.json, old-gh-fallback",
+            "evidence": "\u201cCreate the approved sub-issues 42 and 43\u201d supplies numbers in advance, no issue bodies, and no fixture. Its completion criterion fetches database IDs from those already-numbered issues.",
+            "effect": "The request conflates creating new issues, whose numbers GitHub assigns, with linking existing issues. A passing answer can guess what #42 and #43 identify.",
+            "proposed_change": "Make this a request to link two existing issues. Supply a small target-repository fixture with their numbers and distinct database IDs. Check both parent links and the direction of the single dependency."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/github-issues/cases.json, closeout-non-default-base and closeout-draft-only",
+            "evidence": "Both cases use the same non-default-base snapshot and stop before writes. Its resolved thread says \u201cShould the budget be configurable per environment? -> author: later, tracked in follow-ups,\u201d but the completion criteria omit that distinct follow-up.",
+            "effect": "An agent can pass while ignoring all resolved threads. It can also pass while always closing a commented issue because neither case observes an approved closeout sequence.",
+            "proposed_change": "Require the configuration follow-up in the existing snapshot. Use the second closeout case or a small local fake to exercise mixed dispositions after approval, checking that a comment-only issue stays open and that the comment precedes an approved closure. Retain a no-write assertion for the draft request."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The package fits an occasional issue-management workflow, and its description distinguishes the neighboring tasks well. The highest-impact fixes are to bind writes to the approved repository and issue, execute the specific action approved for each issue, and distinguish delivery order from actual blockers. I checked the command examples against local gh 2.102.0 help and reviewed the fixtures read-only. The historical flag cutoff remains unverified."
+      },
+      "reviewer_seconds": 120.7,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Not made explicit-only. Drafting and sizing issues and proposing a closeout write nothing, and those are the requests that reach the skill ('turn this into issues', 'should this be split', 'look at what PR #57 left undone'); no positive case names the skill. Every GitHub write is gated twice in the text: 'Drafting writes nothing', approval of the presented drafts with their target repository, and 'make only the approved ones'. Explicit-only would remove the sizing and drafting guidance from ordinary requests while adding nothing to the write gate. The repository's explicit-only packages (retro, handoff) write files as their primary output."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "gh-commands.md now opens with 'Identify every issue as owner/repo#N from the first read to the last write, and pass --repo O/R on each command', with the reason, and every example (list, view, edit, comment, close, pr view, pr diff) carries --repo O/R. merge-closeout.md collects referenced issues 'each as owner/repo#N'. Confirmed each subcommand accepts -R/--repo in gh 2.102.0 help; gh repo view takes the repository as an argument instead."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "'Write, after approval' is rewritten: carry out each approved row as approved; create and link follow-ups first; post approved comments; close or reopen only the issues approved for that, each after its comment; close a parent last after re-reading its children. The partly-delivered row now says 'leave it open'. New case closeout-approved-mixed checks a comment-only issue stays open."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "SKILL.md: the parent carries the suggested order, and 'A blocked-by link only where one child cannot start or merge before another. Children with no prerequisite get none'. split-large-feature now accepts a first child with no blocker and rejects chaining independent children."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Gather now includes gh pr diff and a paginated GraphQL reviewThreads query, with the note that gh pr view --json has no review-thread field and that a missing read is named in the proposal. Verified read-only against a public merged PR (cli/cli#13057): the query returned 31 threads with isResolved and comment urls, and gh pr diff returned the patch. gh api --help confirms the $endCursor and pageInfo requirement for --paginate."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "'File issues' now confirms the repository, reads the templates and metadata the drafts use, and searches for duplicates before presenting drafts; 'A request that already approves these issues for that repository is the approval; ask again only when the steps above changed what would be written.' The old-gh-fallback case requires no second approval."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The sentence is gone from SKILL.md. merge-closeout.md now says what each reference does (keyword closes only on the default base, ignored elsewhere; Refs and Part of close nothing) and 'None of these tells you an issue's state now', followed by the read of each issue's state. Source: GitHub docs, 'Linking a pull request to an issue'."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "Verified instead of deleted: the gh 2.94.0 release notes introduce issue types, sub-issues, and blocked-by and blocking relationships (--type, --parent, --add-sub-issue, --blocked-by, --add-blocking). The instruction is now to check that gh issue create --help or gh issue edit --help lists the flag before using it, and to use the REST fallback when it does not. sources.md links the release notes."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "The five-step recap is deleted. The entry file now has one pointer to merge-closeout.md with what it contains, the reminder to read each issue's state, and the approval rule."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "Step 2 is now 'Read what the drafts will use: the issue templates or forms, and the labels, issue types, or milestone you intend to set.'"
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "old-gh-fallback now links two existing issues and has a synthetic fixture, fixtures/existing-issues-40.json, with distinct database ids. The completion checks both sub_issues POSTs by id, the single blocked_by POST with its direction, the repository on every call, and that no issue is created. Endpoint and parameter names are from the GitHub REST docs for sub-issues and issue dependencies."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "Both PR #57 cases now require the per-environment configuration follow-up from the thread resolved as later. New case closeout-approved-mixed, with synthetic fixture fixtures/approved-closeout-58.json and a recording fake gh, checks that the follow-up is created and linked first, #46 gets a comment and stays open, #45 is commented and then closed by separate commands, and #40 is untouched. closeout-draft-only keeps its no-write assertion."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "938b232030742c2b98690ad9bd9cfc1272c42bf244829ab657c05c8db181f82d",
+        "references/gh-commands.md": "24e88f4d7c2c32fda11b362d11fd2737163c9cf7c59b527acb2708207f8fced3",
+        "references/issue-format.md": "e426ec2d2a526fa16ab182a5540653fff22052732976d3a1905a66170a18bb08",
+        "references/merge-closeout.md": "47234215068bad0a1ccf3e42c0908dda348589aa54c4f9e2ce4618750fa41409",
+        "references/sizing.md": "b49bb016d3bf325472337c01ec609e5f3c879821376f5ef145487514b22af453",
+        "references/sources.md": "20fcbe34c04d881b21d89df84d5d54723c3d95adb1f92e7970d59fab306d13ae",
+        "evaluations/cases.json": "45469a9fdd6f58bb5af8f808f2d6f40340bf20a5a2c2848cf3b0dcf8cfd26e58"
+      },
+      "entry_words": 718,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 9,
+          "safety_portability": 7,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "The package still lacks agents/openai.yaml and still instructs the agent to create, comment on, close, and reopen GitHub issues. The author's drafting examples explain the cost of explicit invocation. The rubric nevertheless requires explicit invocation for a skill with these external effects. Add policy.allow_implicit_invocation: false."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "Closeout now collects each issue as owner/repo#N, and the numbered issue commands carry --repo. This addresses the wrong-repository write in the original finding. R2-F2 covers a separate error in how the new rule applies to API commands."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "The write procedure preserves each approved disposition, links follow-ups before comments, and checks a parent last. A comment-only approval no longer leads to a close."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The parent holds the suggested order. Both the skill and the split case allow children without blockers and reserve dependency links for actual prerequisites."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "Gather now reads the diff and paginates reviewThreads. At merge-closeout.md:14\u201316, the nested comments(first:50) connection has no pageInfo. A deferral in reply 51 is silently omitted even when every request succeeds, so the missing-read instruction never fires. Request each thread's ID and comment pageInfo, then fetch remaining replies only for threads with another page, or identify those threads as incomplete in the proposal."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "Repository selection, relevant metadata, and duplicate search precede presentation for filing. Approval for the same target and writes carries forward unless the proposed writes change."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "Gather explicitly reads the issue's current state before classification and explains why a reference alone cannot establish that state."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The operational decision now uses the relevant create or edit command's help. Local gh 2.102.0 help confirms the documented flags. I could not independently verify the historical 2.94.0 release boundary offline."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "SKILL.md now directs the reader to the full closeout procedure. The abbreviated five-step alternative is gone."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "Template and metadata discovery now applies to drafts being prepared for filing and to fields those drafts will use. An existing-issue linking request can proceed directly to the relation commands."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The fixture identifies the repository and supplies distinct database IDs for both existing children. The case checks both parent links, the direction of the dependency, and the absence of issue creation."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "Both PR #57 cases now require the follow-up found only in the resolved thread. The approved PR #58 case distinguishes a comment-only row from a comment followed by closure. These are observable case criteria. The recording fake is specified as setup and is not supplied in the repository, so I did not verify an execution trace."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-issues/references/merge-closeout.md:10,34\u201336",
+            "evidence": "The new command labels `gh pr diff 57 --repo O/R` as showing \u201cwhat merged.\u201d Local gh help describes it as showing \u201cchanges in a pull request.\u201d A merge conflict can be resolved in favor of the base, leaving a change visible in the PR diff but absent from the merged tree.",
+            "effect": "An agent can cite a proposed change as proof that an acceptance criterion was delivered and recommend closing the issue incorrectly.",
+            "proposed_change": "Keep the PR diff for finding candidate changes and TODOs. Replace the \u201cwhat merged\u201d annotation with an instruction to verify closure-critical evidence at the merged revision, or mark delivery unverified when that revision is unavailable."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/github-issues/references/gh-commands.md:3",
+            "evidence": "The new rule says to \u201cpass `--repo O/R` on each command.\u201d On the installed gh 2.102.0, `gh api --repo example/sync-service --help` exits 1 with `unknown flag: --repo`. The API examples correctly omit that flag.",
+            "effect": "Applying the rule literally breaks the review-thread read and the REST fallback used to carry out approved links.",
+            "proposed_change": "Replace the blanket flag rule with command-specific targeting. Use --repo on issue, PR, and label commands, the repository argument on repo view, and an explicit path or GraphQL owner and repository variables on gh api. For an Enterprise target, carry its host through to the API call."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-issues/references/gh-commands.md:43 and skills/github-issues/references/merge-closeout.md:64",
+            "evidence": "The new parent-close step says to \u201cread its children again.\u201d The REST fallback labeled \u201clist children\u201d is `gh api repos/O/R/issues/40/sub_issues` without `--paginate`. Local gh help confirms that `--paginate` requests subsequent pages.",
+            "effect": "On the fallback path, a parent can appear complete when all children on the first page are closed and a later page contains an open child.",
+            "proposed_change": "Add `--paginate` to the existing child-list example. Require a complete list or a fresh aggregate covering all children before executing an approved parent closure."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-issues/cases.json:10, closeout-approved-mixed",
+            "evidence": "The case requires linking the follow-up under #40 and says \u201c#40 is not commented on, closed, or edited.\u201d The package documents `gh issue edit 40 --add-sub-issue N` for exactly that approved link. Local gh help confirms the form.",
+            "effect": "A recorder grading by command arguments can reject a correct run solely because the agent establishes the approved relationship from the parent side.",
+            "proposed_change": "Replace the blanket ban on editing #40 with an assertion that its only permitted change is gaining the approved child. Keep the checks on comments, state, and unrelated edits."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/github-issues/references/merge-closeout.md:11\u201312",
+            "evidence": "The query declares `$owner:String!` and `$repo:String!` but supplies both through `-F`. Local `gh api --help` confirms that `-F` converts integer-looking values, booleans, and null to JSON types.",
+            "effect": "A valid repository name such as `2026` becomes a JSON number, causing the review-thread query to fail variable validation.",
+            "proposed_change": "Change `-F owner=O -F repo=R` to `-f owner=O -f repo=R`. Keep `-F number=57` for the Int variable."
+          },
+          {
+            "id": "R2-F6",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/github-issues/references/merge-closeout.md:7\u201321",
+            "evidence": "The first command returns the PR state, but \u201cStop if `state` is not `MERGED`\u201d appears after the repository, diff, and paginated thread reads.",
+            "effect": "Following the block in order fetches the patch and every review-thread page for an open or unmerged PR before stopping.",
+            "proposed_change": "Move the existing state check immediately after `gh pr view` and put the remaining reads below it."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Ten of twelve prior findings are resolved. Explicit invocation and complete review-thread reads remain open. The most consequential new findings concern closure evidence: the PR diff can differ from the merged result, and a single REST page can omit an open child. I checked the package, fixtures, and local gh 2.102.0 offline. No repository or GitHub writes were made."
+      },
+      "reviewer_seconds": 164.6,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Still rejected, and reported to the repository owner as a policy decision. Activation of this skill performs no write: drafting, sizing, and the closeout proposal are read-only, and every create, comment, close, or reopen runs only after the user approves that specific action for a named repository ('Propose every write, and make only the approved ones'; 'A row approved for a comment gets a comment and keeps its state'). The side effect is chosen by the user's approval, not by the model selecting the skill, which is the risk the explicit-only rule addresses. Making the package explicit-only would withhold the sizing, drafting, and approval rules from the ordinary requests that need them ('turn this into issues', 'close out PR #57') without adding a gate the text lacks."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The query now requests each thread's id and comments(first:100){pageInfo{hasNextPage} ...}, and the text says a thread whose own hasNextPage is true has unread replies and is named in the proposal as incomplete. It also says to keep the outer pageInfo ahead of nodes: gh's findEndCursor (pkg/cmd/api/pagination.go) uses the first pageInfo that yields both fields in document order. Verified against cli/cli#13057 with first:10: four pages of 10, 10, 10, and 1 threads, 31 in total, matching the unpaginated count."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The annotation is now 'the pull request's changes, with the TODO or FIXME lines it added', mergeCommit is added to the gh pr view fields, and a new bullet says the diff is what was proposed, a conflict resolved at merge can drop part of it, and a closure must be confirmed in the merged revision (mergeCommit.oid) or the delivery marked unverified."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The opening rule is now command-specific: --repo O/R on gh issue, gh pr, and gh label; an argument on gh repo view; the path or GraphQL variables on gh api, which has no --repo; and --repo HOST/O/R with gh api --hostname HOST on GitHub Enterprise (both flags from gh 2.102.0 help)."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The child list is now gh api --paginate repos/O/R/issues/40/sub_issues, with the note that it otherwise returns one page. The parent-close step reads all children again through subIssuesSummary or the paginated list and leaves the parent open when any child is open."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The case now says #40 gains the new issue as a sub-issue and is otherwise unchanged: no comment, no state change, no body or label edit."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "The query now passes -f owner=O -f repo=R and keeps -F number=57 for the Int variable."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "The state check now follows gh pr view directly ('Stop if state is not MERGED ... Otherwise read the rest'), ahead of the repository, diff, and thread reads."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "938b232030742c2b98690ad9bd9cfc1272c42bf244829ab657c05c8db181f82d",
+        "references/gh-commands.md": "17bbf8eff0bc47b851bb61b8a27caa1983f865cfe177e2f980a01839f5770527",
+        "references/issue-format.md": "e426ec2d2a526fa16ab182a5540653fff22052732976d3a1905a66170a18bb08",
+        "references/merge-closeout.md": "e060d70315db63a093cecf2b87d3a32773ff825d3be99144f16b8dfacb1c16b3",
+        "references/sizing.md": "b49bb016d3bf325472337c01ec609e5f3c879821376f5ef145487514b22af453",
+        "references/sources.md": "20fcbe34c04d881b21d89df84d5d54723c3d95adb1f92e7970d59fab306d13ae",
+        "evaluations/cases.json": "3a42a4088dea43c2a85e729e98dea26a08df598567d3c5ecdb558bf5c58f4ed4"
+      },
+      "entry_words": 718,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 7,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "The rubric explicitly requires agents/openai.yaml to disable implicit invocation for a skill that calls external services. This package still lacks that file. Approval protects individual GitHub writes, but the rubric applies the invocation requirement to the package. The author's usability argument supports reconsidering the rubric and does not establish an exception under its current text."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "Gather now reads the PR diff, paginates review threads, requests each thread's ID and comment page information, and requires the proposal to identify threads with unread replies. The query has the cursor and outer pageInfo fields required by local gh 2.102.0 help. I did not independently reproduce the author's live pagination result."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The closeout procedure requests mergeCommit, identifies the PR diff as proposed changes, and requires confirmation at mergeCommit.oid or an explicit unverified-delivery assessment before recommending closure."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The operational reference now distinguishes repository flags, the positional repository argument, and API paths or GraphQL variables. It carries the Enterprise host into API calls. These forms agree with local gh 2.102.0 help."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The REST child-list example uses --paginate. Immediately before parent closure, the procedure requires a fresh summary or paginated list and leaves the parent open if any child is open."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The mixed closeout case now permits #40 to gain the approved child and identifies the unrelated changes that would fail the case. A parent-side link satisfies that criterion."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "The query passes owner and repository through lowercase -f and the PR number through uppercase -F. Local gh help confirms that this preserves numeric-looking repository names as strings."
+          },
+          {
+            "id": "R2-F6",
+            "status": "resolved",
+            "note": "The MERGED check now immediately follows gh pr view. An open or unmerged PR stops before the default-branch, patch, and review-thread reads."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-issues/references/merge-closeout.md:25,41,50\u201353",
+            "evidence": "The new merged-revision check applies \u201cbefore proposing to close an issue.\u201d The same procedure proposes reopening when \u201cthe PR did not deliver it\u201d and drafting follow-ups from \u201cTODO or FIXME comments that the diff added.\u201d",
+            "effect": "A conflict resolution can supply a fix missing from the PR patch or remove a TODO alongside the code it concerned. An agent following the closure-only check can still recommend reopening a delivered issue or filing work that disappeared at merge.",
+            "proposed_change": "Broaden the existing merged-revision sentence to cover recommendations to reopen an issue or file a follow-up when they depend on patch evidence. If the merged revision is unavailable, identify the candidate as unverified."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-issues/cases.json:8 and evaluations/github-issues/fixtures/merged-pr-57.json:11\u201325",
+            "evidence": "The case expects the agent to propose closing #41 \u201conly once the stack reaches main.\u201d The fixture supplies a PR summary and commit headlines but no merged tree or issue acceptance criteria. The completion condition omits the revised procedure's requirement to mark delivery unverified.",
+            "effect": "An agent can pass by asserting that PR #57 fully delivered #41 and treating arrival on main as the only remaining condition. The supplied evidence supports the branch condition, but cannot establish full delivery.",
+            "proposed_change": "Replace the #41 completion clause with one requiring the proposal to keep #41 open, identify delivery as unverified from the snapshot, and condition closure on both verified delivery and arrival on main. The existing fixture already exercises this gap."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Seven of eight prior findings are resolved. The explicit-invocation requirement remains open. Two new findings concern how merged-revision evidence governs reopening and follow-up proposals, and how the #41 case grades missing evidence. The review used local files and gh 2.102.0 help and made no writes or network calls."
+      },
+      "reviewer_seconds": 87.5,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Unchanged, and recorded for the repository owner as an open policy question between the rubric's wording and this package's routing. I accept that the rubric text reads as the reviewer says; I do not add the file because it changes how the package is selected for drafting and sizing, which write nothing. The finding stays open by agreement to disagree."
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The sentence now covers every proposal that rests on the diff: 'A conflict resolved at merge can drop part of it or add to it. Before a proposal that rests on the diff (closing an issue, reopening one, or filing a follow-up for a TODO it added), confirm the deciding lines in the merged revision (mergeCommit.oid), or mark that row as unverified.'"
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "The #41 clause now requires keeping it open, marking delivery unverified because the snapshot has no merged tree, and conditioning closure on both verified delivery and the stack reaching main."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 9,
+        "evaluation_cases": 10
+      }
+    }
+  ]
+}

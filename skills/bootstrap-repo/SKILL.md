@@ -5,14 +5,14 @@ description: Select and install curated skills from engineering-skills into a ta
 
 # Bootstrap a repository
 
-Copy complete, hash-locked skill packages from a local `engineering-skills` checkout into a target repository's `.agents/skills/` directory, retaining bundled references, metadata, and licenses.
+Copy complete, hash-locked skill packages from a local `engineering-skills` checkout into one catalog: a target repository's `.agents/skills/` or a host directory's `skills/`. Each package keeps its bundled references, metadata, and licenses.
 
 ## 1. Inspect and choose packages
 
-1. Identify `--source` (the `engineering-skills` checkout; pass `--source` explicitly whenever running `bootstrap.py` from an installed copy outside `engineering-skills`) and `--target` (the destination repository), asking only if either path is ambiguous.
-2. Read the target's `AGENTS.md`, README, existing `.agents/skills/` folders, and globally enabled plugins so local conventions stay intact and skills are not installed twice.
-3. Read [the registry](references/registry.json) to pick the smallest profile or `--skill` list addressing the task; dependencies are included automatically. When setting up an agent harness or locked catalog, also read [the integration profile](references/agent-harness.md).
-4. If the user asked only for a recommendation, stop after presenting the selection and preview output. When a profile, skill list, or setup was requested, proceed from preview to `--apply` without asking a second time.
+1. Identify `--source` (the `engineering-skills` checkout; always pass it when running `bootstrap.py` from an installed copy) and list what it offers with `bootstrap.py --source <engineering-skills> --list`. Select from the source, because an installed copy's own registry can be older than the checkout. A request only to list what is available ends here.
+2. Identify one existing destination: `--target <repo>` for a project catalog or `--host <dir>` for a host catalog. Ask only if a path is ambiguous. Read its existing catalog (`skills/` folders and `skills.lock.json`) and, for a repository, its `AGENTS.md` and README, so local conventions stay intact and nothing is installed twice.
+3. Pick the smallest profile or `--skill` list for the task; dependencies are included automatically. When the request is to integrate the catalog into an agent harness, or the choice depends on harness stages, also read [the integration profile](references/agent-harness.md).
+4. A request to recommend or preview ends with the selection and the preview output. Run `--apply` only when the request is to install or update.
 
 ## 2. Preview, then apply
 
@@ -27,19 +27,22 @@ python3 <bootstrap-skill>/scripts/bootstrap.py --source <engineering-skills> --t
 ```
 
 Flags:
-- `--list`: print registered skills and profiles without needing `--target`.
+- `--list`: print registered skills and profiles without needing a destination.
 - `--skill <name>` (repeatable): select individual skills, or add optional skills on top of `--profile`.
 - `--host <dir>`: write a host-level catalog (`<dir>/skills/` and `<dir>/skills.lock.json`) instead of `<target>/.agents/`.
 
-## Safety and catalog upgrade rules
+## What the installer writes and refuses
 
-- `--apply` writes only the selected folders and `.agents/skills.lock.json` ([format](references/lock-format.md)), replacing a legacy `skill-repo.lock.json` automatically when only the old name exists. Unselected installed skills, `AGENTS.md`, and Git history stay untouched, with no network calls or commits.
-- The installer stops before writing if any destination is a symlink, an unmanaged folder with the same skill name, or a managed copy with local edits. Preserve local edits and resolve conflicts with the user.
+- `--apply` writes only the selected folders and the catalog's `skills.lock.json` ([format](references/lock-format.md)), replacing a legacy `skill-repo.lock.json` when only the old name exists. Unselected installed skills, `AGENTS.md`, and Git history stay untouched, with no network calls or commits.
+- It stops before writing when the destination path or a catalog path under it is a symlink, when the destination is inside the source checkout, when a managed copy has local edits, or when an unmanaged folder with a selected skill's name holds different files. An unmanaged folder whose files match the source is adopted into the lock. Preserve local edits and resolve conflicts with the user.
+- One apply writes a catalog at a time. When a preview or apply reports a writer marker or a staging directory, follow [recovery](references/recovery.md) before treating any other conflict as a local edit.
 - Reapplying a profile updates only the packages in that selection. When retained lock records lack current metadata, or when earlier optional skills also need refreshing, pass those packages explicitly with `--skill <name>` so every upgraded package gets current files and hashes.
-- Project copies in `<repo>/.agents/skills/` override same-name host copies (`--host`), so refresh `--target` catalogs explicitly even after updating `--host`.
+- Hosts that follow the lock format let a project copy in `<repo>/.agents/skills/` replace a same-name host copy, so refresh `--target` catalogs explicitly even after updating `--host`.
 
 ## 3. Verify and report
 
-Confirm the JSON output reports `"verified": true`. Keep the target's `AGENTS.md` focused on repository-specific commands and rules, adding a short pointer only if the host requires one and never pasting skill bodies into `AGENTS.md`. Check host discovery directly (such as `/skills` in Codex, restarting if needed) rather than inferring discovery from file presence alone.
+Confirm the JSON output reports `"verified": true`. Keep the target's `AGENTS.md` focused on repository-specific commands and rules, adding a short pointer only if the host requires one and never pasting skill bodies into `AGENTS.md`.
+
+Installer verification covers the files and the lock. It does not show that a host discovers the skills. When you can reach the consuming host, check discovery there (such as `/skills` in Codex, restarting if needed) and report it separately; otherwise report discovery as unchecked.
 
 Report the installed or updated paths, optional skills left out, checks performed, and any remaining integration steps.

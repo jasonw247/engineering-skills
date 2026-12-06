@@ -8,5 +8,5 @@ This package is adapted from `mattpocock/skills` (`skills/engineering/diagnosing
 
 ## Evidence and limits
 
-- The upstream project records its own comparisons of that skill against a skill-free baseline on service-incident cases (`evals/rca-real-world` at the same revision). Those results concern incident telemetry, a different task from code-level debugging, and were not reproduced here.
-- This package has no matched comparison against an unassisted agent. See `evaluations/diagnosing-bugs` in the source repository for the cases and any recorded trials.
+- The upstream project records its own comparisons of that skill against a skill-free baseline on service-incident cases (`evals/rca-real-world` at the same revision). Those results concern incident telemetry, a different task from code-level debugging. They were not reproduced here and are not evidence about this package.
+- See `evaluations/validation.md` and `evaluations/diagnosing-bugs` in the source repository for this package's cases and recorded trials.
