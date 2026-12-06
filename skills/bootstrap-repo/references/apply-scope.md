@@ -4,7 +4,7 @@ Read this before applying when the preview lists a change the request did not na
 
 ## What the preview lists
 
-Each action says what happens to the package's files. Its `record` field, when present, lists every other lock field the run would rewrite, as `[recorded, new]`, with `"<absent>"` for a field that one side does not have. A top-level `replaces_lock` means the apply also renames a legacy lock file.
+Each action says what happens to the package's files. Its `record` field, when present, lists every other lock field the run would rewrite. Each entry gives the `recorded` value and the `new` one; an entry without `recorded` adds the field, and one without `new` removes it. A top-level `replaces_lock` means the apply also renames a legacy lock file.
 
 | Action | Files | Lock record |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ The installer reports a conflict, which blocks the apply, when the source's vers
 
 ## A retained record lacks metadata
 
-Pass the named package explicitly with `--skill <name>` so its record is refreshed from the source, and preview again. Do not edit the lock by hand. The conflict names the invalid fields. For that package, a `record` entry for one of those fields is the repair itself and is covered. An entry for any other field, such as valid `cues` that differ from the source's, is a further change. So is a `version` entry, and so is any other action for that package. Further changes go through step 3.
+Pass the named package explicitly with `--skill <name>` so its record is refreshed from the source, and preview again. Do not edit the lock by hand. The conflict names the invalid fields. For that package, a `record` entry is the repair itself, and covered, only when it is for one of those fields and its `recorded` value is still missing or invalid. If that value is now valid, something else repaired the record in the meantime: preview the original selection again and decide from step 1. An entry for any other field, such as valid `cues` that differ from the source's, is a further change. So is a `version` entry, and so is any other action for that package. Further changes go through step 3.
 
 ## An apply stops on a stale plan
 

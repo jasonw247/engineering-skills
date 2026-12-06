@@ -142,10 +142,11 @@ def catalog_conflicts(records, destination, selected):
                       if name not in selected else "fix the source registry entry")
             conflicts.append(f"{name}: upstream must be an object; {remedy}")
         dependencies = record.get("dependencies", [])
-        if not (isinstance(record.get("version"), str) and record["version"].strip()
-                and isinstance(dependencies, list)
+        if not (isinstance(record.get("version"), str) and record["version"].strip()):
+            conflicts.append(f"{name}: invalid version")
+        if not (isinstance(dependencies, list)
                 and all(isinstance(dep, str) and NAME.fullmatch(dep) for dep in dependencies)):
-            conflicts.append(f"{name}: invalid version or dependencies")
+            conflicts.append(f"{name}: invalid dependencies")
         if name not in selected:
             try:
                 root = destination / name
@@ -216,7 +217,8 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
         raise ValueError(f"Both {LOCK} and {LEGACY_LOCK} exist in {agents}; remove the stale one")
     current, lock_bytes = current_lock(lock_path, legacy_path)
     lock = json.loads(lock_bytes.decode("utf-8")) if current else {"schema_version": 1, "skills": {}}
-    if lock.get("schema_version") != 1 or not isinstance(lock.get("skills"), dict):
+    # JSON true equals 1 in Python; the lock is republished as loaded, so only the integer will do.
+    if type(lock.get("schema_version")) is not int or lock["schema_version"] != 1 or not isinstance(lock.get("skills"), dict):
         raise ValueError(f"Unsupported or invalid installation lock: {current}")
 
     actions, conflicts, packages, records = [], [], {}, dict(lock["skills"])
@@ -259,11 +261,14 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
             problem = version_conflict(name, entry["version"], recorded.get("version"))
             if problem:
                 conflicts.append(problem)
-            # Every other lock field this run would rewrite, as [recorded, new], so nothing changes unseen.
-            # A field on one side only is "<absent>" on the other, which null would not show.
-            fields = {key: [recorded.get(key, "<absent>"), record.get(key, "<absent>")]
-                      for key in sorted(set(recorded) | set(record))
-                      if key != "files" and recorded.get(key, "<absent>") != record.get(key, "<absent>")}
+            # Every other lock field this run would rewrite, so nothing changes unseen. Each entry holds
+            # the recorded value and the new one; a side that lacks the field lacks the key. Values are
+            # compared as JSON, which tells 1 from true.
+            fields = {}
+            for key in sorted((set(recorded) | set(record)) - {"files"}):
+                sides = {side: value[key] for side, value in (("recorded", recorded), ("new", record)) if key in value}
+                if len(sides) < 2 or json.dumps(sides["recorded"], sort_keys=True) != json.dumps(sides["new"], sort_keys=True):
+                    fields[key] = sides
             if fields:
                 actions[-1]["record"] = fields
 

@@ -578,7 +578,7 @@ class BootstrapTests(unittest.TestCase):
         raised = self.run_bootstrap("--skill", "handoff", source=source)
         recorded = json.loads((self.target / ".agents/skills.lock.json").read_text())["skills"]["handoff"]["version"]
         self.assertEqual([(a["action"], a.get("record")) for a in raised["actions"]],
-                         [("unchanged", {"version": [recorded, "99.0.0"]})])
+                         [("unchanged", {"version": {"recorded": recorded, "new": "99.0.0"}})])
 
     def test_source_older_than_the_catalog_is_a_conflict_for_every_action(self):
         def newer_source(label, edit_files):
@@ -622,12 +622,55 @@ class BootstrapTests(unittest.TestCase):
                             for c in self.run_bootstrap("--skill", "handoff", expected=2)["conflicts"]))
         preview = self.run_bootstrap("--skill", "handoff", "--skill", "code-review")
         records = {a["skill"]: a.get("record") for a in preview["actions"]}
-        self.assertEqual(records, {"handoff": None, "code-review": {"upstream": [None, "<absent>"]}})
+        self.assertEqual(records, {"handoff": None, "code-review": {"upstream": {"recorded": None}}})
         self.run_bootstrap("--skill", "handoff", "--skill", "code-review", "--apply")
         repaired = json.loads(lock_path.read_text())
         self.assertNotIn("upstream", repaired["skills"]["code-review"])
         # A top-level field this installer does not know survives the rewrite.
         self.assertEqual(repaired["catalog_label"], "kept for another tool")
+
+    def test_record_changes_are_compared_as_json_values(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        source_upstream = lock["skills"]["handoff"]["upstream"]
+        for label, value in (("a string that looks like a marker", "<absent>"), ("a number where the source has text", 1)):
+            with self.subTest(label):
+                lock["skills"]["handoff"]["upstream"] = dict(source_upstream, path=value)
+                lock_path.write_text(json.dumps(lock))
+                preview = self.run_bootstrap("--skill", "handoff")
+                self.assertEqual(preview["actions"][0]["record"]["upstream"]["recorded"]["path"], value)
+        lock["skills"]["handoff"]["upstream"] = dict(source_upstream, adapted=1)
+        source = Path(self.temp.name) / "typed-source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        registry_path = source / "skills/bootstrap-repo/references/registry.json"
+        registry = json.loads(registry_path.read_text())
+        registry["sources"][registry["skills"]["handoff"]["source"]]["adapted"] = True
+        registry_path.write_text(json.dumps(registry))
+        lock_path.write_text(json.dumps(lock))
+        typed = self.run_bootstrap("--skill", "handoff", source=source)["actions"][0]["record"]["upstream"]
+        self.assertEqual((typed["recorded"]["adapted"], typed["new"]["adapted"]), (1, True))
+        self.assertIsNot(typed["recorded"]["adapted"], True)
+
+    def test_version_and_dependencies_are_diagnosed_separately(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "code-review", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        lock["skills"]["code-review"]["version"] = " "
+        lock_path.write_text(json.dumps(lock))
+        conflicts = self.run_bootstrap("--skill", "handoff", expected=2)["conflicts"]
+        self.assertIn("code-review: invalid version", conflicts)
+        self.assertFalse(any("dependencies" in conflict for conflict in conflicts))
+
+    def test_boolean_schema_version_is_not_version_one(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        lock["schema_version"] = True
+        lock_path.write_text(json.dumps(lock))
+        before = lock_path.read_bytes()
+        self.assertIn("Unsupported or invalid installation lock", self.run_bootstrap("--skill", "handoff", "--apply", expected=2))
+        self.assertEqual(lock_path.read_bytes(), before)
 
     def test_metadata_conflict_names_each_invalid_field(self):
         self.run_bootstrap("--skill", "handoff", "--skill", "code-review", "--apply")
@@ -641,8 +684,8 @@ class BootstrapTests(unittest.TestCase):
         widened = self.run_bootstrap("--skill", "handoff", "--skill", "code-review")
         record = {a["skill"]: a.get("record") for a in widened["actions"]}["code-review"]
         self.assertEqual(sorted(record), ["cues", "roles"])
-        self.assertEqual(record["roles"][0], "<absent>")
-        self.assertEqual(record["cues"][0], ["a local cue"])
+        self.assertNotIn("recorded", record["roles"])
+        self.assertEqual(record["cues"]["recorded"], ["a local cue"])
 
     def test_versions_are_compared_only_when_both_are_usable(self):
         check = load_installer().version_conflict

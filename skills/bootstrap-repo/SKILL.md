@@ -22,7 +22,7 @@ Run the standard-library installer (Python 3.9+):
 # 1. Preview planned actions and conflicts (writes nothing)
 python3 <bootstrap-skill>/scripts/bootstrap.py --source <engineering-skills> --target <target-repo> --profile agent-harness
 
-# 2. Apply once the preview reports no conflicts and only actions the request covers, held to its "plan" value
+# 2. Apply once the preview reports no conflicts and only changes the request covers, held to its "plan" value
 python3 <bootstrap-skill>/scripts/bootstrap.py --source <engineering-skills> --target <target-repo> --profile agent-harness --apply --expect-plan <plan>
 ```
 
@@ -37,7 +37,7 @@ Flags:
 - `--apply` writes only the selected folders and the catalog's `skills.lock.json` ([format](references/lock-format.md)), replacing a legacy `skill-repo.lock.json` when only the old name exists. Unselected installed skills, `AGENTS.md`, and Git history stay untouched, with no network calls or commits.
 - It stops before writing when the destination path or a catalog path under it is a symlink, when the destination is inside the source checkout, when a managed copy has local edits, when the catalog records a newer version of a selected skill than the source has, or when an unmanaged folder with a selected skill's name holds different files. An unmanaged folder whose files match the source is adopted into the lock. Preserve local edits and resolve conflicts with the user.
 - One apply writes a catalog at a time. When a preview or apply reports a writer marker or a staging directory, stop the install and read [recovery](references/recovery.md) before treating any other conflict as a local edit. Report what it would move; repair the catalog only when the request or the user's approval covers that.
-- Reapplying a profile updates only the packages in that selection. When a preview lists an action the request did not name, such as an `update` under a request to add a skill, or reports that a retained lock record lacks current metadata, read [the scope of an apply](references/apply-scope.md) before applying or widening the selection.
+- Reapplying a profile updates only the packages in that selection. When a preview lists a change the request did not name, such as an `update` under a request to add a skill, a `record` field, or a top-level `replaces_lock`, or reports that a retained lock record has invalid metadata, read [the scope of an apply](references/apply-scope.md) before applying or widening the selection.
 - Hosts that follow the lock format let a project copy in `<repo>/.agents/skills/` replace a same-name host copy, so refresh `--target` catalogs explicitly even after updating `--host`.
 
 ## 3. Verify and report
