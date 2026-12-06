@@ -12,7 +12,7 @@ Copy complete, hash-locked skill packages from a local `engineering-skills` chec
 1. Identify `--source` (the `engineering-skills` checkout; always pass it when running `bootstrap.py` from an installed copy) and list what it offers with `bootstrap.py --source <engineering-skills> --list`. Select from the source, because an installed copy's own registry can be older than the checkout. A request only to list what is available ends here.
 2. Identify one existing destination: `--target <repo>` for a project catalog or `--host <dir>` for a host catalog. Ask only if a path is ambiguous. Read its existing catalog (`skills/` folders and `skills.lock.json`) and, for a repository, its `AGENTS.md` and README, so local conventions stay intact and nothing is installed twice.
 3. Pick the smallest profile or `--skill` list for the task; dependencies are included automatically. When the request is to integrate the catalog into an agent harness, or the choice depends on harness stages, also read [the integration profile](references/agent-harness.md).
-4. A request to recommend or preview ends with the selection and the preview output. Run `--apply` only when the request is to install or update.
+4. A request to recommend or preview ends with the selection and the preview output. Run `--apply` only when the request is to install, update, or remove.
 
 ## 2. Preview, then apply
 
@@ -29,7 +29,7 @@ python3 <bootstrap-skill>/scripts/bootstrap.py --source <engineering-skills> --t
 Flags:
 - `--list`: print registered skills and profiles without needing a destination.
 - `--skill <name>` (repeatable): select individual skills, or add optional skills on top of `--profile`.
-- `--host <dir>`: write a host-level catalog (`<dir>/skills/` and `<dir>/skills.lock.json`) instead of `<target>/.agents/`.
+- `--host <dir>`: write a host-level catalog (`<dir>/skills/` and `<dir>/skills.lock.json`) instead of `<target>/.agents/`. `<dir>` may be new when its parent exists.
 - `--expect-plan <plan>`: stop if the catalog, its current lock, the actions, or the resulting lock differ from the preview that printed `<plan>`, as they do when another install changed the catalog in between. Report the new actions and wait for approval before applying again.
 - `--prune`: also remove every package the lock records that is not in the selection or a dependency of it. Pass it only when the request is to remove or swap out skills, and read the `remove` actions in the preview back to the user before applying.
 

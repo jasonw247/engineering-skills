@@ -15,6 +15,7 @@ import tempfile
 
 REGISTRY = Path("skills/bootstrap-repo/references/registry.json")
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 # Lock format version 1 (references/lock-format.md). Writers use the generic
 # name and replace a lock still stored under the original name.
 LOCK, LEGACY_LOCK = "skills.lock.json", "skill-repo.lock.json"
@@ -69,6 +70,25 @@ def snapshot(root, ignore_caches=True):
 
 def hashes(files):
     return {name: hashlib.sha256(data).hexdigest() for name, (data, _) in files.items()}
+
+
+def unwritable(agents, destination, actions):
+    """Directories this plan writes into that the account cannot, so a clean preview does not end in a partial apply."""
+    needed = [agents]  # the writer marker, staging, and the lock
+    if any(action["action"] != "unchanged" for action in actions):
+        needed.append(destination)
+    for action in actions:
+        package = Path(action["path"])
+        if action["action"] in ("update", "remove") and package.is_dir() and not package.is_symlink():
+            # The folder is moved into staging and deleted there, which writes to every directory in it.
+            needed += [Path(folder) for folder, _, _ in os.walk(package)]
+    blocked = []
+    for folder in needed:
+        while not os.path.lexists(folder):
+            folder = folder.parent
+        if not os.access(folder, os.W_OK | os.X_OK) and str(folder) not in blocked:
+            blocked.append(str(folder))
+    return blocked
 
 
 def still(path, expected):
@@ -246,16 +266,20 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
     removed = []
     for name in sorted(name for name in lock["skills"] if name not in selected) if prune else []:
         record = lock["skills"][name]
-        if not NAME.fullmatch(name) or not isinstance(record, dict) or not isinstance(record.get("files"), dict):
-            # A lock key becomes a path below. An invalid record stays in the catalog, where
-            # catalog_conflicts reports it, and its key is never used as one.
+        files = record.get("files") if isinstance(record, dict) else None
+        if not NAME.fullmatch(name) or not isinstance(files, dict) or "SKILL.md" not in files or not all(
+                isinstance(digest, str) and SHA256.fullmatch(digest) for digest in files.values()):
+            # A lock key becomes a path below, and matching hashes are the only evidence that the folder
+            # is a package this installer wrote. A record that is not a valid file map authorizes nothing.
+            conflicts.append(f"{name}: cannot be pruned; its lock record is not a valid package record")
             continue
         removed.append(name)
         dest = destination / name
         planned_against[name] = None
         if dest.exists() or dest.is_symlink():
-            planned_against[name] = hashes(snapshot(dest, ignore_caches=False))
-            if planned_against[name] != records[name].get("files"):
+            # The copy that later moves into staging is compared with the record itself.
+            planned_against[name] = files
+            if not still(dest, files):
                 conflicts.append(f"{name}: managed copy has local edits")
         del records[name]
         actions.append({"skill": name, "action": "remove", "path": str(dest)})
@@ -305,7 +329,12 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
     if current == legacy_path:
         report["replaces_lock"] = str(legacy_path)
     # Nothing is written when the lock on disk already reads exactly as this run would publish it.
-    report["pending"] = current == legacy_path or (lock_data != lock_bytes and bool(current or records))
+    report["pending"] = (current == legacy_path or (lock_data != lock_bytes and bool(current or records))
+                         or any(action["action"] != "unchanged" for action in actions))
+    # Lock-recorded packages this selection leaves out; --prune would remove them.
+    report["not_selected"] = sorted(name for name in lock["skills"] if name not in selected)
+    if report["pending"]:
+        conflicts.extend(f"{folder}: is not writable" for folder in unwritable(agents, destination, actions))
     if conflicts:
         print(json.dumps(report, indent=2))
         return 2
@@ -354,6 +383,13 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                     if hashes(snapshot(backup, ignore_caches=False)) != planned_against[name]:
                         raise ValueError(f"{name}: the installed copy changed during this install")
 
+                def late_edits():
+                    # An editor that already had a file open can save into a copy after it was set aside
+                    # and checked. Cleanup would delete that save, so look once more before it runs.
+                    edited = [dest.name for backup, dest in moved if not still(backup, planned_against[dest.name])]
+                    return (f"{', '.join(edited)} changed after it was set aside; the install is complete and "
+                            f"that copy is kept in {stage / 'old'}") if edited else None
+
                 try:
                     for name in removed:
                         set_aside(name)
@@ -374,7 +410,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                     # or rollback ran to the end and nothing in it is the only copy of an edit.
                     keep = f"rollback did not finish; previous and withdrawn packages are kept in {stage}"
                     if lock_path.is_file() and lock_path.read_bytes() == lock_data:
-                        keep = None
+                        keep = late_edits()
                         raise
                     changed = []
                     for staged, dest in reversed(published):
@@ -393,12 +429,9 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                     keep = (f"{', '.join(changed)} changed after it was published; that copy is kept in "
                             f"{stage / 'withdrawn'}") if changed else None
                     raise
-                # An editor that already had a file open can save into a copy after it was set aside
-                # and checked. Cleanup would delete that save, so look once more before it runs.
-                edited = [dest.name for backup, dest in moved if not still(backup, planned_against[dest.name])]
-                if edited:
-                    keep = (f"{', '.join(edited)} changed after it was set aside; the install is complete and "
-                            f"that copy is kept in {stage / 'old'}")
+                # Until the copies set aside have been checked, an interrupt leaves staging in place.
+                keep = f"the install is complete; the previous packages are kept in {stage / 'old'}"
+                keep = late_edits()
             finally:
                 if keep:
                     print(f"bootstrap: {keep}", file=sys.stderr)
@@ -413,7 +446,8 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                         print(f"bootstrap: could not clean up {stage}; it is left as it was: {error}", file=sys.stderr)
     if apply:
         report["verified"] = True
-        report["lock"] = str(lock_path)
+        if lock_path.is_file():
+            report["lock"] = str(lock_path)
     print(json.dumps(report, indent=2))
     return 0
 
@@ -447,8 +481,11 @@ def main():
         if supplied.is_symlink():
             raise ValueError(f"Refusing symlinked destination: {supplied}")
         target = supplied.resolve()
-        if not target.is_dir() or target == source or source in target.parents:
-            raise ValueError("Destination must be an existing directory outside the engineering-skills checkout")
+        # A host catalog may be new: it previews as empty and is created by the apply.
+        new_host = args.host is not None and not os.path.lexists(supplied) and target.parent.is_dir()
+        if not (target.is_dir() or new_host) or target == source or source in target.parents:
+            raise ValueError("Destination must be an existing directory outside the engineering-skills checkout; "
+                             "a --host directory may be new when its parent exists")
         selected = select(registry, args.profile, args.skill, allow_empty=args.prune)
         return install(source, target, registry, selected, args.profile, args.apply, args.host is not None,
                        args.expect_plan, args.prune)

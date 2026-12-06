@@ -204,20 +204,38 @@ class LockFormatTests(unittest.TestCase):
         self.assertEqual(check_catalog(agents), [])
 
     def test_failed_migration_leaves_one_readable_lock(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
         self.bootstrap("--target", str(self.target), "--skill", "code-review", "--apply")
         agents = self.target / ".agents"
         (agents / LOCK).rename(agents / LEGACY_LOCK)
         before = (agents / LEGACY_LOCK).read_bytes()
-        # Publishing a new package into a read-only skills folder fails after migration.
-        (agents / "skills").chmod(0o555)
-        try:
-            self.bootstrap("--target", str(self.target), "--skill", "tdd", "--apply", expected=2)
-        finally:
-            (agents / "skills").chmod(0o755)
+
+        def staging_fails(**_):
+            raise OSError("simulated failure after the lock was migrated")
+
+        with mock.patch.object(installer.tempfile, "mkdtemp", staging_fails), \
+                contextlib.redirect_stdout(io.StringIO()), self.assertRaises(OSError):
+            installer.install(ROOT, self.target, registry, ["code-review", "tdd", "codebase-design"], None, True)
         self.assertFalse((agents / LEGACY_LOCK).exists())
         self.assertEqual((agents / LOCK).read_bytes(), before)
         self.assertFalse((agents / "skills/tdd").exists())
         self.assertEqual(check_catalog(agents), [])
+
+    def test_unwritable_skills_folder_is_a_conflict_before_the_lock_is_migrated(self):
+        self.bootstrap("--target", str(self.target), "--skill", "code-review", "--apply")
+        agents = self.target / ".agents"
+        (agents / LOCK).rename(agents / LEGACY_LOCK)
+        before = (agents / LEGACY_LOCK).read_bytes()
+        (agents / "skills").chmod(0o555)
+        try:
+            report = self.bootstrap("--target", str(self.target), "--skill", "tdd", "--apply", expected=2)
+        finally:
+            (agents / "skills").chmod(0o755)
+        self.assertTrue(any("skills: is not writable" in conflict for conflict in report["conflicts"]))
+        self.assertEqual((agents / LEGACY_LOCK).read_bytes(), before)
+        self.assertFalse((agents / LOCK).exists())
+        self.assertFalse((agents / "skills/tdd").exists())
 
     def test_migration_never_exposes_two_lock_names(self):
         self.bootstrap("--target", str(self.target), "--skill", "code-review", "--apply")

@@ -98,12 +98,19 @@ class GlobalSetupTests(unittest.TestCase):
         notes = {Path(item["path"]).name: item.get("note", "") for item in report["entries"]}
         self.assertIn(f"add @{self.home / '.agents/AGENTS.md'} on a line of its own", notes["CLAUDE.md"])
 
-    def test_claude_file_that_already_imports_the_instructions_is_reported_ok(self):
+    def test_only_the_import_file_the_tool_writes_is_reported_ok(self):
+        line = f"@{self.home / '.agents/AGENTS.md'}"
         claude = self.home / ".claude/CLAUDE.md"
-        claude.write_text(f"# Mine\n@{self.home / '.agents/AGENTS.md'}\nMore.\n")
-        report = self.run_tool("--apply")
-        self.assertEqual(self.statuses(report)[".claude/CLAUDE.md"], "ok")
-        self.assertTrue(claude.read_text().startswith("# Mine\n"))
+        # The tool does not read Markdown: a file with anything else in it is yours, and it says what to check.
+        for label, text in {"written by the tool": f"{line}\n", "import among notes": f"# Mine\n{line}\nMore.\n",
+                            "fenced example": f"```\n{line}\n```\n", "indented": f"    {line}\n"}.items():
+            with self.subTest(label):
+                claude.write_text(text)
+                report = self.run_tool("--host", "claude")
+                self.assertEqual(self.statuses(report)[".claude/CLAUDE.md"], "ok" if label == "written by the tool" else "kept")
+                self.assertEqual(claude.read_text(), text)
+        note = [item["note"] for item in report["entries"] if item["path"].endswith("CLAUDE.md")][0]
+        self.assertIn(f"unless it already imports the instructions, add {line}", note)
 
     def test_real_home_uses_the_portable_tilde_import(self):
         tool = load_tool()
@@ -230,16 +237,34 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual((self.home / ".agents/skills/handoff/SKILL.md").read_bytes(), installed)
         self.assertFalse((self.home / ".agents/skills/retro").exists())
 
-    def test_shared_instructions_inside_a_skills_directory_are_a_conflict(self):
+    def test_instructions_inside_a_package_this_run_removes_are_a_conflict(self):
         self.run_tool("--apply")
-        shared = self.home / ".agents/AGENTS.md"
-        shared.unlink()
-        shared.symlink_to(self.home / ".agents/skills/handoff/SKILL.md")
-        self.manifest(["retro"])
-        before = tree(self.home)
-        report = self.run_tool("--prune", "--apply", expected=2)
-        self.assertTrue(any("resolves into a skills directory" in conflict for conflict in report["conflicts"]))
-        self.assertEqual(tree(self.home), before)
+        shared, claude = self.home / ".agents/AGENTS.md", self.home / ".claude/CLAUDE.md"
+        # The second spelling reaches the same folder on a case-insensitive filesystem.
+        spellings = [".agents"] + ([".AGENTS"] if (self.home / ".AGENTS").exists() else [])
+        for entry, target in [(shared, f"{s}/skills/handoff/SKILL.md") for s in spellings] + [(claude, ".claude/skills/handoff/SKILL.md")]:
+            with self.subTest(entry=entry.name, target=target):
+                original = entry.read_bytes()
+                entry.unlink()
+                entry.symlink_to(self.home / target)
+                self.manifest(["retro"])
+                before = tree(self.home)
+                report = self.run_tool("--prune", "--apply", expected=2)
+                self.assertTrue(any(f"{entry.name}: resolves into" in conflict for conflict in report["conflicts"]))
+                self.assertEqual(tree(self.home), before)
+                # Without the removal nothing endangers the file, so the same link is no obstacle.
+                self.manifest(["handoff", "retro"])
+                self.assertEqual(self.run_tool()["conflicts"], [])
+                entry.unlink()
+                entry.write_bytes(original)
+
+    def test_instructions_kept_in_a_personal_skill_folder_are_fine(self):
+        mine = self.home / ".agents/skills/mine"
+        mine.mkdir(parents=True)
+        (mine / "AGENTS.md").write_text("# Mine\n")
+        (self.home / ".agents/AGENTS.md").symlink_to(mine / "AGENTS.md")
+        self.assertTrue(self.run_tool("--prune", "--apply")["verified"])
+        self.assertEqual((self.home / ".agents/AGENTS.md").read_text(), "# Mine\n")
 
     @unittest.skipIf(os.geteuid() == 0, "root reads any file")
     def test_unreadable_shared_instructions_are_a_conflict(self):
@@ -253,30 +278,50 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertFalse((self.home / ".codex/AGENTS.md").exists())
         self.assertFalse((self.home / ".agents/skills").exists())
 
-    def test_import_line_counts_only_where_claude_would_read_it(self):
-        line = f"@{self.home / '.agents/AGENTS.md'}"
-        inactive = {
-            "fenced example": f"# Notes\n```\n{line}\n```\n",
-            "tilde fence": f"~~~text\n{line}\n~~~\n",
-            "multi-line code span": f"Use `\n{line}\n` to import.\n",
-            "comment": f"<!--\n{line}\n-->\n",
-            "indented": f"    {line}\n",
-            "part of a sentence": f"Add {line} here.\n",
-        }
-        for label, text in {**inactive, "active after a closed fence": f"```\nexample\n```\n{line}\n"}.items():
-            with self.subTest(label):
-                claude = self.home / ".claude/CLAUDE.md"
-                claude.write_text(text)
-                status = self.statuses(self.run_tool("--host", "claude"))[".claude/CLAUDE.md"]
-                self.assertEqual(status, "kept" if label in inactive else "ok")
-                self.assertEqual(claude.read_text(), text)
-
     def test_created_files_follow_the_umask(self):
         tool = load_tool()
         previous = os.umask(0o077)
         self.addCleanup(os.umask, previous)
-        tool.create_exclusive(self.home / "private.md", b"mine\n")
+        tool.create_in(self.home, "private.md", data=b"mine\n")
         self.assertEqual((self.home / "private.md").stat().st_mode & 0o777, 0o600)
+
+    def test_directory_swapped_for_a_link_after_the_preview_receives_nothing(self):
+        tool = load_tool()
+        setup = {"skills": [], "hosts": ["codex"]}
+        plan = tool.build_plan(setup, ROOT, self.home, [], False)
+        other = Path(self.temp.name) / "other-profile"
+        other.mkdir()
+        (self.home / ".codex").rmdir()
+        (self.home / ".codex").symlink_to(other)
+        with self.assertRaises(OSError):
+            tool.apply_plan(plan, setup, ROOT, False)
+        self.assertEqual(list(other.iterdir()), [])
+
+    def test_repeated_host_argument_is_one_host(self):
+        report = self.run_tool("--host", "claude", "--host", "claude", "--apply")
+        self.assertEqual((report["hosts"], len(report["catalogs"]), report["verified"]), (["claude"], 1, True))
+        self.assertTrue((self.home / ".claude/CLAUDE.md").is_file())
+
+    def test_fresh_home_plan_does_not_remove_packages_it_never_previewed(self):
+        tool = load_tool()
+        setup = {"skills": ["handoff"], "hosts": ["codex"]}
+        plan = tool.build_plan(setup, ROOT, self.home, [], True)
+        self.assertFalse((self.home / ".agents").exists())
+        # Another installer sets up the shared catalog between the preview and the apply.
+        (self.home / ".agents").mkdir()
+        subprocess.run([sys.executable, str(ROOT / tool.BOOTSTRAP), "--source", str(ROOT), "--host",
+                        str(self.home / ".agents"), "--skill", "retro", "--apply"], check=True, capture_output=True)
+        with self.assertRaisesRegex(ValueError, "no longer the previewed one"):
+            tool.apply_plan(plan, setup, ROOT, True)
+        self.assertEqual(sorted(p.name for p in (self.home / ".agents/skills").iterdir()), ["retro", "writing-for-agents"])
+
+    def test_inventory_of_unselected_packages_survives_a_local_change(self):
+        self.run_tool("--host", "claude", "--apply")
+        (self.home / ".claude/skills/handoff/extra").symlink_to(self.home)
+        self.manifest([])
+        report = self.run_tool("--host", "claude")
+        self.assertEqual(report["catalogs"][0]["not_in_manifest"], ["handoff", "retro", "writing-for-agents"])
+        self.assertEqual(report["conflicts"], [])
 
     def test_home_inside_the_checkout_is_refused_before_any_write(self):
         source = Path(self.temp.name) / "source"
@@ -340,10 +385,11 @@ class GlobalSetupTests(unittest.TestCase):
     def test_exclusive_creation_publishes_whole_files_only(self):
         tool = load_tool()
         target = self.home / "note.md"
-        tool.create_exclusive(target, b"complete\n")
+        tool.create_in(self.home, "note.md", data=b"complete\n")
         self.assertEqual(target.read_bytes(), b"complete\n")
-        with self.assertRaises(FileExistsError):
-            tool.create_exclusive(target, b"replacement\n")
+        for attempt in ({"data": b"replacement\n"}, {"link": "/elsewhere"}):
+            with self.assertRaises(FileExistsError):
+                tool.create_in(self.home, "note.md", **attempt)
         self.assertEqual(target.read_bytes(), b"complete\n")
         self.assertEqual(sorted(p.name for p in self.home.iterdir()), [".claude", ".codex", ".copilot", "note.md"])
 

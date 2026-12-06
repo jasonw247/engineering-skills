@@ -1,6 +1,7 @@
 """Observable installation behavior, using isolated temporary repositories."""
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -701,6 +702,93 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual((report["pending"], report["verified"]), (False, True))
         after = lock_path.stat()
         self.assertEqual((before.st_ino, before.st_mtime_ns), (after.st_ino, after.st_mtime_ns))
+
+    def test_prune_needs_a_valid_package_record_before_it_removes_a_folder(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        notes = self.target / ".agents/skills/notes"
+        notes.mkdir()
+        (notes / "mine.md").write_text("my notes\n")
+        digest = hashlib.sha256(b"my notes\n").hexdigest()
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        template = dict(lock["skills"]["handoff"])
+        for label, files in (("no SKILL.md", {"mine.md": digest}), ("not a digest", {"SKILL.md": "abc", "mine.md": digest})):
+            with self.subTest(label):
+                lock["skills"]["notes"] = dict(template, files=files)
+                lock_path.write_text(json.dumps(lock))
+                report = self.run_bootstrap("--skill", "handoff", "--prune", "--apply", expected=2)
+                self.assertIn("notes: cannot be pruned; its lock record is not a valid package record", report["conflicts"])
+                self.assertEqual((notes / "mine.md").read_text(), "my notes\n")
+
+    def test_interrupt_just_after_the_lock_is_published_keeps_a_late_save(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        real_replace = installer.os.replace
+
+        def save_then_publish_then_interrupt(origin, destination):
+            for copy in (self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"):
+                copy.write_text(copy.read_text() + "\nSaved late.\n")
+            real_replace(origin, destination)
+            raise KeyboardInterrupt
+
+        installer.os.replace = save_then_publish_then_interrupt
+        self.addCleanup(setattr, installer.os, "replace", real_replace)
+        with contextlib.redirect_stdout(None), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(KeyboardInterrupt):
+            installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
+        kept = list((self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"))
+        self.assertEqual(len(kept), 1)
+        self.assertTrue(kept[0].read_text().endswith("Saved late.\n"))
+
+    def test_selected_package_whose_folder_went_missing_is_restored(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        shutil.rmtree(self.target / ".agents/skills/handoff")
+        preview = self.run_bootstrap("--skill", "handoff")
+        self.assertEqual((preview["actions"][0]["action"], preview["pending"]), ("install", True))
+        self.assertTrue(self.run_bootstrap("--skill", "handoff", "--apply")["verified"])
+        lock = json.loads((self.target / ".agents/skills.lock.json").read_text())
+        installed = self.target / ".agents/skills/handoff"
+        self.assertEqual({p.relative_to(installed).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                          for p in installed.rglob("*") if p.is_file()}, lock["skills"]["handoff"]["files"])
+
+    def test_new_host_catalog_previews_as_empty_and_its_plan_is_held(self):
+        host = Path(self.temp.name) / "new-host"
+        destination = ("--host", str(host))
+        preview = self.run_bootstrap("--skill", "handoff", "--prune", destination=destination)
+        self.assertEqual([a["action"] for a in preview["actions"]], ["install"])
+        self.assertFalse(host.exists())
+        # Another install sets the catalog up first; the held plan never previewed removing its packages.
+        self.run_bootstrap("--skill", "retro", "--apply", destination=destination)
+        report = self.run_bootstrap("--skill", "handoff", "--prune", "--apply", "--expect-plan", preview["plan"],
+                                    destination=destination, expected=2)
+        self.assertIn("no longer the previewed one", report["conflicts"][-1])
+        self.assertEqual(sorted(p.name for p in (host / "skills").iterdir()), ["retro", "writing-for-agents"])
+        self.assertIn("existing directory", self.run_bootstrap(
+            "--skill", "handoff", destination=("--target", str(Path(self.temp.name) / "no-repo")), expected=2))
+
+    @unittest.skipIf(os.geteuid() == 0, "root ignores directory permissions")
+    def test_write_access_is_checked_for_what_the_plan_moves(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        package = self.target / ".agents/skills/handoff"
+        package.chmod(0o555)
+        self.addCleanup(package.chmod, 0o755)
+        lock = (self.target / ".agents/skills.lock.json").read_bytes()
+        for extra in ((), ("--apply",)):
+            report = self.run_bootstrap("--skill", "retro", "--prune", *extra, expected=2)
+            self.assertIn(f"{package.resolve()}: is not writable", report["conflicts"])
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock)
+        # A plan that moves nothing needs only the catalog directory.
+        self.assertEqual(self.run_bootstrap("--skill", "retro", "--skill", "handoff")["conflicts"], [])
+
+    def test_reports_unselected_packages_and_names_a_lock_only_when_one_exists(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        self.assertEqual(self.run_bootstrap("--skill", "handoff")["not_selected"], ["retro", "writing-for-agents"])
+        empty = Path(self.temp.name) / "empty-host"
+        empty.mkdir()
+        report = self.run_bootstrap("--prune", "--apply", destination=("--host", str(empty)))
+        self.assertTrue(report["verified"])
+        self.assertNotIn("lock", report)
+        self.assertEqual(list(empty.iterdir()), [])
 
     def test_unknown_skill_does_not_write(self):
         self.run_bootstrap("--skill", "../../escape", "--apply", expected=2)

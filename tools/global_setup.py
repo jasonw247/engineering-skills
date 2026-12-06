@@ -19,9 +19,9 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import subprocess
 import sys
-import tempfile
 
 
 HERE = Path(__file__).resolve().parent
@@ -53,33 +53,27 @@ def load_manifest(path):
 
 
 def bootstrap(source, catalog, skills, prune, apply, expect=None):
-    """Run bootstrap.py against one catalog. Returns its actions by skill, conflicts, whether writes are pending, plan, and notes."""
-    outcome = {"skills": {}, "conflicts": [], "pending": False, "plan": None, "notes": []}
+    """Run bootstrap.py against one catalog and return what it reported."""
+    outcome = {"skills": {}, "conflicts": [], "pending": False, "plan": None, "not_selected": [], "notes": []}
     if not skills and not prune:
         return outcome  # An instructions-only setup installs nothing, and bootstrap.py refuses an empty selection.
-    with tempfile.TemporaryDirectory() as empty:
-        # bootstrap.py needs an existing directory; a catalog that does not exist yet previews as an empty one.
-        empty = os.path.realpath(empty)
-        fresh = not os.path.lexists(catalog)
-        command = [sys.executable, "-B", str(source / BOOTSTRAP), "--source", str(source),
-                   "--host", empty if fresh else str(catalog)]
-        for name in skills:
-            command += ["--skill", name]
-        command += (["--prune"] if prune else []) + (["--apply"] if apply else [])
-        command += ["--expect-plan", expect] if expect else []
-        result = subprocess.run(command, capture_output=True, text=True)
+    command = [sys.executable, "-B", str(source / BOOTSTRAP), "--source", str(source), "--host", str(catalog)]
+    for name in skills:
+        command += ["--skill", name]
+    command += (["--prune"] if prune else []) + (["--apply"] if apply else [])
+    command += ["--expect-plan", expect] if expect else []
+    result = subprocess.run(command, capture_output=True, text=True)
     try:
         report = json.loads(result.stdout)
     except ValueError:
         # bootstrap.py refused before planning: a symlinked catalog or an unknown skill, for example.
-        outcome["conflicts"] = [f"{catalog}: {result.stderr.strip().replace(empty, str(catalog)) or 'bootstrap.py produced no report'}"]
+        outcome["conflicts"] = [f"{catalog}: {result.stderr.strip() or 'bootstrap.py produced no report'}"]
         return outcome
-    outcome["conflicts"] = [f"{catalog}: {conflict.replace(empty, str(catalog))}" for conflict in report["conflicts"]]
+    outcome["conflicts"] = [f"{catalog}: {conflict}" for conflict in report["conflicts"]]
     if apply and not outcome["conflicts"] and not report.get("verified"):
         outcome["conflicts"].append(f"{catalog}: bootstrap.py did not verify the install")
     outcome["skills"] = {action["skill"]: action["action"] for action in report["actions"]}
-    # A plan made against the stand-in names the stand-in, so only a real catalog's plan can be held.
-    outcome["pending"], outcome["plan"] = report["pending"], None if fresh else report["plan"]
+    outcome.update({key: report[key] for key in ("pending", "plan", "not_selected")})
     # With a report on stdout, stderr carries what the installer kept for the user, such as a late edit.
     outcome["notes"] = [line for line in result.stderr.splitlines() if line.strip()]
     return outcome
@@ -93,20 +87,11 @@ def leads_to(path, target):
         return path.is_symlink() and os.readlink(path) == str(target)
 
 
-def imports(text, line):
-    """Whether text holds line as an active import: alone on a line, outside code fences, code spans, and comments."""
-    fence, before = None, ""
-    for current in text.splitlines():
-        marker = current.lstrip()[:3]
-        if fence:
-            fence = None if marker == fence else fence
-        elif marker in ("```", "~~~"):
-            fence = marker
-        elif current == line and before.count("`") % 2 == 0 and before.count("<!--") == before.count("-->"):
-            return True
-        else:
-            before += current + "\n"
-    return False
+def within(path, folder):
+    """Whether path resolves to something inside folder, compared by identity and not by spelling."""
+    if not folder.exists():
+        return False
+    return any(parent.exists() and os.path.samefile(parent, folder) for parent in Path(os.path.realpath(path)).parents)
 
 
 def cannot_create(path):
@@ -126,6 +111,7 @@ def build_plan(setup, source, home, requested, prune):
     shared, instructions = home / SHARED, home / SHARED / "AGENTS.md"
     # Claude Code expands ~ to the real home; a setup under another home needs the full path.
     line = "@~/.agents/AGENTS.md" if home == Path.home().resolve() else f"@{instructions}"
+    requested = list(dict.fromkeys(requested))
     hosts = [name for name in (requested or setup["hosts"])
              if name in requested or os.path.lexists(home / HOSTS[name][0])]
     plan = {"hosts": hosts, "skipped_hosts": [name for name in setup["hosts"] if name not in hosts and not requested],
@@ -148,27 +134,31 @@ def build_plan(setup, source, home, requested, prune):
     # The shared catalog's packages serve the hosts that read it; a Claude-only run leaves them alone.
     native = [host for host in hosts if not HOSTS[host][2]]
     for catalog in ([shared] if native else []) + [home / HOSTS[host][0] for host in hosts if HOSTS[host][2]]:
-        outcome = bootstrap(source, catalog, setup["skills"], prune, apply=False)
-        if outcome["pending"]:
-            outcome["conflicts"] += [f"{folder}: is not writable" for folder in (catalog, catalog / "skills")
-                                     if folder.is_dir() and not os.access(folder, os.W_OK | os.X_OK)]
-        extra = []
-        if not prune and not outcome["conflicts"]:
-            # What a --prune run would remove. That preview's conflicts concern only the removal, so they are dropped.
-            pruned = bootstrap(source, catalog, setup["skills"], True, apply=False)["skills"]
-            extra = sorted(name for name, action in pruned.items() if action == "remove")
-        plan["catalogs"].append({"path": str(catalog), "skills": outcome["skills"], "pending": outcome["pending"],
-                                 "plan": outcome["plan"], "not_in_manifest": extra})
-        plan["conflicts"] += outcome["conflicts"]
+        # With an empty skill list and no --prune nothing is selected or removed, so only the inventory is read.
+        inventory = bootstrap(source, catalog, [], True, apply=False) if not setup["skills"] and not prune else None
+        outcome = inventory or bootstrap(source, catalog, setup["skills"], prune, apply=False)
+        plan["catalogs"].append({
+            "path": str(catalog), "skills": {} if inventory else outcome["skills"],
+            "pending": False if inventory else outcome["pending"], "plan": None if inventory else outcome["plan"],
+            "not_in_manifest": [] if prune else outcome["not_selected"]})
+        plan["conflicts"] += [] if inventory else outcome["conflicts"]
+
+    # A package folder that this run replaces or removes must not hold a file a host reads as its instructions.
+    replaced = [Path(catalog["path"]) / "skills" / name for catalog in plan["catalogs"]
+                for name, action in catalog["skills"].items() if action in ("update", "remove")]
+
+    def usable(path):
+        for package in replaced:
+            if within(path, package):
+                plan["conflicts"].append(f"{path}: resolves into {package}, which this run would replace or remove")
+                return False
+        return True
 
     if not os.path.lexists(instructions):
         entry(instructions, "starter", "create", f"copied once from {STARTER.name}, then yours to edit")
     elif not instructions.is_file() or not os.access(instructions, os.R_OK):
         plan["conflicts"].append(f"{instructions}: exists and is not a readable file")
-    elif any(folder / "skills" in Path(os.path.realpath(instructions)).parents for folder in folders):
-        # An update or a prune replaces package folders, and the instructions would go with one.
-        plan["conflicts"].append(f"{instructions}: resolves into a skills directory; keep the instructions outside it")
-    else:
+    elif usable(instructions):
         entry(instructions, "instructions", "ok")
     for host in hosts:
         path = home / HOSTS[host][0] / HOSTS[host][1]
@@ -176,31 +166,41 @@ def build_plan(setup, source, home, requested, prune):
         if not os.path.lexists(path):
             entry(path, "import" if claude else "link", "create",
                   f"a file holding the line {line}" if claude else f"a symlink to {instructions}")
+        elif not usable(path):
+            continue
         elif leads_to(path, instructions):
             entry(path, "link", "ok")
         elif claude and path.is_file() and os.access(path, os.R_OK) and \
-                imports(path.read_text(encoding="utf-8", errors="replace"), line):
-            entry(path, "import", "ok")
+                path.read_bytes() == (line + "\n").encode("utf-8"):
+            entry(path, "import", "ok")  # The file as this tool creates it; anything more is yours to judge.
         elif claude:
-            entry(path, "yours", "kept", f"not changed; to share the instructions, add {line} on a line of its own, outside any code block")
+            entry(path, "yours", "kept", f"not changed; unless it already imports the instructions, add {line} on a line of its own")
         else:
             entry(path, "yours", "kept", f"not changed; merge by hand, or replace it with a symlink to {instructions}")
     return plan
 
 
-def create_exclusive(path, data):
-    """Publish a complete file at path, or raise FileExistsError and leave what is there."""
-    descriptor, temp = tempfile.mkstemp(prefix=".global-setup-", dir=path.parent)
+def create_in(folder, name, data=None, link=None):
+    """Create one entry in folder, publishing a file whole. Raises FileExistsError and leaves a name that is taken.
+
+    The folder is opened without following a link at its own path, and the entry is made relative to that
+    handle, so a directory swapped for a link after the preview does not receive the entry.
+    """
+    parent = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
-        with os.fdopen(descriptor, "wb") as handle:
-            handle.write(data)
-        # mkstemp makes the file private; give it the mode an ordinary new file would get under the user's umask.
-        mask = os.umask(0)
-        os.umask(mask)
-        os.chmod(temp, 0o666 & ~mask)
-        os.link(temp, path)
+        if link is not None:
+            os.symlink(link, name, dir_fd=parent)
+            return
+        temp = f".global-setup-{os.getpid()}-{secrets.token_hex(4)}"
+        descriptor = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666, dir_fd=parent)
+        try:
+            with os.fdopen(descriptor, "wb") as handle:
+                handle.write(data)
+            os.link(temp, name, src_dir_fd=parent, dst_dir_fd=parent)
+        finally:
+            os.unlink(temp, dir_fd=parent)
     finally:
-        os.unlink(temp)
+        os.close(parent)
 
 
 def apply_plan(plan, setup, source, prune):
@@ -220,12 +220,13 @@ def apply_plan(plan, setup, source, prune):
     for item in creates:
         # A creation fails if something arrived at the path since the preview; that entry is left as it is.
         with contextlib.suppress(FileExistsError):
+            folder, name = os.path.split(item["path"])
             if item["kind"] == "starter":
-                create_exclusive(Path(item["path"]), STARTER.read_bytes())
+                create_in(folder, name, data=STARTER.read_bytes())
             elif item["kind"] == "import":
-                create_exclusive(Path(item["path"]), (plan["line"] + "\n").encode("utf-8"))
+                create_in(folder, name, data=(plan["line"] + "\n").encode("utf-8"))
             elif item["kind"] == "link":
-                os.symlink(plan["instructions"], item["path"])
+                create_in(folder, name, link=plan["instructions"])
     return notes
 
 
