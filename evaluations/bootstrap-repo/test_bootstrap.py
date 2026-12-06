@@ -438,6 +438,34 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(len(kept), 1)
         self.assertTrue(kept[0].read_text().endswith("Saved after publication.\n"))
 
+    def test_second_failure_during_rollback_keeps_the_edit_already_taken_into_staging(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        selected = installer.select(registry, None, ["handoff", "retro"])
+        edited = self.target / ".agents/skills" / selected[-1] / "SKILL.md"
+        real_rename = Path.rename
+        withdrawals = []
+
+        def rename(origin, destination):
+            if "/withdrawn/" in str(destination):
+                withdrawals.append(destination)
+                if len(withdrawals) == 2:
+                    raise OSError("simulated failure withdrawing the second package")
+            result = real_rename(origin, destination)
+            if "/new/" in str(origin) and Path(destination).name == selected[-1]:
+                edited.write_text(edited.read_text() + "\nSaved after publication.\n")
+            return result
+
+        Path.rename = rename
+        try:
+            with contextlib.redirect_stdout(None), contextlib.redirect_stderr(None), self.assertRaises(OSError):
+                installer.install(ROOT, self.target, registry, selected, None, True)
+        finally:
+            Path.rename = real_rename
+        kept = list((self.target / ".agents").glob(".engineering-skills-stage-*/withdrawn/%s/SKILL.md" % selected[-1]))
+        self.assertEqual(len(kept), 1)
+        self.assertTrue(kept[0].read_text().endswith("Saved after publication.\n"))
+
     def test_unknown_skill_does_not_write(self):
         self.run_bootstrap("--skill", "../../escape", "--apply", expected=2)
         self.assertEqual(list(self.target.iterdir()), [])

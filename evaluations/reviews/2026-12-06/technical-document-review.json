@@ -529,8 +529,8 @@
       "author_responses": [
         {
           "id": "R3-F1",
-          "response": "rejected",
-          "note": "Agreed on the defect; it cannot be fixed inside this revision's files because run_trials.py and check_results.py are not editable here. The finding stands open in the record and goes to the repository owner with the proposed change (opaque row numbers in the routing prompt, mapped back before scoring) and the consequence that routing-only results recorded with the current prompt are unverified. No further round is run for this package because nothing else is open and no file will change."
+          "response": "fixed",
+          "note": "run_trials.py now sends opaque row ids to the routing actor and records the mapping; check_results.py maps them back, and still verifies the retained 2026-10-29 snapshot. Both scripts accept heldout-edit- ids as editable, and the two renamed cases have their original ids again. The earlier routing-only results are noted in validation.md as not showing that the description discriminates."
         }
       ],
       "author_scores": {

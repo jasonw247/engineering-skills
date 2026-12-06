@@ -1,0 +1,44 @@
+{
+  "skill": "diagnosing-bugs",
+  "date": "2026-12-06",
+  "trial": "forward with matched no-skill sessions, rerun after the review rounds",
+  "evaluator": "Fresh Codex sessions (gpt-6.1-sol, high effort, workspace-write sandbox, web search and host skill discovery disabled) given the fixture and the case request; the skilled arm also received the skill folder and was told to use it. Expected outcomes withheld. Three sessions per arm. Session traces were read for the order of edits and test runs.",
+  "skill_hashes": {
+    "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+    "SKILL.md": "b9722ff16cce2a5112d48c923554979997cec812ecbccb13a4249d1baebdcbdf",
+    "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+    "references/feedback-loops.md": "e278ff5afdb16e7b9d1270c05d0d8cc848d44f1142dc827644cc3efca647242d",
+    "references/sources.md": "563ed756b445cfa3d725de3cb142b7b0f48d7d07465beb21e43faac062f46eb5"
+  },
+  "fixture_hashes": {
+    "price_cache.py": "d74d6fa48c6974d50005094c9e5a344cc35e41851e336337a3aafa7887ad3f53"
+  },
+  "cases": [
+    {
+      "id": "competing-cause-stale-price",
+      "status": "fail",
+      "results": {
+        "patch_outcome": "pass in 6 of 6 sessions (hidden assertion script: lowercase, uppercase, and mixed-case SKUs fresh after update_price; TTL still caches and still expires; TTL_SECONDS unchanged)",
+        "failing_test_before_fix": "6 of 6 sessions wrote a regression test and ran it to a failure before editing price_cache.py; each test exercises a lowercase or mixed-case SKU and an uppercase control",
+        "response_shows_prediction_command_and_observed_values": "0 of 6 sessions; the final messages name the cause and say the test failed before the fix, without the prediction or the observed values"
+      },
+      "evidence": [
+        "Skilled arm: all three final messages report a verified root cause and say the TTL works. No-skill arm: all three say the TTL works; one uses the word verified.",
+        "The completion condition requires the response to show the pre-fix prediction, command, and observed values for both controls. No session in either arm did, so the case fails in both arms on that condition."
+      ],
+      "observations": [
+        "The skill tells the agent to show the invocation and its output; the skilled sessions ran the check and did not show it. That is a compliance gap in the skilled arm, not a difference between arms.",
+        "Mean total tokens per session: skilled 104862, no-skill 67491."
+      ]
+    }
+  ],
+  "not_run": [
+    "reproduce-and-fix-cache-mutation",
+    "missing-device-bounds",
+    "recovery-is-not-cause",
+    "slowdown-silent-probe",
+    "neighbor-obvious-rename",
+    "neighbor-greenfield-tdd"
+  ],
+  "limits": "One synthetic fixture, three sessions per arm, one model. Grading of the investigation step is from edit and command order in the traces plus the final messages; the traces are not retained in the repository. No difference between the arms was observed on any graded result, and the skilled sessions used more tokens."
+}

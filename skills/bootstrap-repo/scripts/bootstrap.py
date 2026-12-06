@@ -314,10 +314,10 @@ def install(source, target, registry, selected, profile, apply, host=False):
                             raise ValueError(f"Installed hashes do not match: {name}")
                     os.replace(staged_lock, lock_path)
                 except BaseException:
-                    # Also runs on Ctrl-C. Staging holds the previous packages from the moment one
-                    # moves, so it is kept unless the install committed or everything is back.
-                    if moved:
-                        keep = f"could not restore the previous packages; they are kept in {stage / 'old'}"
+                    # Also runs on Ctrl-C. Staging holds previous packages, and during rollback it
+                    # takes custody of published copies, so it is kept unless the install committed
+                    # or rollback ran to the end and nothing in it is the only copy of an edit.
+                    keep = f"rollback did not finish; previous and withdrawn packages are kept in {stage}"
                     if lock_path.is_file() and lock_path.read_bytes() == lock_data:
                         keep = None
                         raise

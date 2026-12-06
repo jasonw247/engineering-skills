@@ -43,5 +43,5 @@
     "neighbor-obvious-rename",
     "neighbor-greenfield-tdd"
   ],
-  "limits": "One synthetic fixture, three sessions per arm, one model. Outcome parity on a ceiling task establishes no improvement over an unassisted agent and no routing accuracy. Session traces were not retained. The case's completion condition was tightened after this run to require the pre-fix prediction, command, and observed values; this record does not meet it. The skill files have changed since these hashes."
+  "limits": "One synthetic fixture, three sessions per arm, one model. Outcome parity establishes no improvement over an unassisted agent and no routing accuracy. Session traces were not retained. The case's completion condition was tightened after this run to require the pre-fix prediction, command, and observed values; this record does not meet it. The skill files have changed since these hashes."
 }

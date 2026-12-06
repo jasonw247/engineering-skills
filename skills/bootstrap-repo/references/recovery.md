@@ -12,10 +12,11 @@ Read this when a preview or apply reports a writer marker (`.engineering-skills.
    | `old/<name>` | The previous package, moved out to make room for its replacement. |
    | `withdrawn/<name>` | A replacement the installer took back because its files changed after it was published. |
 
-3. Classify each copy of an affected package, in `skills/` and in staging, by hashing its files (SHA-256 per file, as in the [lock format](lock-format.md)) and comparing with both locks:
-   - It matches the published `skills.lock.json`: this is the copy the catalog should hold.
-   - It matches the staged `lock.json`: this is the intended replacement, with no other changes.
+3. If every package in `skills/` matches the published `skills.lock.json` (SHA-256 per file, as in the [lock format](lock-format.md)), the install had already committed. Leave `skills/` as it is, move the staging directory to a folder outside the catalog, remove the marker, and preview again. Stop here.
+4. Otherwise classify each copy of an affected package, in `skills/` and in staging, by hashing its files and comparing:
+   - It matches the published lock: this is the copy the catalog should hold.
+   - It matches the staged `lock.json`, when that file is present: this is the intended replacement, with no other changes.
    - It matches neither: its origin is unknown. It may contain someone's edit. Say so; do not describe it as installer output.
-4. Restore. Move the copy that matches the published lock back to `skills/<name>`, after moving whatever occupies that path into a folder outside the catalog. Keep every copy that matches neither lock until the user decides.
-5. If the published lock has no record for a package that is present in `skills/`, the install was a first install killed before its lock was published, and there is nothing to restore. Move that package and the staging directory to a folder outside the catalog so the catalog returns to its earlier state.
-6. Remove the marker and the staging directory last, then preview again. Run a new apply only if the user asks for the install to be retried.
+5. Restore each package the published lock records. Move the copy that matches the published lock back to `skills/<name>`, after moving whatever occupies that path into a folder outside the catalog. Keep every copy that matches neither lock until the user decides.
+6. A package in `skills/` that the published lock does not record needs evidence before it moves. The interrupted install may have created it, or it may be an unmanaged folder that was there before and that the install was about to adopt; the files look the same in both cases. Move it out of the catalog only when something shows it was absent before, such as an earlier preview that listed it as `install`. If the earlier preview listed `adopt-identical`, or nothing shows what was there, leave it in place and report it as unmanaged.
+7. Remove the marker and the staging directory last, then preview again. Run a new apply only if the user asks for the install to be retried.

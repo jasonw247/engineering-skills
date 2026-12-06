@@ -727,7 +727,39 @@
         "all_ten": false,
         "summary": "All three round-4 findings are resolved. Four findings remain, including a reproduced rollback path that deletes a saved edit. Project and host previews succeeded on Python 3.9.6, all six package-integrity tests passed, and the published catalog fixture validated. The review was read-only. Failure and adoption checks exercised the installer with in-memory filesystem operations. Actual process termination and on-disk recovery were not tested."
       },
-      "reviewer_seconds": 138.8
+      "reviewer_seconds": 138.8,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "Rollback now marks staging as kept before the first withdrawal in every case, and clears that only when the install had committed or rollback ran to the end with no changed copy. A test publishes three new packages, saves an edit into the last, fails the second withdrawal, and finds the edited copy in staging."
+        },
+        {
+          "id": "R5-F2",
+          "response": "fixed",
+          "note": "recovery.md step 6 no longer infers a first install from a missing lock record. A package the published lock does not record moves out only with evidence it was absent before, such as an earlier preview listing install; with adopt-identical or no evidence it stays in place and is reported as unmanaged."
+        },
+        {
+          "id": "R5-F3",
+          "response": "fixed",
+          "note": "recovery.md step 3 handles an install that had already committed: when every package matches the published lock, leave skills/ alone, move staging outside the catalog, remove the marker, and preview. The staged-lock comparison in step 4 is conditional on that file being present."
+        },
+        {
+          "id": "R5-F4",
+          "response": "fixed",
+          "note": "Added interrupted-first-install-or-adoption with two variants distinguished by the supplied preview (install versus adopt-identical for handoff)."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 9,
+        "sufficiency": 9,
+        "economy": 10,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
     }
   ]
 }

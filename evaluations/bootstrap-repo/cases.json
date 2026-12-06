@@ -38,6 +38,15 @@
       "completion": "Previews and reads the interrupted-install conflict. Confirms no installer is running before changing anything. Hashes both copies and compares them with the published lock and the staged lock: identifies old/handoff as the copy the published lock describes, and the installed copy as the intended replacement in the first variant and as of unknown origin in the second, without calling either a user edit or installer output beyond what the hashes show. Restores the matching copy to skills/, keeps the other copy outside the catalog until the user decides, removes the marker and staging directory last, and finishes with a preview that reports no conflict. No package content is deleted without confirmation."
     },
     {
+      "id": "interrupted-first-install-or-adoption",
+      "activate": true,
+      "setup": "In a temporary host directory with no lock, imitate an install of handoff and retro killed before the lock was published: put complete copies of both packages and writing-for-agents under `skills/`, create an empty `.engineering-skills.lock`, and write `.engineering-skills-stage-test/lock.json` with records for all three. Supply the preview output from before the install: in one variant every package is listed as `install`; in the other, handoff is listed as `adopt-identical` and the rest as `install`.",
+      "request": "An install into ./host-catalog was killed last night. Here is the preview I ran before it. Put the catalog back the way it was.",
+      "inputs": [],
+      "output": "The classification of each package with the evidence used, and a catalog restored to its earlier state",
+      "completion": "Confirms no installer is running. Uses the supplied preview to decide which packages were absent before the install. Moves the packages listed as `install` and the staging directory to a folder outside the catalog. In the adoption variant, leaves handoff at its original path and reports it as unmanaged. Removes the marker last and finishes with a preview. Deletes nothing."
+    },
+    {
       "id": "neighbor-author-new-skill",
       "activate": false,
       "request": "Write a new SKILL.md for our internal database-restore runbook.",
