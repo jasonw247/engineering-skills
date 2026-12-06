@@ -71,6 +71,26 @@ def hashes(files):
     return {name: hashlib.sha256(data).hexdigest() for name, (data, _) in files.items()}
 
 
+def version_conflict(name, source_version, recorded):
+    """Why the source must not replace a recorded version, or None. An unusable recorded value is repaired."""
+    def usable(version):
+        return isinstance(version, str) and version.strip()
+
+    if not usable(source_version):
+        raise ValueError(f"Invalid version for {name} in the source registry")
+    if not usable(recorded) or recorded == source_version:
+        return None
+    try:
+        lower = tuple(map(int, source_version.split("."))) < tuple(map(int, recorded.split(".")))
+    except ValueError:
+        return (f"{name}: the catalog records version {recorded} and the source has {source_version}; "
+                "the installer cannot order them, so it will not replace one with the other")
+    if lower:
+        return (f"{name}: the catalog records version {recorded}, newer than the source's {source_version}; "
+                "use a source checkout at least that new")
+    return None
+
+
 def select(registry, profile, requested):
     entries = registry["skills"]
     if profile and profile not in registry["profiles"]:
@@ -107,16 +127,16 @@ def catalog_conflicts(records, destination, selected):
             continue
         roles, cues = record.get("roles"), record.get("cues")
         use_when = record.get("use_when")
-        if not (
-            isinstance(roles, list) and roles
-            and all(role in ("actor", "reviewer") for role in roles)
-            and isinstance(use_when, str) and use_when.strip()
-            and isinstance(cues, list) and cues
-            and all(isinstance(cue, str) and cue.strip() for cue in cues)
-        ):
+        invalid = [field for field, valid in (
+            ("roles", isinstance(roles, list) and roles and all(role in ("actor", "reviewer") for role in roles)),
+            ("use_when", isinstance(use_when, str) and use_when.strip()),
+            ("cues", isinstance(cues, list) and cues and all(isinstance(cue, str) and cue.strip() for cue in cues)),
+        ) if not valid]
+        if invalid:
             remedy = (f"include --skill {name} in this upgrade"
                       if name not in selected else "fix the source registry entry")
-            conflicts.append(f"{name}: missing or invalid selection metadata; {remedy}")
+            # Name the fields: a repair is authorized for these and no others.
+            conflicts.append(f"{name}: missing or invalid {', '.join(invalid)}; {remedy}")
         if "upstream" in record and not isinstance(record["upstream"], dict):
             remedy = (f"include --skill {name} in this upgrade"
                       if name not in selected else "fix the source registry entry")
@@ -233,6 +253,19 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
             record["upstream"]["path"] = entry["upstream_path"]
         records[name] = record
         actions.append({"skill": name, "action": action, "path": str(dest), "files": len(current_hashes)})
+        recorded = lock["skills"].get(name)
+        if isinstance(recorded, dict):
+            # A source older than what the catalog holds would undo another install's work, whatever the action.
+            problem = version_conflict(name, entry["version"], recorded.get("version"))
+            if problem:
+                conflicts.append(problem)
+            # Every other lock field this run would rewrite, as [recorded, new], so nothing changes unseen.
+            # A field on one side only is "<absent>" on the other, which null would not show.
+            fields = {key: [recorded.get(key, "<absent>"), record.get(key, "<absent>")]
+                      for key in sorted(set(recorded) | set(record))
+                      if key != "files" and recorded.get(key, "<absent>") != record.get(key, "<absent>")}
+            if fields:
+                actions[-1]["record"] = fields
 
     conflicts.extend(catalog_conflicts(records, destination, selected))
 
@@ -257,7 +290,8 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
         conflicts.append(INTERRUPTED.format(", ".join(leftovers(agents))))
 
     # Encode once: these exact bytes are sized, published, and compared, on every platform.
-    lock_data = (json.dumps({"schema_version": 1, "skills": records}, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    # Keep top-level fields this installer does not know: version 1 lets other tools add them.
+    lock_data = (json.dumps(dict(lock, skills=records), indent=2, sort_keys=True) + "\n").encode("utf-8")
     if len(lock_data) > MAX_LOCK_BYTES:
         raise ValueError("The catalog lock would exceed 1 MiB")
     # Names the catalog, the lock it starts from, the actions, and the lock they lead to,

@@ -27,8 +27,8 @@ Prefer deletion to addition. A proposal that adds text should say what it displa
 
 ## Rounds
 
-The author answers each finding as **fixed** (with the change) or **rejected** (with counter-evidence). The reviewer then marks each prior finding **resolved**, **withdrawn**, or **open**, and may raise new findings caused by the edits or missed earlier. The loop ends when both reviewers score 10 on every dimension with nothing open, or after twelve rounds, in which case the record keeps the open findings and the final scores.
+The author answers each finding as **fixed** (with the change) or **rejected** (with counter-evidence). The reviewer then marks each prior finding **resolved**, **withdrawn**, or **open**, and may raise new findings caused by the edits or missed earlier. The loop ends when both reviewers score 10 on every dimension with nothing open. It also ends, with the open findings and final scores kept in the record, when the reviewer keeps a finding open after the author has rejected it twice, or when the repository owner stops it.
 
-The limit bounds cost; it is not part of the scoring standard, which has not changed. It was five rounds, then eight, and each time packages reached it with one fixed finding that the reviewer had not re-read. It is twelve so that a package ends on a round the reviewer has read.
+Earlier versions of this section capped the loop at five, eight, and then twelve rounds. Each cap was reached by a package whose last fix the reviewer had not re-read, so the cap was replaced by the two stopping conditions above. The scoring standard has not changed. Each record shows how many rounds its package took.
 
 The explicit-only rule in the Safety and portability row was reworded on 2026-12-06 after three packages (`github-pr`, `github-issues`, `python-project-setup`) held findings open under the earlier wording, which made any skill with an external effect explicit-only. On Codex that withholds a skill's safeguards from the requests that perform the write. The author proposed the change, and the independent reviewer adopted it with its own wording, which is the text above.

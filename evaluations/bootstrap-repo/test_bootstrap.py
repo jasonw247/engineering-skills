@@ -565,6 +565,110 @@ class BootstrapTests(unittest.TestCase):
         self.assertIn("no longer the previewed one", report["conflicts"][-1])
         self.assertEqual(list(other.iterdir()), [])
 
+    def test_unchanged_files_with_a_rewritten_lock_record_are_flagged(self):
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        same = self.run_bootstrap("--skill", "handoff", source=source)
+        self.assertEqual([(a["action"], a.get("record")) for a in same["actions"]], [("unchanged", None)])
+        registry_path = source / "skills/bootstrap-repo/references/registry.json"
+        registry = json.loads(registry_path.read_text())
+        registry["skills"]["handoff"]["version"] = "99.0.0"
+        registry_path.write_text(json.dumps(registry))
+        raised = self.run_bootstrap("--skill", "handoff", source=source)
+        recorded = json.loads((self.target / ".agents/skills.lock.json").read_text())["skills"]["handoff"]["version"]
+        self.assertEqual([(a["action"], a.get("record")) for a in raised["actions"]],
+                         [("unchanged", {"version": [recorded, "99.0.0"]})])
+
+    def test_source_older_than_the_catalog_is_a_conflict_for_every_action(self):
+        def newer_source(label, edit_files):
+            source = Path(self.temp.name) / label
+            shutil.copytree(ROOT / "skills", source / "skills")
+            registry_path = source / "skills/bootstrap-repo/references/registry.json"
+            registry = json.loads(registry_path.read_text())
+            registry["skills"]["handoff"]["version"] = "9.1.0"
+            registry_path.write_text(json.dumps(registry))
+            if edit_files:
+                package = source / "skills/handoff/SKILL.md"
+                package.write_text(package.read_text() + "\nNewer instruction.\n")
+            return source
+
+        installed = self.target / ".agents/skills/handoff"
+        # The checkout at ROOT is the older source in each state.
+        for action, edit_files, remove_folder in (("unchanged", False, False), ("update", True, False), ("install", False, True)):
+            with self.subTest(action=action):
+                shutil.rmtree(self.target / ".agents", ignore_errors=True)
+                self.run_bootstrap("--skill", "handoff", "--apply", source=newer_source(action, edit_files))
+                if remove_folder:
+                    shutil.rmtree(installed)
+                files = installed.joinpath("SKILL.md").read_bytes() if installed.exists() else None
+                lock = (self.target / ".agents/skills.lock.json").read_bytes()
+                for extra in ((), ("--apply",)):
+                    report = self.run_bootstrap("--skill", "handoff", *extra, expected=2)
+                    self.assertEqual([a["action"] for a in report["actions"]], [action])
+                    self.assertTrue(any("records version 9.1.0, newer than the source's" in c for c in report["conflicts"]))
+                self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock)
+                self.assertEqual(installed.joinpath("SKILL.md").read_bytes() if installed.exists() else None, files)
+
+    def test_null_field_the_source_omits_is_listed_as_a_change(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "code-review", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        self.assertNotIn("upstream", lock["skills"]["code-review"])
+        lock["skills"]["code-review"]["upstream"] = None
+        lock["catalog_label"] = "kept for another tool"
+        lock_path.write_text(json.dumps(lock))
+        self.assertTrue(any("code-review: upstream must be an object" in c
+                            for c in self.run_bootstrap("--skill", "handoff", expected=2)["conflicts"]))
+        preview = self.run_bootstrap("--skill", "handoff", "--skill", "code-review")
+        records = {a["skill"]: a.get("record") for a in preview["actions"]}
+        self.assertEqual(records, {"handoff": None, "code-review": {"upstream": [None, "<absent>"]}})
+        self.run_bootstrap("--skill", "handoff", "--skill", "code-review", "--apply")
+        repaired = json.loads(lock_path.read_text())
+        self.assertNotIn("upstream", repaired["skills"]["code-review"])
+        # A top-level field this installer does not know survives the rewrite.
+        self.assertEqual(repaired["catalog_label"], "kept for another tool")
+
+    def test_metadata_conflict_names_each_invalid_field(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "code-review", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        del lock["skills"]["code-review"]["roles"]
+        lock["skills"]["code-review"]["cues"] = ["a local cue"]
+        lock_path.write_text(json.dumps(lock))
+        report = self.run_bootstrap("--skill", "handoff", expected=2)
+        self.assertIn("code-review: missing or invalid roles; include --skill code-review in this upgrade", report["conflicts"])
+        widened = self.run_bootstrap("--skill", "handoff", "--skill", "code-review")
+        record = {a["skill"]: a.get("record") for a in widened["actions"]}["code-review"]
+        self.assertEqual(sorted(record), ["cues", "roles"])
+        self.assertEqual(record["roles"][0], "<absent>")
+        self.assertEqual(record["cues"][0], ["a local cue"])
+
+    def test_versions_are_compared_only_when_both_are_usable(self):
+        check = load_installer().version_conflict
+        for recorded in (None, 7, "", "   ", "0.2.0", "0.1.9"):
+            with self.subTest(recorded=recorded):
+                self.assertIsNone(check("handoff", "0.2.0", recorded))
+        self.assertIsNone(check("handoff", "0.10.0", "0.9.9"))
+        self.assertIn("newer than the source's 0.2.0", check("handoff", "0.2.0", "0.3.0"))
+        unordered = check("handoff", "0.1.3", "0.1.3-rc.1")
+        self.assertIn("cannot order them", unordered)
+        self.assertNotIn("newer", unordered)
+        for source_version in (None, 3, " "):
+            with self.subTest(source_version=source_version), self.assertRaisesRegex(ValueError, "source registry"):
+                check("handoff", source_version, "0.2.0")
+
+    def test_invalid_source_version_is_reported_without_a_traceback(self):
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        registry_path = source / "skills/bootstrap-repo/references/registry.json"
+        registry = json.loads(registry_path.read_text())
+        registry["skills"]["handoff"]["version"] = 3
+        registry_path.write_text(json.dumps(registry))
+        error = self.run_bootstrap("--skill", "handoff", source=source, expected=2)
+        self.assertEqual(error.strip(), "bootstrap: Invalid version for handoff in the source registry")
+
     def test_apply_held_to_its_own_preview_proceeds(self):
         preview = self.run_bootstrap("--skill", "handoff")
         report = self.run_bootstrap("--skill", "handoff", "--apply", "--expect-plan", preview["plan"])
