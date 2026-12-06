@@ -120,7 +120,229 @@
         ],
         "summary": "Request changes. All 75 supplied tests passed. The blocking issue is that prune accepts unvalidated lock names as filesystem paths. A separate probe demonstrated loss of an edit saved before prune committed. The host-scope and preflight findings also affect ordinary use: a Claude-only prune removed a native-host skill, and a clean preview led to a partial update."
       },
-      "reviewer_seconds": 317.2
+      "reviewer_seconds": 317.2,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "Prune now checks each unselected lock key against NAME and its record for a files object before the key is used as a path. An invalid record is not removed and stays in the catalog, where catalog_conflicts reports 'Invalid catalog record'. Test test_prune_never_uses_an_invalid_lock_key_as_a_path covers '../outside' and 'Invalid Name' in preview and apply and asserts the outside folder and the lock are untouched; it fails without the check."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "After the lock is published and before cleanup, every copy set aside in old/ is hashed again against the plan. A changed copy keeps staging, the installer prints its path on stderr, and the setup tool relays that line under 'notes'. This covers updates as well as prune. Test saves through the staged copy immediately before lock publication and asserts the save survives with its path reported; it fails without the recheck."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Package operations on the shared catalog are planned only when Codex or Copilot CLI is in the run. A Claude-only run still creates the shared instructions file. Test: after installing for all hosts, --host claude --prune with an empty selection empties Claude's catalog and leaves ~/.agents/skills/handoff. README states it."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "bootstrap.py reports 'pending' (the lock on disk differs from the one the run would publish, or a legacy lock needs migration) and writes nothing when it is false: no marker, no staging, no lock replace. The setup tool calls apply only for pending catalogs and preflights write access on every pending catalog, not only those with changed actions. Tests assert stable lock inode and mtime across a repeated apply in both tools, with the current catalog read-only."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Planning reports a conflict when the shared instructions resolve into any catalog's skills directory, before any write. Test points AGENTS.md at a package file, deselects the package, runs --prune --apply, and asserts the conflict and an unchanged tree."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "Existing shared instructions must be a file the account can read, else a conflict before host wiring or package writes. Unprivileged CLI test with mode 000."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The import counts only as a whole line at column 0 outside ``` and ~~~ fences, outside an open code span, and outside an open HTML comment. Anything else is reported as kept with the manual instruction. CLI test covers a fenced example, a tilde fence, a multi-line code span, a comment, an indented line, a sentence, and an active line after a closed fence."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "One rule for ~/.agents and every host directory in the run, applied before any planning and independent of the skill selection: a symlink or a non-directory is a conflict. Test covers Claude with and without skills, Codex, and the shared directory, and asserts nothing is written inside or outside the home."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "Created files get 0666 filtered by the process umask instead of a fixed 0644. Test under umask 077 expects 0600."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "A home equal to or inside the source checkout is refused before planning. bootstrap.py's JSON is parsed first and the stand-in path is replaced only inside conflict strings. Tests: a home inside a source copy is refused with nothing created; a home with a double quote in its name previews and applies."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "README has a 'Which skill folders it manages' item: every lock-recorded package including ones installed separately with bootstrap.py, adopt-identical for a hand-copied folder with a manifest skill's name and identical files, and prune applying to every unselected record in each catalog of the run."
+        },
+        {
+          "id": "extra",
+          "response": "fixed",
+          "note": "Not raised by the review: the setup tool now passes each previewed catalog's plan value to the apply with --expect-plan (added to bootstrap.py on the base branch), so a catalog another install changed between the tool's preview and its apply is not written. Test included; it fails without the pass-through."
+        }
+      ],
+      "author_score": 9
+    },
+    {
+      "round": 2,
+      "head": "ff4d629e633889a9cbe0dbc4e80c5110308c6734",
+      "uncommitted_changes": true,
+      "review": {
+        "score": 5,
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "The name check closes the path traversal. The removal record still needs only a `files` object. I supplied a record for `notes` containing the matching hash of `mine.md` and no `SKILL.md`. Prune deleted that ordinary folder and reported success. Validate the v1 file map, including the required `SKILL.md` and SHA-256 values, before authorizing removal."
+          },
+          {
+            "id": "R1-F2",
+            "status": "open",
+            "note": "A save through an already-open descriptor survived normal publication. The same pre-commit save was lost when I injected `KeyboardInterrupt` immediately after the lock replacement succeeded. The committed-lock exception path at bootstrap.py:376 clears `keep` and skips the backup recheck. Preserve staging by default across an interrupt until the moved copies have been checked, and test this publication boundary."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "A Claude-only run plans only Claude's package catalog. The regression test prunes it and confirms that the shared handoff package remains installed."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "A genuinely current catalog now retains its lock inode and modification time, including when the catalog is read-only. The new pending-work calculation and permission checks have separate defects in R2-F2 and R2-F5."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "The comparison at global_setup.py:168 uses path spelling. On the case-insensitive filesystem used for this review, shared instructions pointing through `.AGENTS/skills/handoff/SKILL.md` passed preview. Prune removed handoff and only then reported the dangling instructions. Compare the filesystem identities of the resolved ancestors and the package directories scheduled for removal."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "Planning checks that the shared instructions are a readable regular file. The mode-000 CLI test ran as an unprivileged account and verified that package installation and host wiring had not started."
+          },
+          {
+            "id": "R1-F7",
+            "status": "open",
+            "note": "The supplied triple-fence example passes. A four-backtick fence containing a literal three-backtick line still made the following example import count as active. A multiline code span delimited by double backticks also returned `ok`. Track delimiter lengths and valid closing lines, or report `kept` with guidance whenever the context is ambiguous."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "Directories already redirected when planning starts are rejected independently of the host and skill selection. R2-F3 covers a directory redirected after that check."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "Exclusive publication now filters the file mode through the process umask. The restrictive-umask regression asserted mode 0600."
+          },
+          {
+            "id": "R1-F10",
+            "status": "open",
+            "note": "Both reported examples are fixed. The stand-in can still manufacture a destination conflict. With `TMPDIR` inside a temporary source checkout, preview rejected a fresh catalog in a valid home outside that checkout because bootstrap validated the temporary directory. Preview the actual missing catalog as empty."
+          },
+          {
+            "id": "R1-F11",
+            "status": "open",
+            "note": "The README now describes adoption and independently installed packages, but limits its ownership warning to folders carrying a manifest skill's name. With only `retro` in the manifest, a hand-copied `writing-for-agents` was marked `adopt-identical` and entered the lock. Describe adoption and prune in terms of the selected skills plus their dependencies."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "category": "Prune concurrency",
+            "severity": "blocker",
+            "location": "tools/global_setup.py:81-82, 213-218",
+            "evidence": "A missing catalog gets `plan: null`. I previewed installing handoff with prune, then populated the new catalog with retro through a separate bootstrap apply. Applying the original plan removed retro and writing-for-agents. Neither removal appeared in that plan.",
+            "failure_scenario": "Two installers setting up a fresh account can delete packages that the first installer never previewed for removal. The existing stale-plan test begins with an established catalog.",
+            "proposed_change": "Have bootstrap preview the actual missing catalog and generate a plan bound to that path and its empty starting state. Pass that plan on apply. Test that an intervening installation survives and causes a stale-plan conflict."
+          },
+          {
+            "id": "R2-F2",
+            "category": "Package repair and verification",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:307-312 and tools/global_setup.py:253-257",
+            "evidence": "I moved an installed handoff folder aside while leaving its current lock intact. Global apply exited 0 with `verified: true`, `handoff: install`, and `pending: false`. The package was still missing.",
+            "failure_scenario": "Restoring a lock from dotfiles or losing a package directory leaves a host without a selected skill. Repeated applies report success and never repair it.",
+            "proposed_change": "Include package installation and update actions in `pending`, independently of lock-byte changes. Add a regression that removes a selected folder, reapplies, and verifies the restored files against the lock."
+          },
+          {
+            "id": "R2-F3",
+            "category": "Host directory ownership",
+            "severity": "major",
+            "location": "tools/global_setup.py:139-147, 209-211, 220-228",
+            "evidence": "I planned an instructions-only run against a real `.codex` directory, then switched that directory to a symlink to a second temporary profile. `apply_plan` created `AGENTS.md` in the second profile.",
+            "failure_scenario": "A dotfile manager switching profiles while package installation runs can receive instructions in a directory the tool's symlink policy would have rejected during preview. Post-apply verification happens after the external write.",
+            "proposed_change": "Open the planned physical parent without following a final symlink, verify its identity, and publish instruction entries relative to that directory descriptor. Cover a profile switch between planning and creation."
+          },
+          {
+            "id": "R2-F4",
+            "category": "Instructions integrity",
+            "severity": "major",
+            "location": "tools/global_setup.py:168-186",
+            "evidence": "With `.claude/CLAUDE.md` linked to a readable file in the installed retro package, prune deleted its target and returned `verified: true`. Conversely, an instructions-only run rejected shared instructions stored in an unmanaged personal skill folder even though no package would change.",
+            "failure_scenario": "A user's existing host instructions can become unreadable after a successful prune. The current directory-wide check also blocks setups whose instructions are safe.",
+            "proposed_change": "Check both shared and existing host instructions against the specific package directories scheduled for replacement or removal. Report the affected instruction and package paths before writing."
+          },
+          {
+            "id": "R2-F5",
+            "category": "Permission preflight",
+            "severity": "major",
+            "location": "tools/global_setup.py:152-154",
+            "evidence": "On this macOS filesystem, an all-host prune preview passed with Claude's handoff directory at mode 0555. Apply pruned the shared catalog, then failed moving Claude's directory into staging. In the opposite direction, the wrapper rejected a legacy-lock migration with `skills/` at mode 0555 that direct bootstrap completed successfully.",
+            "failure_scenario": "Checking the same two directories for every pending operation allows a predictable partial prune and blocks a valid lock-only update.",
+            "proposed_change": "Derive permission requirements from the planned filesystem operations in bootstrap. Check the directories needed to move and clean up packages for prune or update, and require only catalog write access for a lock-only migration. Exercise both cases as an unprivileged user."
+          },
+          {
+            "id": "R2-F6",
+            "category": "CLI correctness",
+            "severity": "minor",
+            "location": "tools/global_setup.py:129-130, 150",
+            "evidence": "With an existing empty `.claude`, `--host claude --host claude --apply` scheduled the same catalog twice. The first apply installed handoff. The second rejected its now-stale plan, and `CLAUDE.md` was never created.",
+            "failure_scenario": "A caller combining overlapping lists of repeatable host arguments gets a partial installation.",
+            "proposed_change": "Deduplicate requested hosts in input order before planning directories, catalogs, and instructions. Cover repeated Claude selection through the CLI."
+          },
+          {
+            "id": "R2-F7",
+            "category": "Unselected-package reporting",
+            "severity": "minor",
+            "location": "tools/global_setup.py:155-159",
+            "evidence": "With an empty selection and a locally added symlink in one installed package, preview reported `not_in_manifest: []` although the lock recorded three unselected packages. The secondary prune preview failed during its snapshot and its error was discarded. A current two-catalog apply also launched eight bootstrap subprocesses, four solely for prune previews.",
+            "failure_scenario": "A user inventorying skills before a swap gets an empty list precisely when a local modification makes careful review important.",
+            "proposed_change": "Return unselected lock names from bootstrap's ordinary catalog inspection, including for an empty selection, and use that field directly. This removes the extra prune passes and preserves the inventory independently of prune eligibility."
+          },
+          {
+            "id": "R2-F8",
+            "category": "Bootstrap reporting",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:414-416",
+            "evidence": "Running `--prune --apply` against an empty temporary host returned `verified: true` and a `lock` path. No lock existed at that path.",
+            "failure_scenario": "A caller opening the reported lock after a successful empty prune gets a file-not-found error.",
+            "proposed_change": "Keep the no-op behavior and omit the lock field or return null when no lock exists. Assert the reported path contract for an empty host."
+          },
+          {
+            "id": "R2-F9",
+            "category": "Skill instructions",
+            "severity": "minor",
+            "location": "skills/bootstrap-repo/SKILL.md:15, 34",
+            "evidence": "Step 4 permits `--apply` only for an install or update. The new prune guidance and `swap-out-a-skill` evaluation require applying an explicit removal-only request.",
+            "failure_scenario": "An agent following step 4 literally stops after preview when the user asks it to remove a skill.",
+            "proposed_change": "Include explicitly requested removals and swaps in step 4's apply rule, retaining the requirement to review the remove actions first."
+          }
+        ],
+        "approve": false,
+        "checks_run": [
+          "Ran `git diff origin/main...HEAD` for base `a1c5873` and HEAD `ff4d629`. Read the changed files, the staged review-record update, the code-review skill and its references, and the v1 catalog contract and reader checks.",
+          "Ran `python3 -B -m unittest discover -s evaluations/global-setup -p 'test_*.py'` on Python 3.9.6. All 29 tests passed.",
+          "Ran `python3 -B -m unittest discover -s evaluations/bootstrap-repo -p 'test_*.py'` on Python 3.9.6. All 62 tests passed.",
+          "Ran offline CLI probes in temporary homes and catalogs for missing packages, malformed removal records, duplicate hosts, Markdown imports, instruction symlinks and case aliases, dependency adoption, read-only directories, empty prune, package inventory, and checkout-local TMPDIR.",
+          "Interleaved a separate bootstrap install and a profile switch at the wrapper plan/apply boundary. Tested saves through an already-open descriptor with normal lock publication and with an interrupt immediately after publication.",
+          "Ran `git diff --check origin/main...HEAD` and `git diff --cached --check`. Both passed. The pre-existing staged review record was the only working-tree difference at the end."
+        ],
+        "summary": "Request changes. All 91 supplied tests passed. The highest-impact failure is that applying a plan made against a missing catalog can delete another installer's packages without previewing those removals. A separate probe showed a verified install with a selected package still missing. Prune also has remaining paths that lose a saved edit or leave instructions dangling. Host behavior was checked through the agreed filesystem paths without launching the host applications."
+      },
+      "reviewer_seconds": 322.3
     }
   ]
 }
