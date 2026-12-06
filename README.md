@@ -37,6 +37,23 @@ Common install patterns:
   ```
 - **Inspect available profiles and metadata:** run `python3 skills/bootstrap-repo/scripts/bootstrap.py --list` or read [`registry.json`](skills/bootstrap-repo/references/registry.json). Inside this checkout, `.agents/skills/bootstrap-repo` also exposes `$bootstrap-repo` directly. It is a Git symlink, so on Windows clones without `core.symlinks` enabled it checks out as a text file; run the script by its `skills/` path instead.
 
+### Set up a user account for Claude Code, Codex, and Copilot CLI
+
+`tools/global_setup.py` gives every host on one machine the same instructions and skills from one catalog directory (`~/.agents` by default). It previews unless you pass `--apply`:
+
+```sh
+python3 tools/global_setup.py                    # preview: writes nothing
+python3 tools/global_setup.py --apply
+python3 tools/global_setup.py --remove --apply   # undo the host links; the catalog stays
+```
+
+- **Instructions:** `~/.agents/AGENTS.md` is created once from [`tools/global-AGENTS.md`](tools/global-AGENTS.md) and is yours to edit; the tool never changes it again. Claude Code gets the line `@~/.agents/AGENTS.md` at the top of `~/.claude/CLAUDE.md`. Codex and Copilot CLI get a symlink (`~/.codex/AGENTS.md`, `~/.copilot/copilot-instructions.md`).
+- **Skills:** the skills named in the manifest are installed into `~/.agents/skills/` by `bootstrap.py --host`, with the same hash lock. Codex and Copilot CLI read that directory. Claude Code does not, so each skill gets a symlink in `~/.claude/skills/`. A skill folder you copy into `~/.agents/skills/` by hand is linked on the next apply.
+- **Conflicts:** an existing file or folder that the tool does not manage is never overwritten. The run reports it and writes nothing. A host whose directory does not exist is skipped unless you name it with `--host <name>`.
+- **Changing the setup:** copy [`tools/global-setup.json`](tools/global-setup.json), edit its skills or hosts, and pass it with `--manifest`. Rerun after pulling this repository to update the locked skills.
+
+The tool covers user-level setup only. Use `bootstrap.py --target` for a repository's own catalog. Host plugins and hooks are outside its scope.
+
 ### Copy folders directly
 
 Every package under `skills/<name>/` is a plain directory with no build step. Copy `skills/<name>/` into `.agents/skills/` or `.claude/skills/`. Only three skills depend on a sibling folder, which you must copy too: `tdd` requires `codebase-design`, `retro` requires `writing-for-agents`, and `github-issues` requires `change-sequencing`.
