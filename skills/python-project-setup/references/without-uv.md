@@ -1,6 +1,6 @@
 # Without uv
 
-Use `python3 -m venv <new dir>`, `pip`, and the installed `setuptools` (`python3 -c "import setuptools; print(setuptools.__version__)"`).
+Build with `pip` and the installed `setuptools` (`python3 -c "import setuptools; print(setuptools.__version__)"`). Creating an environment stays behind the condition in step 3 of the skill.
 
 - **setuptools below 61** ignores `[project]` and has no automatic package discovery. Offline with only that, keep `[build-system]` in `pyproject.toml` and put the rest in `setup.cfg`. Omit the discovery keys and the wheel builds with the right name and version and no modules:
 

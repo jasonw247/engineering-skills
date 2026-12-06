@@ -518,6 +518,58 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(len(kept), 1)
         self.assertTrue(kept[0].read_text().endswith("Saved after publication.\n"))
 
+    def test_apply_held_to_a_preview_stops_when_another_install_changed_the_plan(self):
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        preview = self.run_bootstrap("--skill", "handoff", "--skill", "retro", source=source)
+        self.assertEqual({a["skill"]: a["action"] for a in preview["actions"]}["handoff"], "unchanged")
+        # Another install publishes a different handoff before this one applies.
+        other = Path(self.temp.name) / "other-source"
+        shutil.copytree(source, other)
+        package = other / "skills/handoff/SKILL.md"
+        package.write_text(package.read_text() + "\nAnother version.\n")
+        self.run_bootstrap("--skill", "handoff", "--apply", source=other)
+        installed = (self.target / ".agents/skills/handoff/SKILL.md").read_bytes()
+        lock = (self.target / ".agents/skills.lock.json").read_bytes()
+        report = self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply",
+                                    "--expect-plan", preview["plan"], source=source, expected=2)
+        self.assertIn("no longer the previewed one", report["conflicts"][-1])
+        self.assertEqual({a["skill"]: a["action"] for a in report["actions"]}["handoff"], "update")
+        self.assertEqual((self.target / ".agents/skills/handoff/SKILL.md").read_bytes(), installed)
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock)
+        self.assertFalse((self.target / ".agents/skills/retro").exists())
+
+    def test_apply_held_to_a_preview_keeps_a_version_another_install_published_meanwhile(self):
+        old, newer = Path(self.temp.name) / "old-source", Path(self.temp.name) / "newer-source"
+        for source, line in ((old, "Older version."), (newer, "Newer version.")):
+            shutil.copytree(ROOT / "skills", source / "skills")
+            package = source / "skills/handoff/SKILL.md"
+            package.write_text(package.read_text() + f"\n{line}\n")
+        self.run_bootstrap("--skill", "handoff", "--apply", source=old)
+        preview = self.run_bootstrap("--skill", "handoff")
+        self.run_bootstrap("--skill", "handoff", "--apply", source=newer)
+        installed = (self.target / ".agents/skills/handoff/SKILL.md").read_bytes()
+        # handoff is "update" in both plans; only the lock it starts from tells them apart.
+        report = self.run_bootstrap("--skill", "handoff", "--apply", "--expect-plan", preview["plan"], expected=2)
+        self.assertEqual([a["action"] for a in preview["actions"]], [a["action"] for a in report["actions"]])
+        self.assertIn("no longer the previewed one", report["conflicts"][-1])
+        self.assertEqual((self.target / ".agents/skills/handoff/SKILL.md").read_bytes(), installed)
+
+    def test_plan_from_one_catalog_is_refused_by_another(self):
+        other = Path(self.temp.name) / "other-target"
+        other.mkdir()
+        preview = self.run_bootstrap("--skill", "handoff")
+        report = self.run_bootstrap("--skill", "handoff", "--apply", "--expect-plan", preview["plan"],
+                                    destination=("--target", str(other)), expected=2)
+        self.assertIn("no longer the previewed one", report["conflicts"][-1])
+        self.assertEqual(list(other.iterdir()), [])
+
+    def test_apply_held_to_its_own_preview_proceeds(self):
+        preview = self.run_bootstrap("--skill", "handoff")
+        report = self.run_bootstrap("--skill", "handoff", "--apply", "--expect-plan", preview["plan"])
+        self.assertTrue(report["verified"])
+
     def test_unknown_skill_does_not_write(self):
         self.run_bootstrap("--skill", "../../escape", "--apply", expected=2)
         self.assertEqual(list(self.target.iterdir()), [])

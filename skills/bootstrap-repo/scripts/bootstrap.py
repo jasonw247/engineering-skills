@@ -182,7 +182,7 @@ def current_lock(lock_path, legacy_path):
     return path, data
 
 
-def install(source, target, registry, selected, profile, apply, host=False):
+def install(source, target, registry, selected, profile, apply, host=False, expect=None):
     agents = target if host else target / ".agents"
     destination = agents / "skills"
     lock_path, legacy_path = agents / LOCK, agents / LEGACY_LOCK
@@ -260,12 +260,19 @@ def install(source, target, registry, selected, profile, apply, host=False):
     lock_data = (json.dumps({"schema_version": 1, "skills": records}, indent=2, sort_keys=True) + "\n").encode("utf-8")
     if len(lock_data) > MAX_LOCK_BYTES:
         raise ValueError("The catalog lock would exceed 1 MiB")
+    # Names the catalog, the lock it starts from, the actions, and the lock they lead to,
+    # so an apply can be held to the preview someone approved.
+    steps = json.dumps([str(agents), current.name if current else None,
+                        [[action["skill"], action["action"]] for action in actions]]).encode("utf-8")
+    plan_id = hashlib.sha256(b"\0".join((steps, lock_bytes or b"", lock_data))).hexdigest()[:16]
+    if expect is not None and expect != plan_id:
+        conflicts.append(f"The plan is no longer the previewed one ({expect}); read these actions again before applying")
 
     profile_entry = registry["profiles"].get(profile, {})
     report = {
         "mode": "apply" if apply else "preview", "target": str(target),
         "catalog": "host" if host else "project",
-        "profile": profile, "actions": actions, "conflicts": conflicts,
+        "profile": profile, "plan": plan_id, "actions": actions, "conflicts": conflicts,
         "optional_not_selected": [s for s in profile_entry.get("optional", []) if s not in selected],
         "note": profile_entry.get("note", "Custom selection; existing repository policy remains in charge."),
     }
@@ -380,6 +387,8 @@ def main():
     destination.add_argument("--host", type=Path, help="existing host catalog directory")
     parser.add_argument("--profile", help="registry profile")
     parser.add_argument("--skill", action="append", default=[], help="select a skill; repeat to add more")
+    parser.add_argument("--expect-plan", metavar="ID",
+                        help="stop unless the plan matches this `plan` value from an earlier preview")
     parser.add_argument("--apply", action="store_true", help="apply the previewed selection")
     parser.add_argument("--list", action="store_true", help="list packages and profiles without writes")
     args = parser.parse_args()
@@ -400,7 +409,8 @@ def main():
         if not target.is_dir() or target == source or source in target.parents:
             raise ValueError("Destination must be an existing directory outside the engineering-skills checkout")
         selected = select(registry, args.profile, args.skill)
-        return install(source, target, registry, selected, args.profile, args.apply, args.host is not None)
+        return install(source, target, registry, selected, args.profile, args.apply, args.host is not None,
+                       args.expect_plan)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"bootstrap: {error}", file=sys.stderr)
         return 2
