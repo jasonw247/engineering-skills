@@ -147,6 +147,20 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in (self.home / ".claude/skills").iterdir()),
                          ["mine", "retro", "writing-for-agents"])
 
+    def test_empty_skill_list_sets_up_instructions_only_and_with_prune_removes_managed_packages(self):
+        self.manifest([])
+        report = self.run_tool("--host", "claude", "--apply")
+        self.assertTrue(report["verified"])
+        self.assertTrue((self.home / ".claude/CLAUDE.md").is_file())
+        self.assertFalse((self.home / ".claude/skills").exists())
+        self.manifest(["handoff"])
+        self.run_tool("--host", "claude", "--apply")
+        self.manifest([])
+        self.assertEqual(self.run_tool("--host", "claude")["catalogs"][1]["not_in_manifest"], ["handoff"])
+        self.assertTrue(self.run_tool("--host", "claude", "--prune", "--apply")["verified"])
+        self.assertEqual(list((self.home / ".claude/skills").iterdir()), [])
+        self.assertTrue((self.home / ".claude/CLAUDE.md").is_file())
+
     def test_local_edit_in_an_installed_package_stops_the_run_before_any_write(self):
         self.run_tool("--host", "claude", "--apply")
         edited = self.home / ".claude/skills/handoff/SKILL.md"

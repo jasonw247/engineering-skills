@@ -54,6 +54,8 @@ def load_manifest(path):
 
 def bootstrap(source, catalog, skills, prune, apply):
     """Run bootstrap.py against one catalog and return (action by skill, conflicts)."""
+    if not skills and not prune:
+        return {}, []  # An instructions-only setup installs nothing, and bootstrap.py refuses an empty selection.
     with tempfile.TemporaryDirectory() as empty:
         # bootstrap.py needs an existing directory; a catalog that does not exist yet previews as an empty one.
         empty = os.path.realpath(empty)

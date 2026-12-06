@@ -39,20 +39,21 @@ Common install patterns:
 
 ### Set up a user account for Claude Code, Codex, and Copilot CLI
 
-`tools/global_setup.py` gives every host on one machine the same instructions and skills from one catalog directory (`~/.agents` by default). It previews unless you pass `--apply`:
+`tools/global_setup.py` gives every host on one machine the same instructions and the same locked skills. It previews unless you pass `--apply`:
 
 ```sh
 python3 tools/global_setup.py                    # preview: writes nothing
 python3 tools/global_setup.py --apply
-python3 tools/global_setup.py --remove --apply   # undo the host links; the catalog stays
+python3 tools/global_setup.py --prune --apply    # also remove skills the manifest no longer names
 ```
 
-- **Instructions:** `~/.agents/AGENTS.md` is created once from [`tools/global-AGENTS.md`](tools/global-AGENTS.md) and is yours to edit; the tool never changes it again. Claude Code gets the line `@~/.agents/AGENTS.md` at the top of `~/.claude/CLAUDE.md`. Codex and Copilot CLI get a symlink (`~/.codex/AGENTS.md`, `~/.copilot/copilot-instructions.md`).
-- **Skills:** the skills named in the manifest, and their dependencies, are installed into `~/.agents/skills/` by `bootstrap.py --host`, with the same hash lock. Codex and Copilot CLI read that directory. Claude Code does not, so each skill gets a symlink in `~/.claude/skills/`. A skill folder you copy into `~/.agents/skills/` by hand is linked on the next apply.
-- **Ownership:** the tool records what it creates, and for which hosts, in `~/.local/state/engineering-skills/global-setup.json`. It changes or removes only those entries, and only while they still look the way it left them. An entry that already existed, including one that already leads to the catalog, is left alone on install and on removal. Anything else that occupies a path the tool needs is reported as a conflict, and the run writes nothing. A host whose directory does not exist is skipped unless you name it with `--host <name>`.
-- **Changing the setup:** copy [`tools/global-setup.json`](tools/global-setup.json) anywhere, edit its skills or hosts, and pass it with `--manifest`. Rerun after pulling this repository to update the locked skills. Selection is additive: adding a skill installs it, and removing a name from the manifest leaves the package installed, because neither this tool nor `bootstrap.py` removes packages. To drop one, delete its folder from the catalog's `skills/` directory and its record from `skills.lock.json`, keeping any package that another record lists as a dependency, then apply again so its Claude Code link is cleaned up.
-- **Moving the catalog:** set `catalog` in the manifest. Codex and Copilot CLI read `~/.agents/skills`, so the tool links that path to the catalog's `skills/` directory, and reports a conflict if something else is already there.
-- **Removal:** `--remove` undoes host links for the hosts you name, or for every recorded host. A link that several hosts share stays until the last of them is removed. The catalog is never removed.
+- **Instructions:** `~/.agents/AGENTS.md` is created once from [`tools/global-AGENTS.md`](tools/global-AGENTS.md) and is yours to edit. Codex and Copilot CLI get a symlink to it (`~/.codex/AGENTS.md`, `~/.copilot/copilot-instructions.md`). Claude Code gets a `~/.claude/CLAUDE.md` holding the one line `@~/.agents/AGENTS.md`.
+- **Skills:** the skills named in the manifest, and their dependencies, are installed by `bootstrap.py --host` into `~/.agents/skills/`, which Codex and Copilot CLI read. Claude Code reads only `~/.claude/skills/`, so it gets its own copy of the same packages. Each catalog has its own hash lock, so an update stops at a package you edited.
+- **What it never does:** apart from lock-managed packages, the tool only creates entries that are missing. It does not edit, replace, or delete a file or link, and it keeps no state. A `CLAUDE.md` or `AGENTS.md` you already have is reported as `kept`, with the line to add or the link to make if you want it to share the instructions. A skill folder the lock does not record is left alone.
+- **Changing the setup:** copy [`tools/global-setup.json`](tools/global-setup.json) anywhere, edit its `skills` or `hosts`, and pass it with `--manifest`. Rerun after pulling this repository to update the locked skills. Removing a name from the manifest keeps the package and lists it under `not_in_manifest`; `--prune` removes it from both catalogs, and refuses if its files were edited.
+- **Hosts:** a host whose directory does not exist is skipped unless you name it with `--host <name>`, which also limits the run to the hosts you name.
+- **Another machine:** clone this repository there and run the same command with the same manifest. To carry your instructions too, keep `~/.agents/AGENTS.md` in your dotfiles.
+- **Undoing it:** delete the links and the one-line `CLAUDE.md` yourself; the report lists every path. Run with an empty `skills` list and `--prune` to remove the managed packages.
 
 The tool covers user-level setup only. Use `bootstrap.py --target` for a repository's own catalog. Host plugins and hooks are outside its scope, and it does not support Windows.
 
