@@ -407,6 +407,31 @@ class BootstrapTests(unittest.TestCase):
             installer.os.replace, Path.rename = real_replace, real_rename
         kept = list((self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"))
         self.assertEqual([path.read_bytes() for path in kept], [before])
+        plan = json.loads(kept[0].parents[2].joinpath("plan.json").read_text())
+        self.assertEqual([(a["skill"], a["action"]) for a in plan], [("handoff", "update")])
+
+    def test_staging_left_after_planning_stops_the_apply_under_the_marker(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        lock_before = (self.target / ".agents/skills.lock.json").read_bytes()
+        abandoned = self.target / ".agents/.engineering-skills-stage-other"
+        real_lock = installer.catalog_lock
+
+        @contextlib.contextmanager
+        def other_writer_failed_first(agents):
+            # Stands in for an install that failed after this one planned and kept its staging.
+            abandoned.mkdir()
+            with real_lock(agents):
+                yield
+
+        installer.catalog_lock = other_writer_failed_first
+        with contextlib.redirect_stdout(None), self.assertRaisesRegex(ValueError, "follow the recovery steps"):
+            installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True)
+        self.assertFalse((self.target / ".agents/skills/retro").exists())
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
+        self.assertEqual(sorted(p.name for p in (self.target / ".agents").iterdir()),
+                         [abandoned.name, "skills", "skills.lock.json"])
 
     def test_edit_saved_into_the_published_copy_survives_rollback(self):
         installer = load_installer()

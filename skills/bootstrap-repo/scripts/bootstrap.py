@@ -21,6 +21,8 @@ LOCK, LEGACY_LOCK = "skills.lock.json", "skill-repo.lock.json"
 MAX_LOCK_BYTES = 1024 * 1024
 # Held for the duration of one apply; a leftover file means an install was killed.
 WRITER_LOCK = ".engineering-skills.lock"
+INTERRUPTED = ("Another install is writing this catalog, or one was killed: {}; "
+               "follow the recovery steps before changing anything")
 
 
 def read_json(path):
@@ -161,6 +163,14 @@ def catalog_lock(agents):
             os.unlink(path)
 
 
+def leftovers(agents, marker=True):
+    """Paths left by an install that is running or was killed."""
+    if not agents.is_dir():
+        return []
+    found = [agents / WRITER_LOCK] if marker and (agents / WRITER_LOCK).exists() else []
+    return [str(path) for path in found + sorted(agents.glob(".engineering-skills-stage-*"))]
+
+
 def current_lock(lock_path, legacy_path):
     path = lock_path if lock_path.exists() else legacy_path if legacy_path.exists() else None
     if path is None:
@@ -243,11 +253,8 @@ def install(source, target, registry, selected, profile, apply, host=False):
     # Size the prospective lock before reporting, so a preview cannot look clean for an impossible install.
     # Leftovers of an install that is running or was killed explain differences that would
     # otherwise look like local edits, so report them with the other conflicts.
-    leftovers = [str(path) for path in sorted(agents.glob(".engineering-skills-stage-*"))] if agents.is_dir() else []
-    if (agents / WRITER_LOCK).exists() or leftovers:
-        marker = [str(agents / WRITER_LOCK)] if (agents / WRITER_LOCK).exists() else []
-        conflicts.append("Another install is writing this catalog, or one was killed: "
-                         + ", ".join(marker + leftovers) + "; follow the recovery steps before changing anything")
+    if leftovers(agents):
+        conflicts.append(INTERRUPTED.format(", ".join(leftovers(agents))))
 
     # Encode once: these exact bytes are sized, published, and compared, on every platform.
     lock_data = (json.dumps({"schema_version": 1, "skills": records}, indent=2, sort_keys=True) + "\n").encode("utf-8")
@@ -272,6 +279,9 @@ def install(source, target, registry, selected, profile, apply, host=False):
         with catalog_lock(agents):
             if current_lock(lock_path, legacy_path) != (current, lock_bytes):
                 raise ValueError("The catalog changed during this install; preview and apply again")
+            # A writer that failed since the plan was made can leave staging without changing the lock.
+            if leftovers(agents, marker=False):
+                raise ValueError(INTERRUPTED.format(", ".join(leftovers(agents, marker=False))))
             if current == legacy_path:
                 # Migrate by an atomic rename before any other write, so the catalog
                 # always has exactly one valid lock and a later failure leaves it readable.
@@ -281,6 +291,8 @@ def install(source, target, registry, selected, profile, apply, host=False):
             stage = Path(tempfile.mkdtemp(prefix=".engineering-skills-stage-", dir=agents))
             keep = None  # why staging must survive this call, when it holds the only copy of something
             try:
+                # Written before anything moves: recovery reads which folders this install created.
+                (stage / "plan.json").write_text(json.dumps(actions, indent=2) + "\n", encoding="utf-8")
                 for action in changed:
                     name = action["skill"]
                     for relative, (data, mode) in packages[name].items():

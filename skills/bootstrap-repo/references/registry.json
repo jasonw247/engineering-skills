@@ -23,7 +23,7 @@
       ]
     },
     "writing-for-agents": {
-      "version": "0.2.3",
+      "version": "0.2.4",
       "dependencies": [],
       "source": "mattpocock",
       "upstream_path": "skills/productivity/writing-for-agents",

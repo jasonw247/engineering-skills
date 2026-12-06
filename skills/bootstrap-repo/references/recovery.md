@@ -2,21 +2,24 @@
 
 Read this when a preview or apply reports a writer marker (`.engineering-skills.lock`) or a staging directory (`.engineering-skills-stage-*`) in the catalog. Until it is resolved, the installer refuses to write, and a "local edits" conflict for a package may be the interrupted install and not something a person changed.
 
+Recovery puts the catalog back to what the published `skills.lock.json` records. It does not finish the interrupted install, and it deletes nothing.
+
 1. Confirm that no installer is running against this catalog. If one is, wait for it; do nothing else.
 2. Read what the staging directory holds. Change nothing yet.
 
    | Path in staging | Meaning |
    | --- | --- |
-   | `lock.json` | The lock the install intended to publish. Its `files` hashes describe the intended replacements. |
+   | `plan.json` | What the install set out to do with each selected package: `install` (no folder was there), `update`, `adopt-identical` (an identical unmanaged folder was already there), or `unchanged`. It is written before anything moves. |
+   | `lock.json` | The lock the install intended to publish. Its `files` hashes describe the intended replacements. Absent once that lock has been published. |
    | `new/<name>` | A replacement that was never moved into `skills/`. |
    | `old/<name>` | The previous package, moved out to make room for its replacement. |
    | `withdrawn/<name>` | A replacement the installer took back because its files changed after it was published. |
 
-3. If every package in `skills/` matches the published `skills.lock.json` (SHA-256 per file, as in the [lock format](lock-format.md)), the install had already committed. Leave `skills/` as it is, move the staging directory to a folder outside the catalog, remove the marker, and preview again. Stop here.
-4. Otherwise classify each copy of an affected package, in `skills/` and in staging, by hashing its files and comparing:
+3. Check from the published lock toward the files. For each package `skills.lock.json` records, hash `skills/<name>` and compare with the record (SHA-256 per file, as in the [lock format](lock-format.md)). A missing folder is a mismatch. Leave every package that matches where it is. With no published lock, nothing is recorded; go to step 6.
+4. For each recorded package that is missing or different, classify every copy of it, in `skills/` and in staging:
    - It matches the published lock: this is the copy the catalog should hold.
-   - It matches the staged `lock.json`, when that file is present: this is the intended replacement, with no other changes.
+   - It matches the staged `lock.json`: this is the intended replacement, with no other changes.
    - It matches neither: its origin is unknown. It may contain someone's edit. Say so; do not describe it as installer output.
-5. Restore each package the published lock records. Move the copy that matches the published lock back to `skills/<name>`, after moving whatever occupies that path into a folder outside the catalog. Keep every copy that matches neither lock until the user decides.
-6. A package in `skills/` that the published lock does not record needs evidence before it moves. The interrupted install may have created it, or it may be an unmanaged folder that was there before and that the install was about to adopt; the files look the same in both cases. Move it out of the catalog only when something shows it was absent before, such as an earlier preview that listed it as `install`. If the earlier preview listed `adopt-identical`, or nothing shows what was there, leave it in place and report it as unmanaged.
-7. Remove the marker and the staging directory last, then preview again. Run a new apply only if the user asks for the install to be retried.
+5. Move the copy that matches the published lock back to `skills/<name>`, after moving whatever occupies that path into a folder outside the catalog. If no copy matches, leave the package as it is and report it. Keep every copy that matches neither lock until the user decides.
+6. A package in `skills/` that the published lock does not record was either created by the interrupted install or was there before it. Move it to the folder outside the catalog only when `plan.json` lists it as `install` and staging no longer holds `new/<name>`, which shows the installer moved its copy there. In every other case, including a missing `plan.json`, leave it in place and report it as unmanaged.
+7. Move what remains of the staging directory to the folder outside the catalog and report any `withdrawn/` copy in it, which may hold an edit. Remove the marker last and preview again. Run a new apply only if the user asks for the install to be retried.
