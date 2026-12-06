@@ -73,11 +73,11 @@
       ]
     },
     "diagnosing-bugs": {
-      "version": "0.1.2",
+      "version": "0.2.0",
       "dependencies": [],
       "source": "mattpocock",
       "upstream_path": "skills/engineering/diagnosing-bugs",
-      "use_when": "Investigating non-obvious bugs or performance regressions with repeatable reproductions, minimized cases, and falsifiable hypotheses.",
+      "use_when": "Investigating non-obvious bugs or performance regressions with repeatable reproductions, competing falsifiable hypotheses, and a verified-or-provisional cause statement.",
       "roles": [
         "actor"
       ],

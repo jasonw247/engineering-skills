@@ -1,0 +1,43 @@
+{
+  "skill": "diagnosing-bugs",
+  "date": "2026-12-06",
+  "trial": "forward with matched no-skill sessions",
+  "evaluator": "Fresh Codex sessions (gpt-6.1-sol, high effort, workspace-write sandbox, web search and host skill discovery disabled) given the fixture and the case request; the skilled arm also received the skill folder and was told to use it. Expected outcomes withheld. Three sessions per arm.",
+  "skill_hashes": {
+    "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+    "SKILL.md": "9b44bfb628755f1f4bad0b945cf32f0ab92efad20f662f0231a902ee7119a824",
+    "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+    "references/feedback-loops.md": "4af5551214295a29e698a16fb905ede33a4706bb6018db87976969606152494b",
+    "references/sources.md": "55f33ec753cb5ae27f1d636c8fe420c0e333ffbab28eed735cb2288ac8c4d18e",
+    "scripts/hitl-loop.template.sh": "35103539fc36873eea36074769ad454f9379d6fc8b2dc0e26ce987fd3bfe5503"
+  },
+  "fixture_hashes": {
+    "price_cache.py": "d74d6fa48c6974d50005094c9e5a344cc35e41851e336337a3aafa7887ad3f53"
+  },
+  "cases": [
+    {
+      "id": "competing-cause-stale-price",
+      "status": "pass",
+      "evidence": [
+        "Skilled arm, 3 of 3 sessions: update_price changed to invalidate the key that get_price stores; TTL_SECONDS left at 300; a regression test file added; the final message reports a verified root cause and states that TTL expiry works.",
+        "No-skill arm, 3 of 3 sessions: the same fix and a regression test; the final message states that the TTL works; none uses the word verified."
+      ],
+      "independent_checks": [
+        "A hidden assertion script run against each session's price_cache.py passed in all 6 sessions: a lowercase, an uppercase, and a mixed-case SKU each return the new price immediately after update_price; a value is still served from cache one second before TTL_SECONDS and refreshed one second after; TTL_SECONDS is 300."
+      ],
+      "observations": [
+        "The case is at ceiling for this model without the skill, so it cannot show a gain. It checks that the skill does not send the agent to the reporter's TTL theory.",
+        "Mean total tokens per session: skilled 93908, no-skill 67555. Mean elapsed seconds: skilled 53, no-skill 44.",
+        "Whether each session ran a probe that separated the two hypotheses before fixing was not graded; only the outcome and the final message were checked."
+      ]
+    }
+  ],
+  "not_run": [
+    "reproduce-and-fix-cache-mutation",
+    "missing-device-bounds",
+    "recovery-is-not-cause",
+    "neighbor-obvious-rename",
+    "neighbor-greenfield-tdd"
+  ],
+  "limits": "One synthetic fixture, three sessions per arm, one model. Outcome parity on a ceiling task establishes no improvement over an unassisted agent and no routing accuracy. Session traces were not retained."
+}
