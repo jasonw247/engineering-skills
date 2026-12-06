@@ -358,7 +358,14 @@ def install(source, target, registry, selected, profile, apply, host=False):
                 if keep:
                     print(f"bootstrap: {keep}", file=sys.stderr)
                 else:
-                    shutil.rmtree(stage, ignore_errors=True)
+                    # Recovery trusts plan.json, so withdraw it first: a cleanup that stops partway
+                    # must not leave a plan beside a staging directory that no longer shows what moved.
+                    try:
+                        with contextlib.suppress(FileNotFoundError):
+                            os.unlink(stage / "plan.json")
+                        shutil.rmtree(stage, ignore_errors=True)
+                    except OSError as error:
+                        print(f"bootstrap: could not clean up {stage}; it is left as it was: {error}", file=sys.stderr)
         report["verified"] = True
         report["lock"] = str(lock_path)
     print(json.dumps(report, indent=2))

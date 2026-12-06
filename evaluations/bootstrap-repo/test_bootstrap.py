@@ -285,6 +285,33 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual((arrived / "mine.txt").read_text(), "arrived after the existence check\n")
         self.assertFalse((self.target / ".agents/skills.lock.json").exists())
 
+    def test_cleanup_that_stops_partway_leaves_no_plan_for_recovery_to_trust(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        (self.target / ".agents/skills").mkdir(parents=True)
+        real_rename, real_rmtree = Path.rename, installer.shutil.rmtree
+
+        def rename_after_someone_creates_the_destination(source, destination):
+            if ".engineering-skills-stage-" in str(source) and "/new/" in str(source):
+                Path(destination).mkdir()
+                (Path(destination) / "mine.txt").write_text("arrived after the existence check\n")
+            return real_rename(source, destination)
+
+        def cleanup_killed_after_the_staged_packages_are_gone(stage, **_):
+            real_rmtree(Path(stage) / "new")
+
+        Path.rename = rename_after_someone_creates_the_destination
+        installer.shutil.rmtree = cleanup_killed_after_the_staged_packages_are_gone
+        try:
+            with contextlib.redirect_stdout(None), self.assertRaises(OSError):
+                installer.install(ROOT, self.target, registry, ["handoff"], None, True)
+        finally:
+            Path.rename, installer.shutil.rmtree = real_rename, real_rmtree
+        # The folder is someone else's; with lock.json present and new/ gone, only the plan could say otherwise.
+        left = sorted(p.name for stage in (self.target / ".agents").glob(".engineering-skills-stage-*")
+                      for p in stage.iterdir())
+        self.assertEqual(left, ["lock.json"])
+
     def test_unreadable_lock_during_rollback_keeps_the_previous_package(self):
         installer = load_installer()
         source = Path(self.temp.name) / "source"

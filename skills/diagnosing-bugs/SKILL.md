@@ -7,11 +7,11 @@ description: Investigate difficult bugs and performance regressions using repeat
 
 Find the cause of a hard bug with evidence, and fix it when the request asks for a fix. A request for diagnosis only ends with the cause statement. Use probes that leave the files unchanged: run the code with altered inputs, patch the suspected condition in memory, or work on a copy. Use only the parts that separate candidate causes or verify the fix; an obvious local correction does not need this workflow.
 
-Scale the investigation to the caller's time and attempt bounds. When a round of probes yields nothing that separates the candidates, change the feedback loop or the access you have instead of repeating the probes. When command execution is unavailable, supply the reproduction command, probes, and predictions for the caller to run, and report the cause as unverified until the caller returns the observed results.
+Scale the investigation to the caller's time and attempt bounds. When a round of probes yields nothing that separates the candidates, change the feedback loop or the access you have instead of repeating the probes. When you cannot perform a needed probe yourself, supply the reproduction steps, probes, and predictions for the caller to run, and report the cause as unverified until the caller returns the observed results.
 
 ## Build a loop that can go red
 
-Before theorizing, get one command you have already run, or manual steps a person has already performed, that fails on the user's exact symptom. Show the invocation or steps and the observed output.
+Before theorizing, get one reproduction that you or the caller has already performed, a command or manual steps, that fails on the user's exact symptom. Show the invocation or steps and the observed output.
 
 - **Red-capable:** it drives the real code path and asserts the reported symptom, so it goes red on this bug and green once fixed. "Runs without error" is not a signal.
 - **Repeatable:** pin time, seeds, filesystem, and network where they matter, and record the nondeterminism that remains.

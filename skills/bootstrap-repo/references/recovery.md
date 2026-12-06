@@ -9,7 +9,7 @@ Recovery puts the catalog back to what the published `skills.lock.json` records.
 
    | Path in staging | Meaning |
    | --- | --- |
-   | `plan.json` | What the install set out to do with each selected package: `install` (no folder was there), `update`, `adopt-identical` (an identical unmanaged folder was already there), or `unchanged`. It is written before anything moves. |
+   | `plan.json` | What the install set out to do with each selected package: `install` (no folder was there), `update`, `adopt-identical` (an identical unmanaged folder was already there), or `unchanged`. It is written before anything moves, and deleted before the installer cleans up the rest of staging. |
    | `lock.json` | The lock the install intended to publish. Its `files` hashes describe the intended replacements. Absent once that lock has been published. |
    | `new/<name>` | A replacement that was never moved into `skills/`. |
    | `old/<name>` | The previous package, moved out to make room for its replacement. |
