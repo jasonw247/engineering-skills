@@ -861,7 +861,69 @@
         "all_ten": false,
         "summary": "The revision fixes verification from caller-supplied manual evidence. Two gaps remain in the agent-operated UI path and in evaluation coverage for returned observations. Read-only local checks confirmed the cache fixture behavior, export bottleneck, UTC cutoff, and documented Git bisection exit codes. Compliance with the revised instructions remains unmeasured."
       },
-      "reviewer_seconds": 83.4
+      "reviewer_seconds": 83.4,
+      "author_responses": [
+        {
+          "id": "R9-F1",
+          "response": "fixed",
+          "note": "Line 10 now conditions the hand-off on being unable to perform a needed probe yourself, not on shell availability. Line 14 accepts one reproduction that you or the caller has already performed, a command or manual steps, and still requires the invocation or steps and the observed output."
+        },
+        {
+          "id": "R9-F2",
+          "response": "fixed",
+          "note": "New case missing-device-caller-returns-control follows the device case: the caller ran the predicted control three times each way and returns both outcomes. Completion requires the cause to move to verified on those observations, with the prediction, the caller's manual steps, both observed outcomes, and the competitor named as ruled out. The original unavailable-device case is unchanged."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 10,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "614bb7c6f1dc4156d3eebf6984ba8de22820dad6d6395cb02d599763e6a24853",
+        "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "references/feedback-loops.md": "e278ff5afdb16e7b9d1270c05d0d8cc848d44f1142dc827644cc3efca647242d",
+        "references/sources.md": "563ed756b445cfa3d725de3cb142b7b0f48d7d07465beb21e43faac062f46eb5",
+        "evaluations/cases.json": "752621a49c488bd55d84647dfeeb59053efbdd652141d2f791ed446f26befca4"
+      },
+      "entry_words": 1536,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R9-F1",
+            "status": "resolved",
+            "note": "SKILL.md lines 10 and 14 now let an agent with browser controls run the reproduction and control itself. Handoff depends on whether the agent can perform the needed probe. Line 87 accepts the manual steps and observed values as evidence for a verified cause."
+          },
+          {
+            "id": "R9-F2",
+            "status": "resolved",
+            "note": "The original device case still requires an unverified state while the device is unavailable. The new follow-up supplies three trials per condition and requires the agent to verify the gateway idle timeout from the caller\u2019s observations. Grading requires the prediction, manual steps, both outcomes, and the specific competing prediction the connected run refuted: locking would disconnect the socket even with pings."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Both round 9 findings are resolved. No new finding remains open. Read-only checks confirmed the cache mutation, stale-price controls, export bottleneck, UTC date boundary, and documented Git bisection exit codes. The manual-device result was assessed from the supplied scenario. Agent compliance with the revised instructions remains unmeasured."
+      },
+      "reviewer_seconds": 74.2
     }
   ]
 }
