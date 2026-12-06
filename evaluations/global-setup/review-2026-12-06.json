@@ -530,6 +530,223 @@
         }
       ],
       "author_score": 9
+    },
+    {
+      "round": 3,
+      "head": "d4632b263b1d0f03df42ac2b97b336c227b8b07a",
+      "uncommitted_changes": false,
+      "review": {
+        "score": 4,
+        "prior_findings": [
+          {
+            "id": "R1-F2",
+            "status": "open",
+            "note": "Exclusive publication protects the editor save covered by the new test. Two other interleavings still lost edits. A save through an already-open descriptor updated the displaced inode, which swap_checked then unlinked. A save between the existence check and os.rename in put_back was overwritten during restoration. Use no-replace restoration and preserve the displaced inode when a concurrent writer can still modify it. Cover both boundaries."
+          },
+          {
+            "id": "R1-F3",
+            "status": "open",
+            "note": "The direct self-import and literal skills/ paths are rejected. With .agents/docs symlinked to skills and instructions.path set to docs/handoff/SKILL.md, preview passed. Apply wrote the starter into the package directory, then bootstrap refused to install handoff. Validate the resolved instructions destination against the package tree and both lock paths before planning writes."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "Planning now requires a readable regular instructions file. The directory, dangling-link, and mode-000 CLI tests passed."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "Preflight now detects occupied non-directory ancestors of the state file and host destinations. Apply creates missing catalog instructions parents. The state-path regression test checks the whole home for changes."
+          },
+          {
+            "id": "R1-F11",
+            "status": "open",
+            "note": "The fence-length and indented-code cases pass. A multiline Markdown code span can still contain the import alone on its middle line. Apply reported verified and left that example as the sole occurrence. Recognize multiline code spans or require an unambiguous top-level import position, and add the CLI case."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "Package retirement and name-based deletion authority have been removed. Switching catalogs no longer lets the wrapper retire a same-name package."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The wrapper no longer moves or deletes deselected package directories. The redirected-directory retirement path is gone."
+          },
+          {
+            "id": "R2-F3",
+            "status": "open",
+            "note": "The pre-existing dangling state symlink is protected. However, save_state at lines 187\u2013201 first observes the on-disk bytes at save time. I loaded absent state, applied a host plan, then placed an independent regular file at the state path. Save replaced it. During final removal the same interleaving deleted the independent file. Carry the absence or version observed at the locked load through publication and deletion."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "Applying setup processes reload ownership under the exclusive marker. The interleaved host-install test passed and subsequent removal undid both installations. R3-F8 covers a separate stale selection in unrestricted removal."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "Removing retirement eliminates the path that deleted a retained package\u2019s transitive dependency."
+          },
+          {
+            "id": "R2-F6",
+            "status": "resolved",
+            "note": "The wrapper no longer reports package retirement or updates the lock after a package directory disappears. The README describes the manual folder and lock-record changes together."
+          },
+          {
+            "id": "R2-F7",
+            "status": "open",
+            "note": "Identically spelled shared paths and hosts removed from the manifest pass their tests. I installed Codex and Copilot separately with two symlinked parent names for the same native skills entry. Both installs verified. Removing Codex deleted Copilot\u2019s discovery link because ownership was keyed by the path string. Key consumers by the resolved parent and entry name."
+          },
+          {
+            "id": "R2-F8",
+            "status": "resolved",
+            "note": "Existing link destinations are compared with samefile. The CLI test confirms that a shortcut/../ path reaching unrelated instructions blocks apply."
+          },
+          {
+            "id": "R2-F9",
+            "status": "resolved",
+            "note": "The wrapper no longer writes or migrates a package lock during retirement. Selected-package lock writes go through bootstrap."
+          },
+          {
+            "id": "R2-F10",
+            "status": "resolved",
+            "note": "A fresh relocated catalog now gets a skills directory with an empty selection. The install, verification, and repeat-apply test passed."
+          },
+          {
+            "id": "R2-F11",
+            "status": "resolved",
+            "note": "The repeat-apply test confirms that a current package lock and unchanged ownership state retain their modification times."
+          },
+          {
+            "id": "R2-F12",
+            "status": "resolved",
+            "note": "The wrapper derives selected packages from bootstrap\u2019s preview actions. The registry-cycle test receives bootstrap\u2019s diagnostic without a wrapper traceback."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "category": "Filesystem ownership",
+            "severity": "blocker",
+            "location": "tools/global_setup.py:495\u2013507, 517\u2013531",
+            "evidence": "I installed Claude through a symlinked ~/.claude pointing to one profile, then redirected that symlink to a second profile with an independently maintained CLAUDE.md containing the same import. Removal verified, deleted the second profile\u2019s file, and left the original managed file in the first profile.",
+            "failure_scenario": "Switching dotfile profiles transfers deletion authority to a different directory. Matching import bytes are sufficient to delete a file the tool never created.",
+            "proposed_change": "Record the physical parent of each created entry. Before editing or removing it, check that the host path still designates that parent. On redirection, preserve the new profile and report the recorded location."
+          },
+          {
+            "id": "R3-F2",
+            "category": "Data preservation",
+            "severity": "blocker",
+            "location": "tools/global_setup.py:234\u2013241",
+            "evidence": "set_aside renames onto a predictable filename containing the PID and original basename. I placed a recovery file at that name before an ordinary Claude import edit. Apply overwrote it and then unlinked the replacement. The recovery file was gone.",
+            "failure_scenario": "A backup retained after an earlier interrupted run can be destroyed when a PID is reused. An unrelated file occupying the same name is equally exposed.",
+            "proposed_change": "Create an exclusive temporary directory on the same filesystem and move the entry to an unused name inside it. Test that a pre-existing recovery file survives a successful rewrite."
+          },
+          {
+            "id": "R3-F3",
+            "category": "Failure recovery",
+            "severity": "major",
+            "location": "tools/global_setup.py:259\u2013278",
+            "evidence": "I injected an OSError from os.link while adding the import to an existing CLAUDE.md. Apply exited with the original host path absent. The instructions survived only under the hidden aside name, which the error did not identify.",
+            "failure_scenario": "A hard-link or staging failure after the rename makes the user\u2019s instructions disappear from Claude. A retry can create a fresh import-only file at the vacant path.",
+            "proposed_change": "Prepare the replacement before displacing the original where possible. On failure after displacement, restore the original with a no-replace operation or report the exact retained path if restoration is blocked."
+          },
+          {
+            "id": "R3-F4",
+            "category": "Host ownership",
+            "severity": "major",
+            "location": "tools/global_setup.py:430\u2013436, 496\u2013498",
+            "evidence": "I configured the Codex instructions link under Claude\u2019s per-skill directory. A Codex-only install verified. A subsequent Claude-only apply also verified and deleted the Codex instructions link. Stale cleanup classifies every recorded symlink in that directory as a Claude skill link.",
+            "failure_scenario": "Applying one host removes another host\u2019s working instructions when their configured directories overlap.",
+            "proposed_change": "Record whether a symlink was created for instructions, a discovery directory, or an individual skill. Restrict stale cleanup to recorded per-skill links for the affected host and honor remaining consumers."
+          },
+          {
+            "id": "R3-F5",
+            "category": "Catalog switching",
+            "severity": "major",
+            "location": "tools/global_setup.py:396\u2013401, 456\u2013462, 499\u2013508",
+            "evidence": "I installed a Claude-only, empty-skill setup, changed the catalog to ~/portable, and reapplied. The verified CLAUDE.md imported both catalogs. Full removal then verified and left both imports in the file. record retained the old inserted bytes when the new import was added at the same path.",
+            "failure_scenario": "A user switching instruction catalogs continues loading the old rules and loses the ability to undo either import through the helper.",
+            "proposed_change": "When the recorded import and desired import differ, replace the intact managed insertion and update its record, or report a preflight conflict requiring removal first. Test switching catalogs followed by full removal."
+          },
+          {
+            "id": "R3-F6",
+            "category": "State compatibility",
+            "severity": "major",
+            "location": "tools/global_setup.py:177\u2013184, 576\u2013579",
+            "evidence": "I installed Claude using the preceding branch revision, bde1020, then ran the current tool against that temporary home. Both preview and removal exited 2 with `global-setup: 'hosts'`. Both revisions call their state schema version 1, but earlier entries lack hosts.",
+            "failure_scenario": "A user who tried the previous revision cannot update or undo that installation after pulling the branch.",
+            "proposed_change": "Recognize the earlier entry shape and migrate ownership conservatively. Preserve ambiguous records for explicit cleanup. Add an upgrade test using state actually emitted by the previous revision."
+          },
+          {
+            "id": "R3-F7",
+            "category": "Removal reporting",
+            "severity": "major",
+            "location": "tools/global_setup.py:547\u2013555, 597",
+            "evidence": "I interleaved an editor save with publication of a remove-import rewrite. swap_checked raised an error naming the retained original. apply_removal suppressed that error and discarded the ownership entry. Verification then had no entry left to check.",
+            "failure_scenario": "Removal can report success while the user\u2019s earlier file remains under a hidden recovery name and the user receives no recovery location.",
+            "proposed_change": "Distinguish a safely handled content mismatch from a publication or restoration failure. Propagate the latter, report the recovery path, and retain enough state for reconciliation."
+          },
+          {
+            "id": "R3-F8",
+            "category": "Concurrent removal",
+            "severity": "major",
+            "location": "tools/global_setup.py:578\u2013592",
+            "evidence": "Starting with Codex installed, I interleaved an apply for both Codex and Copilot immediately before unrestricted removal acquired the marker. Removal reloaded state but reused its earlier host list. It returned verified with Codex removed and Copilot still installed.",
+            "failure_scenario": "Neither serial order produces that result. Installing both hosts last leaves both installed. Removing all hosts last removes both.",
+            "proposed_change": "For unrestricted removal, derive the host set from state reloaded under the marker, then use that same set for planning and verification. Cover this interleaving alongside the existing concurrent-install test."
+          },
+          {
+            "id": "R3-F9",
+            "category": "Plan verification",
+            "severity": "major",
+            "location": "tools/global_setup.py:440\u2013450",
+            "evidence": "I set Codex\u2019s skills directory and instructions file to the same path. Apply returned verified with that path linked to a regular instructions file. The planner merged the directory action into the instructions action solely because their path strings matched. Verification repeated the same merge.",
+            "failure_scenario": "A custom manifest mistake produces a successful report even though the host\u2019s configured skills directory cannot contain any skills.",
+            "proposed_change": "Merge claims only when both require the same resource type and target. Reject incompatible claims before writes, including collisions with the state file and writer marker."
+          },
+          {
+            "id": "R3-F10",
+            "category": "Conflict handling",
+            "severity": "major",
+            "location": "tools/global_setup.py:74\u201379, 373\u2013385, 465\u2013493",
+            "evidence": "With ~/.codex set to mode 0555 for the installing user, preview returned no conflicts. Apply created the catalog instructions and then failed with permission denied creating the Codex link.",
+            "failure_scenario": "A read-only host configuration directory produces a partial installation from a clean preview even though the access restriction was already present.",
+            "proposed_change": "For actions requiring creation, rename, or deletion, preflight write and search access on the relevant existing parent. Add an unprivileged CLI test asserting that this conflict leaves the temporary home intact."
+          },
+          {
+            "id": "R3-F11",
+            "category": "Relocated catalog installation",
+            "severity": "major",
+            "location": "tools/global_setup.py:405\u2013418",
+            "evidence": "On a fresh home I supplied ~/.agents/skills as a symlink to the exact planned ~/portable/skills directory. Apply rejected it as a non-directory before reaching links_to, even though the same plan would create its target.",
+            "failure_scenario": "Restoring dotfile links before restoring their portable catalog blocks installation. The user must remove a correctly configured, user-owned discovery link to proceed.",
+            "proposed_change": "In directory-link mode, recognize an existing link to the planned directory before treating the final component as a blocked parent. Verify the directory after creation and leave the pre-existing link unowned."
+          },
+          {
+            "id": "R3-F12",
+            "category": "Documentation",
+            "severity": "minor",
+            "location": "README.md:52",
+            "evidence": "The ownership paragraph says a pre-existing entry is left alone on install and removal. The CLI and its round-trip test deliberately rewrite an existing regular CLAUDE.md to insert and later remove the owned import.",
+            "failure_scenario": "Someone evaluating the helper for a hand-maintained Claude configuration is given an incorrect description of which existing file apply will edit.",
+            "proposed_change": "State the regular CLAUDE.md exception explicitly. Describe ownership of the inserted bytes separately from ownership of the file."
+          }
+        ],
+        "approve": false,
+        "checks_run": [
+          "Ran `git diff origin/main...HEAD` at d4632b2, read all seven changed files in full, and checked for working-tree changes.",
+          "Read `skills/code-review/SKILL.md` and both references. Traced package selection, conflict checks, lock publication, and verification through `bootstrap.py` and the v1 lock-format contract.",
+          "Ran `python3 -B -m unittest discover -s evaluations/global-setup -p 'test_*.py'` on Python 3.9.6. All 42 tests passed.",
+          "Ran `python3 -B -m unittest discover -s evaluations/bootstrap-repo -p 'test_*.py'` on Python 3.9.6. All 32 tests passed.",
+          "Ran offline CLI probes with temporary `--user-home` directories for profile redirection, catalog switching, aliased paths, overlapping host roles, dangling discovery links, multiline Markdown code, read-only parents, and upgrade from bde1020.",
+          "Exercised state publication, recovery-file collisions, open-descriptor edits, failed hard-link publication, restoration races, and overlapping install/removal at the corresponding mutation boundaries in temporary homes.",
+          "Ran `git diff --check origin/main...HEAD` and confirmed the final working tree was clean. Host behavior was assessed through the agreed filesystem paths without launching the host applications."
+        ],
+        "summary": "Request changes. All 74 supplied tests passed, and removing package retirement fixes the earlier cross-catalog package deletion defects. Approval is blocked by reproducible loss of user-owned files and edits. In particular, ordinary removal after a dotfile profile switch deleted the new profile\u2019s CLAUDE.md, and a catalog switch left two active imports after verified removal."
+      },
+      "reviewer_seconds": 292.7
     }
   ]
 }
