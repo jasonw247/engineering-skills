@@ -1,0 +1,240 @@
+{
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "head": "fcf8f016cb305007a5726e0b9825629ba56c702e",
+      "uncommitted_changes": false,
+      "review": {
+        "score": 4,
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "category": "Ownership",
+            "severity": "blocker",
+            "location": "tools/global_setup.py:99\u2013104, 194\u2013207",
+            "evidence": "In a temporary home where setup had never run, `--remove --apply` deleted a hand-written `CLAUDE.md` containing the import, a pre-existing Codex instructions symlink, and a user-created Claude skill alias. An ordinary install also deleted a dangling custom alias whose target was under the catalog.",
+            "failure_scenario": "A user with existing dotfile wiring loses it because the helper treats a matching destination or import line as proof that it created the entry.",
+            "proposed_change": "Record which links, files, and import lines apply actually creates. Preserve matching entries found on the first run. Restrict removal and stale-link cleanup to recorded entries that still match, and test removal on a home where setup has never run."
+          },
+          {
+            "id": "R1-F2",
+            "category": "Ownership",
+            "severity": "blocker",
+            "location": "tools/global_setup.py:157\u2013180, 211\u2013216",
+            "evidence": "I placed user-written catalog and Claude instructions between `build_plan` and `apply_plan`. Both were overwritten. Replacing a planned skill symlink with a regular file between `plan_removal` and `apply_removal` also caused that file to be deleted.",
+            "failure_scenario": "An editor, dotfile synchronizer, or second setup process changes an entry while bootstrap is running. Apply executes the old action against the new file.",
+            "proposed_change": "Use exclusive creation for absent files. Carry the observed identity and content into edit and removal actions, recheck before mutation, and stop on a changed entry. Add an interleaved plan/apply regression test."
+          },
+          {
+            "id": "R1-F3",
+            "category": "Ownership",
+            "severity": "blocker",
+            "location": "tools/global_setup.py:108\u2013142",
+            "evidence": "With the Claude instructions destination set to `~/.agents/AGENTS.md`, a fresh `--host claude --apply` reported `verified: true` and replaced the starter with an import of itself. `--remove --apply` then deleted the catalog instructions and also reported success.",
+            "failure_scenario": "Two manifest entries claim the same file. The host action overwrites the hand-written owner's content, and removal violates the promise that the catalog stays.",
+            "proposed_change": "Validate destination ownership before planning any writes. Reject host paths that alias the catalog instructions, lock, or package paths, including aliases through existing symlinked parents."
+          },
+          {
+            "id": "R1-F4",
+            "category": "Data preservation",
+            "severity": "major",
+            "location": "tools/global_setup.py:179\u2013180, 216\u2013223",
+            "evidence": "An apply/remove round trip changed `b'# Hello\\r\\nMine'` into `b'# Hello\\nMine\\n'`. It deleted a pre-existing whitespace-only `CLAUDE.md` entirely. The preservation test uses LF text with a final newline.",
+            "failure_scenario": "Adding and removing the Claude import changes user-authored bytes outside the import, or deletes an existing file that the user intended to keep.",
+            "proposed_change": "Insert and remove only the exact import bytes and separator the tool owns. Preserve the remaining bytes and retain a pre-existing file even when empty. Test CRLF, missing final newline, and whitespace-only files."
+          },
+          {
+            "id": "R1-F5",
+            "category": "Filesystem correctness",
+            "severity": "major",
+            "location": "tools/global_setup.py:115\u2013121, 162\u2013163",
+            "evidence": "When `~/.agents/AGENTS.md` was a directory, apply linked Codex to that directory and reported verification success. When it was a dangling symlink, apply followed it and created the starter at its missing target outside the catalog.",
+            "failure_scenario": "A broken dotfiles checkout either leaves hosts without a readable instructions file or causes setup to create a file at an unintended location.",
+            "proposed_change": "Keep an existing instructions path only if it resolves to a regular file. Report other existing entries, including dangling links, as conflicts before any writes."
+          },
+          {
+            "id": "R1-F6",
+            "category": "Conflict handling",
+            "severity": "major",
+            "location": "tools/global_setup.py:82\u201396, 160\u2013174",
+            "evidence": "With a regular file at `~/.claude/skills`, preview returned success with no conflicts. Apply installed the catalog, wrote its lock and `CLAUDE.md`, then failed while creating the skills directory. A nested catalog instructions path with a missing parent also passed preview and failed on apply.",
+            "failure_scenario": "The user approves a clean preview and receives a partial installation from a filesystem condition that was already visible during planning.",
+            "proposed_change": "Check the required parent directories during planning. Report occupied non-directory parents as conflicts, and plan creation of supported missing parents, including the catalog instructions parent. Assert the home stays unchanged on a preflight conflict."
+          },
+          {
+            "id": "R1-F7",
+            "category": "Host compatibility",
+            "severity": "major",
+            "location": "tools/global_setup.py:131\u2013142",
+            "evidence": "With `catalog` set to `~/portable`, apply reported `verified: true`. Claude's links worked, but `~/.agents/skills/handoff/SKILL.md` was absent. The helper installed the packages outside the native discovery path used by Codex and Copilot CLI.",
+            "failure_scenario": "A user relocates the catalog and gets shared instructions across all three hosts while only Claude can discover the installed skills.",
+            "proposed_change": "For native hosts, verify that `~/.agents/skills` resolves to the selected catalog's skills. Plan a safe link if the path is available, or report the required mapping as a conflict. Test a non-default catalog with all three hosts."
+          },
+          {
+            "id": "R1-F8",
+            "category": "Lock compatibility",
+            "severity": "major",
+            "location": "tools/global_setup.py:123\u2013127, 164\u2013167",
+            "evidence": "Apply reported verification success with an obsolete version in the lock when package bytes matched the source. It also left a legacy `skill-repo.lock.json` unmigrated. Bootstrap reports package bytes as `unchanged` in both cases and performs the lock work during its apply phase, which the wrapper skips.",
+            "failure_scenario": "Pulling a registry-only update leaves hosts reading stale selection metadata. An existing catalog can also finish setup without the promised `skills.lock.json`.",
+            "proposed_change": "Have bootstrap expose pending lock changes in its preview and include them in the wrapper's apply and verification decisions. Test a metadata-only upgrade and a legacy lock with unchanged package bytes."
+          },
+          {
+            "id": "R1-F9",
+            "category": "Manifest validation",
+            "severity": "major",
+            "location": "tools/global_setup.py:66\u201379, 194\u2013198",
+            "evidence": "Changing the Codex link mode to the typo `symink` made apply prepend a Claude-style import to an existing regular Codex instructions file and report `verified: true`.",
+            "failure_scenario": "A typo in the documented custom-manifest workflow silently changes the ownership policy and edits a file that symlink mode would have protected as a conflict.",
+            "proposed_change": "Validate the link mode against the supported values before install or removal. Reject unknown modes before touching the home and test the misspelled mode with an existing file."
+          },
+          {
+            "id": "R1-F10",
+            "category": "Host compatibility",
+            "severity": "major",
+            "location": "tools/global_setup.py:73\u201374",
+            "evidence": "The conflict tells users with a symlinked `CLAUDE.md` to add the import to its target themselves. I supplied a symlink whose target already contained that exact import at the top. Apply still exited 2 and blocked the entire setup.",
+            "failure_scenario": "A user who manages Claude instructions through a dotfiles symlink follows the reported remedy and still cannot install the shared catalog.",
+            "proposed_change": "Recognize a readable symlink target with the required import as externally satisfied and leave it alone during removal. Preserve the conflict when the target still needs editing."
+          },
+          {
+            "id": "R1-F11",
+            "category": "Verification",
+            "severity": "major",
+            "location": "tools/global_setup.py:77\u201379",
+            "evidence": "A `CLAUDE.md` containing the import only inside a fenced Markdown example passed apply and verification. The helper left the example as the sole occurrence even though the README promises an import at the top.",
+            "failure_scenario": "A user documents the import syntax in an example, and setup mistakes that example for an active Claude import.",
+            "proposed_change": "Check for an active import in the supported position. When the text occurs only in an example, add the top-level import and preserve the example. Cover this case through the CLI."
+          },
+          {
+            "id": "R1-F12",
+            "category": "Manifest behavior",
+            "severity": "minor",
+            "location": "README.md:53 and tools/global_setup.py:131\u2013142",
+            "evidence": "After installing `handoff` and `retro`, I removed `retro` from the manifest and reapplied. Verification passed with `retro` still locked and linked. Bootstrap deliberately retains unselected packages, and the wrapper links every catalog skill it finds.",
+            "failure_scenario": "A user follows the instruction to change the setup by editing its skills and continues running a skill they expected to have swapped out.",
+            "proposed_change": "Document the additive selection behavior and a supported way to retire a setup or package. If editing the manifest is intended to reconcile the installed selection, track and retire only packages owned by that manifest."
+          },
+          {
+            "id": "R1-F13",
+            "category": "Documentation",
+            "severity": "minor",
+            "location": "README.md:53 and tools/global_setup.py:111",
+            "evidence": "Copying the shipped JSON to another directory and passing it with `--manifest` failed on a fresh home because `global-AGENTS.md` was sought beside the copy. The tests replace `starter` with an absolute path, bypassing the documented workflow.",
+            "failure_scenario": "A user keeps their custom manifest in a dotfiles repository and cannot perform the first install using the README steps.",
+            "proposed_change": "Document that the starter must be copied alongside the manifest or that its path must be updated. Exercise the documented copied-manifest workflow on a fresh home."
+          },
+          {
+            "id": "R1-F14",
+            "category": "Manifest behavior",
+            "severity": "minor",
+            "location": "tools/global_setup.py:51\u201354, 123",
+            "evidence": "A manifest with `skills: []` exited 2 because bootstrap requires at least one `--skill` or `--profile`. The helper never reached instructions setup or discovery of hand-copied skills.",
+            "failure_scenario": "A user who wants shared instructions and only hand-maintained skills cannot apply that setup.",
+            "proposed_change": "Skip locked-package installation for an empty selection and continue planning instructions and hand-copied skill links. Test an empty selection with a hand-copied package."
+          },
+          {
+            "id": "R1-F15",
+            "category": "CLI correctness",
+            "severity": "minor",
+            "location": "tools/global_setup.py:246",
+            "evidence": "`--host codex --host codex --apply` planned the same link twice. It created the catalog and the first link, then exited 2 with `File exists` on the second.",
+            "failure_scenario": "A caller assembling the repeatable host option from overlapping selections gets a failed installation for a valid host.",
+            "proposed_change": "Deduplicate requested hosts in input order before planning install or removal. Cover a repeated host on a fresh home."
+          }
+        ],
+        "approve": false,
+        "checks_run": [
+          "Ran `git diff origin/main...HEAD`, read all six changed files in full, and reviewed the code-review skill and both references.",
+          "Traced bootstrap selection, conflict detection, retained packages, lock migration, and verification against the lock-format contract and existing tests.",
+          "Ran `python3 -B -m unittest discover -s evaluations/global-setup -p 'test_*.py'` on Python 3.9.6. All 13 tests passed.",
+          "Ran `python3 -B -m unittest discover -s evaluations/bootstrap-repo -p 'test_*.py'` on Python 3.9.6. All 32 tests passed.",
+          "Ran offline CLI probes using temporary `--user-home` directories for install, removal, existing files and links, custom manifests, catalog relocation, lock updates, and repeated hosts. Exercised intervening file changes directly at the plan/apply boundary in a temporary home.",
+          "Ran `git diff --check origin/main...HEAD` and confirmed the working tree was clean."
+        ],
+        "summary": "Request changes. The default installation passes the supplied tests, but temporary-home probes demonstrated deletion of user-owned files and links, partial writes after a clean preview, and successful verification with stale lock metadata or undiscoverable skills. The ownership failures block approval. Host discovery was checked against the agreed filesystem paths without launching the host applications."
+      },
+      "reviewer_seconds": 215.0,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "The tool now keeps a state file (~/.local/state/engineering-skills/global-setup.json) of the links, files, and import insertions it creates. Removal and stale-link cleanup act only on recorded entries that still match. A matching entry that existed before setup is reported ok and never recorded. Tests: removal on a home that was never set up changes nothing; pre-existing links, a dangling custom alias, and an unrelated folder survive install and removal."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Absent files are created with O_CREAT|O_EXCL and links with os.symlink, so an entry that appears after planning stops the apply. The import edit carries the planned content hash and stops if the file changed. Removal rechecks each link target and inserted bytes before acting. Three in-process tests interleave a change between plan and apply."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "load_manifest rejects, before any planning, a host instructions path that is the catalog's instructions file, a lock file, or inside the catalog's skills, comparing paths with parents resolved; it also rejects two hosts naming the same instructions file and per-skill link folders inside the catalog. Tested for install and removal with the home unchanged."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The import is inserted and removed as exact bytes (the line plus one blank line) recorded in the state file. A pre-existing file is never deleted. A test round-trips CRLF text without a final newline, a whitespace-only file, an empty file, and LF text byte for byte."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "An existing instructions path is kept only when it resolves to a regular file. A directory or a dangling symlink is a conflict found during planning; the test also checks that nothing is created at the dangling target."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "Planning walks to the nearest existing ancestor of every destination and reports a non-directory as a conflict. The instructions file's parent is created during apply when the path is nested. Conflict tests assert the whole home is unchanged."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "Hosts now declare how they find skills. Codex and Copilot CLI use link mode 'directory' on ~/.agents/skills: it is ok when that path is the catalog's skills directory, linked when absent, and a conflict when something else is there. Tests cover a relocated catalog with all three hosts and the conflict."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "Apply always runs bootstrap.py when skills are selected, so lock metadata is refreshed and a legacy lock name migrated. Preview and verification include a lock item when a selected package's lock record differs from the registry or the lock still has its legacy name. Tested with a stale version and a legacy lock name."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "Link modes are validated against the supported values, with types checked for the rest of the manifest, before install or removal touches the home. Tested with the 'symink' typo and an existing Codex file."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "A symlinked CLAUDE.md whose target already has an active import is reported ok, is not recorded, and is left alone on removal. It stays a conflict while the target lacks the import. Tested both ways."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "An import counts only as a line of its own outside a fenced code block. A file with the import only in an example gets the line added at the top and keeps the example. Tested through the CLI."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "Removing a skill from the manifest now retires it: the tool removes a package it installed, and any dependency nothing else needs, and rewrites the lock, unless the package has local edits (conflict) or something still requires it (kept). Packages installed another way are never retired. The README documents this. Four tests cover it."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "The starter is now optional in the manifest and defaults to the file bundled beside the tool, so a copied manifest works on a fresh home; a relative starter still resolves beside the manifest. Tested with a copy in another directory."
+        },
+        {
+          "id": "R1-F14",
+          "response": "fixed",
+          "note": "An empty selection skips bootstrap.py and still wires instructions and hand-copied skills. Tested."
+        },
+        {
+          "id": "R1-F15",
+          "response": "fixed",
+          "note": "Requested hosts are deduplicated in input order. The missing-host test passes --host copilot twice."
+        }
+      ],
+      "author_score": 9
+    }
+  ]
+}

@@ -2,8 +2,7 @@
   "schema_version": 1,
   "catalog": "~/.agents",
   "instructions": {
-    "path": "AGENTS.md",
-    "starter": "global-AGENTS.md"
+    "path": "AGENTS.md"
   },
   "skills": [
     "code-review",
@@ -17,14 +16,34 @@
   ],
   "hosts": {
     "claude": {
-      "instructions": {"path": "~/.claude/CLAUDE.md", "link": "import"},
-      "skills": "~/.claude/skills"
+      "instructions": {
+        "path": "~/.claude/CLAUDE.md",
+        "link": "import"
+      },
+      "skills": {
+        "path": "~/.claude/skills",
+        "link": "per-skill"
+      }
     },
     "codex": {
-      "instructions": {"path": "~/.codex/AGENTS.md", "link": "symlink"}
+      "instructions": {
+        "path": "~/.codex/AGENTS.md",
+        "link": "symlink"
+      },
+      "skills": {
+        "path": "~/.agents/skills",
+        "link": "directory"
+      }
     },
     "copilot": {
-      "instructions": {"path": "~/.copilot/copilot-instructions.md", "link": "symlink"}
+      "instructions": {
+        "path": "~/.copilot/copilot-instructions.md",
+        "link": "symlink"
+      },
+      "skills": {
+        "path": "~/.agents/skills",
+        "link": "directory"
+      }
     }
   },
   "manual_steps": [
