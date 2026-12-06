@@ -7,9 +7,9 @@
 | Local inner loop | rust-analyzer running Clippy on save; focused `cargo nextest run -p <crate>`; `cargo clippy --fix` then `cargo fmt` | No |
 | Pre-commit hook | Format check, optionally a spell check; keep it under about five seconds | Advisory (bypassable) |
 | Pre-push hook | Format check, Clippy with warnings denied, tests and doctests | Advisory |
-| Required PR CI | fmt, Clippy plus rustdoc warnings, tests on shipped platforms, MSRV, each-feature, unused deps plus deny bans/licenses/sources, workflow lint | Yes, through one aggregator |
+| Required PR CI | fmt, Clippy plus rustdoc warnings, tests on shipped platforms, MSRV, supported feature combinations, unused deps plus deny bans/licenses/sources, workflow lint | Yes, through one aggregator |
 | Informational PR CI | Advisories, `mutants --in-diff` | No |
-| Scheduled | Daily advisories, latest-dependency tests, beta Clippy; weekly feature powerset, sharded mutants | Report, don't block |
+| Scheduled | Daily advisories, latest-dependency tests, beta Clippy; weekly feature powerset where its combinations are supported, sharded mutants | Report, don't block |
 | Occasional | Miri, fuzzing, coverage, precise unused-dependency scan, API diff | As the risk profile requires |
 
 Hooks are conveniences; CI remains authoritative. Committed `.githooks/` scripts that call the command runner, enabled with `git config core.hooksPath .githooks`, need no extra dependency. prek or lefthook suit projects that want a hook ecosystem. cargo-husky is unmaintained.

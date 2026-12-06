@@ -775,6 +775,50 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "SKILL.md": "1b04dc37b0f640070e417cef4d39cce9fd459d8d2b672062cfd6bf33c38c18b2",
+        "agents/openai.yaml": "4ca66c3aa75f99ef732f468c4215a5810a788a0abebe7915be28e394819a4f04",
+        "references/oracles.md": "9648052c431c7becc1ab635a970ba063d1fc4b16d2f695e5d95e172d80f67710",
+        "references/sources.md": "405837e66d49fc4b079ab3a034787091613c02308a8869db8431334ebccf6687",
+        "evaluations/cases.json": "cca25a81ba905d53b2bb18cc530f01d8c054a68c00735c3507ccb8505fdc6913"
+      },
+      "entry_words": 1145,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "Step 5 now includes the CI step that calls verify and requires a reviewer signal wherever a verdict-changing control stays writable. A CI edit that tolerates verify\u2019s nonzero exit triggers review even when the verify script itself is protected."
+          },
+          {
+            "id": "R5-F2",
+            "status": "resolved",
+            "note": "The snapshot reference now prohibits the named auto-accept modes without the self-review exception. This matches step 5 and preserves the reviewed output when the candidate disagrees with it."
+          },
+          {
+            "id": "R5-F3",
+            "status": "resolved",
+            "note": "The test-strength case now grades behavior-changing survivors as gaps and accepts a reasoned equivalence finding. For integer absolute value, changing `< 0` to `<= 0` changes the branch only at zero, where both branches return zero."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "All three round 5 findings are resolved. I found no regression from the edits or previously missed blocker. Read-only checks confirmed that all seven cases reference existing inputs and all three token-bucket tests pass. The report fixture also reproduced the distinction its case grades: the supplied CLI exited 0 with `north 20.0`, an in-memory correction exited 0 with the reviewed output, and a variant printed that same output but exited 1. These scores cover the package and cases. Measured agent effectiveness remains outside this review."
+      },
+      "reviewer_seconds": 116.1
     }
   ]
 }

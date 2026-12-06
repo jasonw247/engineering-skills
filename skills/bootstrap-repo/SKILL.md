@@ -35,7 +35,7 @@ Flags:
 
 - `--apply` writes only the selected folders and the catalog's `skills.lock.json` ([format](references/lock-format.md)), replacing a legacy `skill-repo.lock.json` when only the old name exists. Unselected installed skills, `AGENTS.md`, and Git history stay untouched, with no network calls or commits.
 - It stops before writing when the destination path or a catalog path under it is a symlink, when the destination is inside the source checkout, when a managed copy has local edits, or when an unmanaged folder with a selected skill's name holds different files. An unmanaged folder whose files match the source is adopted into the lock. Preserve local edits and resolve conflicts with the user.
-- One apply writes a catalog at a time. When a preview or apply reports a writer marker or a staging directory, follow [recovery](references/recovery.md) before treating any other conflict as a local edit.
+- One apply writes a catalog at a time. When a preview or apply reports a writer marker or a staging directory, stop the install and read [recovery](references/recovery.md) before treating any other conflict as a local edit. Report what it would move; repair the catalog only when the request or the user's approval covers that.
 - Reapplying a profile updates only the packages in that selection. When retained lock records lack current metadata, or when earlier optional skills also need refreshing, pass those packages explicitly with `--skill <name>` so every upgraded package gets current files and hashes.
 - Hosts that follow the lock format let a project copy in `<repo>/.agents/skills/` replace a same-name host copy, so refresh `--target` catalogs explicitly even after updating `--host`.
 

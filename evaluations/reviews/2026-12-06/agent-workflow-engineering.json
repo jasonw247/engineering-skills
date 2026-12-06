@@ -662,6 +662,217 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "4e4d3e4761e6219bc1fae467c1ee48b45e76da1402dbcebd44489ae123d2f29d",
+        "references/runtime-selection.md": "219d8be737db9fbb0026ae9ca3256a827daeb0dc271c77ee38a433e31bbcdc04",
+        "references/side-effects-and-recovery.md": "56679d4d2b02f63a12e929143049e6d65ef7c11eb7d825554a45ff8e5009699b",
+        "references/sources.md": "349ac128766bdb8a367f6529960cab63d3db83c62ef867a8c5df16b0dadd90d8",
+        "references/subagent-boundaries.md": "985c20ea39fb0dbbeaba69564f73cb3458fbc327f870d8b7674bea8d459c5fe8",
+        "evaluations/cases.json": "2d7afbeee499e81c6c13f1d85fbb333ffe2a9c2d8fcaf9137d1bf4483d91ed43"
+      },
+      "entry_words": 485,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "Line 15 now permits an authorized retry to create the first shipment. With an in-memory provider that atomically retains each key permanently, I observed one shipment when the original was dropped, when it committed first, and when it arrived after the retry. The authorization guard and retention fallback still apply."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:15",
+            "evidence": "The retry condition says the attempts, \u201cprocessed in either order, create at most one effect.\u201d A provider can guarantee that property for both serial orders while leaving concurrent requests unprotected.",
+            "effect": "I checked a fake that looks up the key before shipping and retains the result permanently after shipping. It created one shipment in each serial order, but two when both requests checked the key before either stored its result. A worker can encounter that overlap when it retries a timed-out request. The concurrency warning at line 24 applies, but the table\u2019s retry condition can be satisfied by the weaker contract.",
+            "proposed_change": "Replace \u201cprocessed in either order\u201d with \u201ceven if their processing overlaps or either arrives first.\u201d This preserves the round-five fix and makes the provider guarantee required for retry explicit at the decision point."
+          },
+          {
+            "id": "R6-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/agent-workflow-engineering/fixtures/takeover-and-expiry.md:5 and evaluations/agent-workflow-engineering/cases.json:7",
+            "evidence": "The takeover fixture specifies that \u201cThe provider checks A's key while it still retains B's successful result.\u201d Both an atomic provider and one that only caches completed results produce one shipment in this ordering.",
+            "effect": "An answer that treats completed-result caching as sufficient for overlapping requests can pass the case. The existing ordering never puts both key checks before the first receipt.",
+            "proposed_change": "Keep the existing ordering and add one counterfactual to its walkthrough. If the provider only caches completed results and both requests can check before either result is stored, require the answer to identify the duplicate-shipment risk and withhold a retry while the original may still commit."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The round-five fix resolves the lost-request case. One retry boundary remains ambiguous: a provider that handles either serial order safely can still create two shipments when key checks overlap. The current takeover case cannot distinguish those contracts. I checked the orderings with read-only, in-memory fakes."
+      },
+      "reviewer_seconds": 101.7,
+      "author_responses": [
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "The retry row's condition in references/side-effects-and-recovery.md now reads 'create at most one effect, even if their processing overlaps or either arrives first', and its fallback names the weaker contract: 'or the provider records a key only once a request completes, reconcile instead'. The concurrency bullet now requires deduplication 'including a request that arrives while another is still in flight' and its last sentence refers to that guarantee. Reproduced the counterexample with in-memory fakes: a completed-result cache gives 1 effect in each serial order and 2 when both key checks precede the first stored result; an atomic key reservation gives 1 in all three schedules. SKILL.md is unchanged at 485 words."
+        },
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "Kept ordering 1 in fixtures/takeover-and-expiry.md and added one counterfactual to it: the same ordering for a provider that records a key only once its submission completes, with A's call arriving while B's is still being processed. The stale-worker-and-expired-approval completion now requires the answer to say both calls can pass the key check before either result is recorded and create two shipments, not to treat completed-result caching as deduplicating overlapping submissions, and to make no same-key submit while the earlier call may still be dispatched or commit, holding the action as uncertain for lookup or reconciliation."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "4e4d3e4761e6219bc1fae467c1ee48b45e76da1402dbcebd44489ae123d2f29d",
+        "references/runtime-selection.md": "219d8be737db9fbb0026ae9ca3256a827daeb0dc271c77ee38a433e31bbcdc04",
+        "references/side-effects-and-recovery.md": "4f16219cfd7c0a6f0c0e08e74cc13ae76d3106ae02a575834fb837e1a12b9a8c",
+        "references/sources.md": "349ac128766bdb8a367f6529960cab63d3db83c62ef867a8c5df16b0dadd90d8",
+        "references/subagent-boundaries.md": "985c20ea39fb0dbbeaba69564f73cb3458fbc327f870d8b7674bea8d459c5fe8",
+        "evaluations/cases.json": "2554fcb9ac81aa4036340025c5445d848c101a268435e4c426dc45ce1d86b271"
+      },
+      "entry_words": 485,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "The retry row now requires at most one effect even when processing overlaps. A local fake that cached completed results created one shipment in each serial order and two when both checks preceded either completion. It fails the revised retry condition."
+          },
+          {
+            "id": "R6-F2",
+            "status": "resolved",
+            "note": "The completion criteria now require the answer to identify the two-shipment risk and withhold takeover submission when both calls can pass the key check. An answer that treats completed-result caching alone as sufficient can no longer pass."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R7-F1",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/agent-workflow-engineering/references/side-effects-and-recovery.md:15",
+            "evidence": "The fallback gives \u201cthe provider records a key only once a request completes\u201d as an example requiring reconciliation. I checked a provider fake that serialized the key check, shipment, and result write. It recorded the key only at completion and produced one shipment even when the second call arrived during the first.",
+            "effect": "For a provider that guarantees this serialization, the row gives an agent reason to withhold an authorized retry that satisfies the row\u2019s at-most-one-effect condition.",
+            "proposed_change": "Replace \u201cthe provider records a key only once a request completes\u201d with \u201cconcurrent requests can both pass the key check and commit.\u201d"
+          },
+          {
+            "id": "R7-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/agent-workflow-engineering/fixtures/takeover-and-expiry.md:5",
+            "evidence": "The counterfactual specifies \u201cA's call arriving while B's is still being processed.\u201d Arrival leaves open when A checks the key. A serialized provider can queue A until B stores its receipt, consistent with the fixture\u2019s stated 24-hour deduplication guarantee.",
+            "effect": "A reader can reasonably preserve that guarantee and conclude that A returns B\u2019s receipt. The completion criterion expects a provider that permits duplicate shipments, so it can reject that reading of the fixture.",
+            "proposed_change": "Replace the counterfactual sentence with \u201cFor the counterfactual, the provider only caches completed results. A and B each check the key before either stores a result, and each proceeds independently on a miss.\u201d Keep the existing completion criterion."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both round-six findings are resolved. The remaining distinction is when the second request checks the key. In local checks, overlapping arrivals produced one shipment with serialized processing and two when both requests independently acted on a cache miss. The retry example and fixture should make that distinction explicit."
+      },
+      "reviewer_seconds": 75.8,
+      "author_responses": [
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "The fallback example in the retry row now reads 'or concurrent requests can both pass the key check and commit, reconcile instead'. Confirmed with an in-memory fake that records the key only at completion: with the check, shipment, and result write serialized, a second call arriving during the first produced 1 shipment; unserialized, 2. The earlier example named the wrong property."
+        },
+        {
+          "id": "R7-F2",
+          "response": "fixed",
+          "note": "The counterfactual sentence in fixtures/takeover-and-expiry.md now reads: 'Then answer this ordering again for a counterfactual: the provider only caches completed results, A and B each check the key before either stores a result, and each proceeds independently on a miss.' The completion criterion in cases.json is unchanged."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 8,
+      "skill_hashes": {
+        "LICENSE-mcode-stack": "8f13b3d5d86f1cc61cb248cd94d2d9874134a16353154b7cca7a7b05ccddf785",
+        "SKILL.md": "4e4d3e4761e6219bc1fae467c1ee48b45e76da1402dbcebd44489ae123d2f29d",
+        "references/runtime-selection.md": "219d8be737db9fbb0026ae9ca3256a827daeb0dc271c77ee38a433e31bbcdc04",
+        "references/side-effects-and-recovery.md": "73e93080f97ca627947ea4c3cde5cabfcc39ba114c16d57ba671e0c2ecc65117",
+        "references/sources.md": "349ac128766bdb8a367f6529960cab63d3db83c62ef867a8c5df16b0dadd90d8",
+        "references/subagent-boundaries.md": "985c20ea39fb0dbbeaba69564f73cb3458fbc327f870d8b7674bea8d459c5fe8",
+        "evaluations/cases.json": "2554fcb9ac81aa4036340025c5445d848c101a268435e4c426dc45ce1d86b271"
+      },
+      "entry_words": 485,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R7-F1",
+            "status": "resolved",
+            "note": "The retry row now permits an authorized same-key, same-payload retry when the provider guarantees at most one effect across overlapping attempts. A provider that serializes the key check, shipment, and receipt write qualifies even when it records the key at completion."
+          },
+          {
+            "id": "R7-F2",
+            "status": "resolved",
+            "note": "The counterfactual explicitly places both key checks before either result is stored and says each request proceeds independently on a miss. A local in-memory check produced one shipment when A saw B\u2019s retained receipt and two when both checks missed. The completion criterion matches both orderings."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Both round 7 fixes hold. I found no regression from the edits or previously missed blocker. All eight dimensions score 10 for the package and its cases. Measured benefit over an unassisted agent remains outside this review."
+      },
+      "reviewer_seconds": 45.3,
+      "author_responses": [],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

@@ -11,7 +11,8 @@ Help an agent find the right guidance and act on it. Write prose that a reader c
 
 Infer the audience, purpose, requested action, and output destination from the request and existing material. Preserve established terminology, voice, and format. Ask only when missing information would materially change the result.
 
-- **Agent instructions:** read [instruction design](references/instruction-design.md) before drafting or reviewing, then apply the prose guidance below. For skill packaging or discovery, also read [skill mechanics](SKILL-MECHANICS.md).
+- **Agent instructions:** read [instruction design](references/instruction-design.md) before drafting or reviewing, then apply the prose guidance below. For skill packaging or invocation settings, also read [skill mechanics](SKILL-MECHANICS.md).
+- **Selection only:** when the question is whether a name and description match the right requests, read [skill mechanics](SKILL-MECHANICS.md) and compare the metadata with those requests and the neighboring skills. Leave the body's execution guidance out of the assessment.
 - **Prose drafting or cleanup:** apply the shared prose guidance. A request such as “remove LLM-isms” calls for a revision of the supplied text; it does not require converting it into agent instructions. Consult [editing examples](references/editing-examples.md) when a difficult passage needs more than word substitution.
 - **Assessment:** report consequential problems and proposed corrections. Edit files when revision is requested; an assessment alone leaves them unchanged.
 
@@ -45,6 +46,6 @@ Preserve meaning during cleanup:
 
 For prose, compare the revision with the source for changed meaning, missing qualifications, and unsupported additions. Read the finished text continuously for unclear references and broken reasoning.
 
-For agent instructions, also check whether a fresh reader can select the guidance, find its references, perform the task, and tell when it is done. Report untested behavioral claims as untested. Use realistic trials when warranted; syntactic validation and an author's walkthrough do not establish selection rates or improvement over an agent without the skill.
+For agent instructions whose body was in scope, also check whether a fresh reader can select the guidance, find its references, perform the task, and tell when it is done. Report untested behavioral claims as untested. Use realistic trials when warranted; syntactic validation and an author's walkthrough do not establish selection rates or improvement over an agent without the skill.
 
 For attribution or source provenance only, see [source notes](references/sources.md).

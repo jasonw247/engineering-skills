@@ -15,8 +15,9 @@ int mylib_last_error(char *buf, int len);
 /*
  * To be implemented in Rust and exported.
  * msg must not be NULL. It points to a NUL-terminated byte string that is
- * readable through its terminator within one allocation, and the caller does
- * not modify it during the call. It is borrowed only for the call.
+ * readable through its terminator within one allocation and smaller than
+ * PTRDIFF_MAX bytes including the terminator, and the caller does not modify
+ * it during the call. It is borrowed only for the call.
  * Returns 0 on success and 1 when msg is not valid UTF-8.
  * The function never unwinds into the caller: an internal failure terminates
  * the process.

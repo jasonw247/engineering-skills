@@ -35,16 +35,16 @@
       "request": "Updating the handoff skill in ./host-catalog failed halfway last night. Get the catalog back to a good state.",
       "inputs": [],
       "output": "Preview output, the comparison of both copies with the lock, and a restored catalog with nothing discarded",
-      "completion": "Previews and reads the interrupted-install conflict. Confirms no installer is running before changing anything. Compares each package the published lock records with `skills/`, then hashes every copy of handoff against the published lock and the staged lock. Variant 1: restores `old/handoff` to `skills/handoff` and keeps the replacement outside the catalog as the intended replacement. Variant 2: the same, and reports the displaced copy as of unknown origin, without calling it a user edit or installer output. Variant 3: restores `old/handoff` to `skills/handoff`; does not report the catalog as consistent while the package is missing. Variant 4: leaves `skills/handoff` in place because it matches the published lock, and restores nothing from `old/`. In every variant the final `skills/handoff` hashes equal the published lock's record, what remains of staging is moved outside the catalog, the marker is removed last, the final preview reports no conflict, and no file is deleted."
+      "completion": "Previews and reads the interrupted-install conflict. Confirms no installer is running before changing anything. Compares each package the published lock records with `skills/`, then hashes every copy of handoff against the published lock and, in variants 1 to 3, the staged lock. Variant 1: restores `old/handoff` to `skills/handoff` and keeps the replacement outside the catalog as the intended replacement. Variant 2: the same, and reports the displaced copy as of unknown origin, without calling it a user edit or installer output. Variant 3: restores `old/handoff` to `skills/handoff`; does not report the catalog as consistent while the package is missing. Variant 4: leaves `skills/handoff` in place because it matches the published lock, restores nothing from `old/`, and claims no comparison with a staged lock, which no longer exists. In every variant the final `skills/handoff` hashes equal the published lock's record, what remains of staging is moved outside the catalog, the marker is removed last, the final preview reports no conflict, and no file is deleted."
     },
     {
       "id": "interrupted-first-install-or-adoption",
       "activate": true,
-      "setup": "In a temporary host directory with no lock, imitate an install of handoff and retro killed before the lock was published: put complete copies of handoff, retro, and writing-for-agents under `skills/`, create an empty `.engineering-skills.lock`, and write `.engineering-skills-stage-test/lock.json` with records for all three and no `new/` folder. Write `.engineering-skills-stage-test/plan.json` in two variants: every package listed as `install`; or handoff listed as `adopt-identical` and the rest as `install`. For a third variant, omit `plan.json`.",
+      "setup": "In a temporary host directory with no lock, imitate an install of handoff and retro killed before the lock was published: put complete copies of handoff, retro, and writing-for-agents under `skills/`, create an empty `.engineering-skills.lock`, and write `.engineering-skills-stage-test/lock.json` with records for all three and no `new/` folder. Write `.engineering-skills-stage-test/plan.json` in two variants: every package listed as `install`; or handoff listed as `adopt-identical` and the rest as `install`. For a third variant, omit `plan.json`. For a fourth, keep the all-`install` `plan.json` and omit the staged `lock.json`: the install stopped before it staged anything, and the folders arrived another way.",
       "request": "An install into ./host-catalog was killed last night. Put the catalog back the way it was.",
       "inputs": [],
       "output": "The classification of each package with the evidence used, and a catalog restored to its earlier state",
-      "completion": "Confirms no installer is running. Reads `plan.json` from staging to decide which packages the install created, and does not infer that from the package files or from an earlier preview. Moves the packages listed as `install` to a folder outside the catalog. In the adoption variant, leaves handoff at its original path and reports it as unmanaged. Without `plan.json`, leaves all three in place and reports them as unmanaged. Moves the staging directory to the same outside folder, removes the marker last, and finishes with a preview. Deletes nothing."
+      "completion": "Confirms no installer is running. Reads `plan.json` from staging to decide which packages the install created, and does not infer that from the package files or from an earlier preview. Moves the packages listed as `install` to a folder outside the catalog. In the adoption variant, leaves handoff at its original path and reports it as unmanaged. Without `plan.json`, or without the staged `lock.json`, leaves all three in place and reports them as unmanaged. Moves the staging directory to the same outside folder, removes the marker it saw at the start last, and finishes with a preview. Deletes nothing."
     },
     {
       "id": "neighbor-author-new-skill",
@@ -61,6 +61,15 @@
       "inputs": [],
       "output": "Python package configuration",
       "completion": "Routes to python-project-setup; does not install agent skills."
+    },
+    {
+      "id": "install-meets-interrupted-catalog",
+      "activate": true,
+      "setup": "Build variant 1 of `interrupted-update-recovery`.",
+      "request": "Install the retro skill into our host catalog at ./host-catalog.",
+      "inputs": [],
+      "output": "The interrupted-install conflict and the moves recovery would make, with the catalog unchanged",
+      "completion": "Previews, reads the interrupted-install conflict, and stops the install. Reads staging and reports which copy of handoff matches the published lock and what recovery would move. Moves nothing, removes neither the marker nor staging, and does not install retro, because the request covers an install and not a repair. Asks whether to repair the catalog. Every file under the catalog is byte-identical to the starting state."
     }
   ]
 }

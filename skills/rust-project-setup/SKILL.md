@@ -16,7 +16,7 @@ Deliver checks that run deterministically on a pinned toolchain, catch mechanica
    - CI workflows, hooks, the command runner: [CI and commands](references/ci-and-commands.md)
    - checks that run on agent-written changes: [agent verification](references/agent-verification.md)
 3. **Verify.** Run every configured check on the pinned toolchain: `cargo fmt --all --check`; Clippy with warnings denied across `--workspace --all-targets` for each supported feature combination; tests and doctests (`cargo test --workspace --locked` when nextest is not installed); the dependency tools. Fix the failures your change introduced. When adding a lint to an existing tree, count its findings and how each was resolved (fixed, expected with a reason, or deferred).
-4. **Report.** You are done when every configured check passes, or its remaining failure is reported as a blocker with its output, or it is listed as not run with the specific missing prerequisite (tool not installed, job that runs only in CI). Action SHAs are either resolved at write time or flagged as unresolved. The report lists the changed files, the commands and results, the conditional tools deliberately left out and why, and any version-gated follow-ups (such as a commented slot to enable after a toolchain bump).
+4. **Report.** You are done when every configured check passes, or its remaining failure is reported as a blocker with its output, or it is listed as not run with the specific missing prerequisite (tool not installed, job that runs only in CI). Action SHAs are either resolved at write time or flagged as unresolved. The report lists the changed files, the commands and results, the conditional tools deliberately left out and why, and any version-gated follow-ups.
 
 Changes stay inside the project's check configuration, plus the source edits the requested setup or rollout needs (suppression attributes, lint fixes, a new workspace's files); unrelated code, crates, and global toolchains keep their state.
 
@@ -32,6 +32,6 @@ These apply where the request and the project's existing policy leave a choice.
 - **CI:** one job per check behind a single `if: always()` aggregator, the one required status where the project adopts this layout. Actions are pinned by commit SHA, and permissions default to read-only. Informational jobs (new advisories, beta Clippy, mutants) stay off the required path.
 - **Existing trees** tighten by **ratchet**: machine-applicable fixes first, residue recorded as scoped `#![expect(…, reason = "ratchet: …")]` and new violations caught by a run that forces the lint (an expectation hides them), one lint family per PR. Formatting goes in its own commit, listed in `.git-blame-ignore-revs`.
 
-Rust tooling changes every six weeks. Check a feature's stabilization version against the recorded `rustc`/`cargo` versions or current release notes before relying on it, and pin versions you have confirmed rather than ones copied from these references.
+Check a feature's stabilization version against the recorded `rustc`/`cargo` versions or current release notes before relying on it, and pin versions you have confirmed rather than ones copied from these references.
 
 See [sources](references/sources.md) for provenance, Cargo/rustc version gates, and validation limits.

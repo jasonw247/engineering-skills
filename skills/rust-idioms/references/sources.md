@@ -67,7 +67,8 @@ Group membership changes between Clippy releases.
 ## Checks on 2026-12-06 (rustc 1.92.0)
 
 - `let _ = guard;` on an existing binding left the guard alive to the end of its scope; `let _ = Guard(..);` dropped it before the next statement; struct fields dropped in declaration order.
-- From the standard library and Cargo documentation: `catch_unwind` catches only unwinding panics; `CStr::from_ptr` requires a terminator readable within one allocation of at most `isize::MAX` bytes; `CString::from_raw` requires the pointer from `into_raw` with its length unchanged; adding `#[non_exhaustive]` to an existing public enum, or to a struct with no private fields, is a major change in Cargo's SemVer guide; aborting on a panic that reaches an `extern "C"` function dates from Rust 1.81.0; `#[expect]` is stable from Rust 1.81.
+- From the standard library and Cargo documentation: `catch_unwind` catches only unwinding panics; `CStr::from_ptr` requires the string to lie within one allocation with its terminator within `isize::MAX` bytes of the pointer; the `catch_unwind` documentation warns that dropping the returned panic payload can itself panic; `CString::from_raw` requires the pointer from `into_raw` with its length unchanged; adding `#[non_exhaustive]` to an existing public enum, or to a struct with no private fields, is a major change in Cargo's SemVer guide; aborting on a panic that reaches an `extern "C"` function dates from Rust 1.81.0; `#[expect]` is stable from Rust 1.81.
+- With rustc and Cargo 1.99.1: a panic payload whose `Drop` panics, caught by `catch_unwind(..).unwrap_or(1)` inside an `extern "C"` function, aborted ("thread caused non-unwinding panic"), and returned 1 when the payload was passed to `mem::forget`; `cargo clippy` in a copied crate wrote to an inherited `CARGO_TARGET_DIR` outside the copy and created `Cargo.lock`, and `--target-dir` overrode the variable.
 
 ## Validation limits
 

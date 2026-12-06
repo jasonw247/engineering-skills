@@ -23,13 +23,26 @@ gh api graphql --paginate -f owner=O -f repo=R -F number=57 -f query='
 
 - `gh pr view --json` has no review-thread field, so the threads need the GraphQL query. Keep the outer `pageInfo` ahead of `nodes`, because `--paginate` follows the first complete `pageInfo` in the response. A thread whose own `comments.pageInfo.hasNextPage` is true has replies that were not read; name it in the proposal as incomplete.
 - The diff is what the pull request proposed. A conflict resolved at merge can drop part of it or add to it. Before a proposal that rests on the diff (closing an issue, reopening one, or filing a follow-up for a TODO it added), confirm the deciding lines in the merged revision (`mergeCommit.oid`), or mark that row as unverified.
+- `commits` holds at most the first 100. When it holds 100, read the messages with `gh api --paginate repos/O/R/pulls/57/commits --jq '.[].commit.message'`, which lists at most 250; at 250, name commit messages in the proposal as incompletely read.
 - When a read is unavailable, or a snapshot you were given lacks it, name the gap in the proposal instead of treating the source as empty.
 - Collect the referenced issues, each as `owner/repo#N`, from these places:
   - `closingIssuesReferences`;
   - closing keywords, `Refs`, and `Part of` in the pull request body and in commit messages;
   - the source issue named by the branch, when the repository follows that convention.
 - A closing keyword (`Closes`, `Fixes`, `Resolves`) closes an issue on merge only when the pull request targets the default branch. On any other base it is ignored. `Refs` and `Part of` close nothing. None of these tells you an issue's state now, because another pull request or a person may have closed it.
-- So read each issue's current state, body, parent, and which pull requests closed it: `gh issue view N --repo O/R --json state,stateReason,title,body,parent,subIssuesSummary,closedByPullRequestsReferences`. On older `gh`, use the REST parent endpoint in [gh commands](gh-commands.md).
+- So read each issue's current state, body, parent, and the pull requests linked as closing it: `gh issue view N --repo O/R --json state,stateReason,title,body,parent,subIssuesSummary,closedByPullRequestsReferences`. On older `gh`, use the REST parent endpoint in [gh commands](gh-commands.md).
+- `closedByPullRequestsReferences` does not say what closed the issue last: a person may have reopened it and closed it again since. Only for an issue you would propose reopening, read its latest close event:
+
+```sh
+gh api graphql -f owner=O -f repo=R -F number=41 -f query='
+  query($owner:String!,$repo:String!,$number:Int!){
+    repository(owner:$owner,name:$repo){issue(number:$number){
+      timelineItems(last:1,itemTypes:[CLOSED_EVENT]){nodes{... on ClosedEvent{
+        createdAt stateReason actor{login}
+        closer{__typename ... on PullRequest{number repository{nameWithOwner}}}}}}}}}'
+```
+
+  `closer` is the pull request or commit whose keyword closed the issue, and `null` when a person or an automation closed it directly.
 
 ## Decide
 
@@ -38,7 +51,7 @@ gh api graphql --paginate -f owner=O -f repo=R -F number=57 -f query='
 | Closed by a keyword on merge | Nothing, except updating the parent if this was its last open child |
 | Open; the PR fully delivers it, but no keyword fired (missing keyword or non-default base) | Close as completed, with a comment linking the PR. For a non-default base, propose closing only once the change has reached the default branch, or under the repository's release convention |
 | Open; partly delivered | Comment with what landed and what remains, and leave it open. Tick acceptance criteria only with approval |
-| Closed by a keyword, but the PR did not deliver it | Comment and propose reopening, with the evidence |
+| Closed, but the PR did not deliver it | When the latest close event's `closer` is this pull request, comment and propose reopening, with the evidence. Otherwise report who closed it and leave it closed |
 | Parent whose children are all closed | Check its "done when" criteria, then propose closing it |
 
 ## Follow-ups

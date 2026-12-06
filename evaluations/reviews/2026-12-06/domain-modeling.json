@@ -562,6 +562,41 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "ADR-FORMAT.md": "b4cd27f450085154bfe928cfc72f42db150109eca2675f63e1a9d32e0db442e7",
+        "GLOSSARY-FORMAT.md": "384f4f9eb414e790ee317b3f6bdd82b1b40452fc34a8c477800589b3cecd2733",
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "8c8db45562d20476517d1f20e866f556aa7e2c619b8b725dc9711e8868fc3288",
+        "agents/openai.yaml": "843b4abb3ee676a1f3a65fa40ec2a10df2995071619563d55d5a89b6f23ad5c0",
+        "evaluations/cases.json": "2cfa31b3c27033561363209ce3576da2586864d3a3f5361993de62bad9628f4f"
+      },
+      "entry_words": 433,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "SKILL.md:14 now requires the agent to report both definitions as provisional and \u201cask a question whose answer distinguishes them.\u201d The payer example is gone. The pricing fixture already identifies the organization as the payer, and cases.json:10 asks what billing staff call it. The answer distinguishes an accepted billing alias from a misleading name in invoices.py."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "All eight dimensions score 10 in this round. No findings remain open. Read-only checks confirmed that every declared fixture and format link resolves, the invoice fixture aggregates seats across workspaces, and a December 1 capture yields a December 4 payout cutoff. This review assessed the package and its case specifications without running an agent behavior trial."
+      },
+      "reviewer_seconds": 38.6
     }
   ]
 }

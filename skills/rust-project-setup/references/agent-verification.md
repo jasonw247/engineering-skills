@@ -22,13 +22,15 @@ Hooks that a coding host runs outside its sandbox (for example a post-edit hook 
 rustc and Clippy suggestions carry an applicability: `MachineApplicable`, `MaybeIncorrect`, `HasPlaceholders`, or `Unspecified`. `cargo fmt` and `cargo clippy --fix` apply only the machine-applicable subset, so run them first and commit the result as the new candidate. Then pass the remaining diagnostics on, trimmed to the rendered message and primary span, with `MaybeIncorrect` suggestions as hints rather than edits. Suggestions live on child diagnostics (`children[].spans[]`) in `--message-format=json` output.
 
 ```sh
-cargo clippy --frozen --workspace --all-targets $FEATURES --message-format=json > clippy.json  # FEATURES: the project's supported combination
+rc=0  # not `status`, which zsh reserves
+cargo clippy --frozen --workspace --all-targets $FEATURES --message-format=json > clippy.json || rc=$?  # FEATURES: the project's supported combination
 jq -c 'select(.reason=="compiler-message") | .message
   | {code: .code.code, level, rendered,
-     span: (.spans[] | select(.is_primary) | {file_name, line_start})}' clippy.json
+     span: (.spans[] | select(.is_primary) | {file_name, line_start, line_end})}' clippy.json || rc=$?
+exit "$rc"  # Cargo can fail before emitting a diagnostic, and jq exits 0 on the empty file
 ```
 
-Clippy has no native baseline. On a tree with legacy warnings, report the warnings whose primary span lies on a changed line; a per-lint count comparison between base and candidate, under identical flags, also passes a change that swaps one occurrence for another. For a lint covered by ratchet expectations, take the diagnostics from the forced audit run in [lint policy](lint-policy.md); the ordinary run reports nothing inside an expected scope.
+Clippy has no native baseline. On a tree with legacy warnings, report the warnings whose primary span, `line_start` through `line_end`, includes a changed line. The span of a multi-line method chain starts at its receiver, so matching `line_start` alone misses an `.unwrap()` added on a later line. A per-lint count comparison between base and candidate, under identical flags, also passes a change that swaps one occurrence for another. For a lint covered by ratchet expectations, take the diagnostics from the forced audit run in [lint policy](lint-policy.md); the ordinary run reports nothing inside an expected scope.
 
 ## Signals for the reviewer, not things the agent may trade away
 

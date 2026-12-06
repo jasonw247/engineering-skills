@@ -407,6 +407,123 @@
         "safety_portability": 9,
         "evaluation_cases": 9
       }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "9d6bbf1058099976c68bf6d07df47c87db0f4d1c878733f2e8bc791b2103ce4d",
+        "references/agent-interfaces.md": "543ef1ce49364ffd1f6867bc136cfa44defdfb0492447d46ca4078dd976cde02",
+        "evaluations/cases.json": "670920dbe21f5beef7742854cb7167063955761f97c7f8079e8195a20a974632"
+      },
+      "entry_words": 1129,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "Line 37 now separates styling, measures printable strings with a cluster-aware routine, and clips at grapheme boundaries. The locally installed unicode-width 0.2.2 documents width 2 for fully qualified emoji ZWJ sequences."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "Local Crossterm 0.29.0 source confirms both flags are needed for release reporting on plain-text Unix keys such as `j`. The fixture pushes neither flag, and the case now correctly calls the Unix risk latent."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The added `a2` event sequence requires one successful execution while `a1` remains pending for its changed command. A reducer that rejects every execution now fails."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "Line 40 specifies replacement, buffering across chunks, and finalization at end of stream. An in-memory replay of the fixture produced all three expected lines, including `tail \ufffd` after the final flush."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "Steps 4 and the teardown rule now scope SIGTERM and SIGHUP to Unix and direct the harness to use a supported graceful shutdown notification. Windows runtime delivery was not exercised."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "Step 3 permits an explicitly requested report or design file while keeping assessment read-only by default."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "Step 4 now assigns replay tests to reducers, snapshots to rendering, a PTY to terminal integration, and a pipe to headless output. The trace-only reducer has a clear verification path."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/tui-best-practices/fixtures/agent_event_trace.json:44 and evaluations/tui-best-practices/cases.json:30",
+            "evidence": "Both `approval_requested` events are followed by `user_approved` before execution is attempted. In a local replay, treating the request itself as consent and ignoring every `user_approved` event produced the required result: only `a2` ran and `a1` remained pending for its changed command.",
+            "effect": "A reducer can execute an operation before the user confirms it and still earn full credit for approval handling.",
+            "proposed_change": "Derive one replay from the existing trace by omitting `a2`\u2019s `user_approved` event. Require zero simulated executions and `a2` still pending. This tests consent without another fixture."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/tui-best-practices/cases.json:30 and evaluations/tui-best-practices/fixtures/agent_event_trace.json:46",
+            "evidence": "The new completion says \u201ca2 runs because its command matches what was approved.\u201d Every `cwd` is `/work`. A local reducer comparing only command text passed the fixture and also accepted `a2` when I changed only the execution directory. Comparing the full `(command, cwd)` rejected that replay.",
+            "effect": "The case rewards a runner that can execute an approved command against a different workspace, despite the reference requiring approval for the exact operation.",
+            "proposed_change": "Replace the command-only success condition with a match on `(command, cwd)`. In the replay test, vary only `a2`\u2019s execution directory and require zero simulated executions with the changed operation pending."
+          },
+          {
+            "id": "R3-F3",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/tui-best-practices/SKILL.md:37",
+            "evidence": "The added sentence says \u201cLibc `wcwidth` and `wcswidth` sum code points, so one ZWJ emoji measures 4 or more cells.\u201d `wcwidth` takes one wide character. In local `en_US.UTF-8` checks, `wcswidth` returned 4 for `\ud83d\udc69\u200d\ud83d\udcbb`, 3 for `\u2764\ufe0f\u200d\ud83d\udd25`, and 2 for `\ud83d\udc41\ufe0f\u200d\ud83d\udde8\ufe0f`.",
+            "effect": "A reviewer using four cells as the diagnostic threshold can miss a real three-cell overcount or write a platform-dependent width assertion.",
+            "proposed_change": "Delete the final sentence. The preceding sentence already gives the measurement routine and clipping rule."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All seven prior findings are resolved. Two gaps remain in the approval evaluation: it accepts implementations that skip user consent or ignore the working directory. The skill also overstates libc emoji widths. Fixture checks ran in memory without executing the recorded commands or changing files."
+      },
+      "reviewer_seconds": 113.7,
+      "author_responses": [
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The case now has the evaluator replay a trace derived from the fixture with a2's user_approved event omitted and requires an execution count of 0 with a2 still pending. The main completion also states that a2 runs because a user_approved event preceded it."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "The success condition now requires command and cwd both to match what was approved, and a second derived replay changes only the cwd of a2's execute_requested and requires an execution count of 0 with a2 pending for the changed operation."
+        },
+        {
+          "id": "R3-F3",
+          "response": "fixed",
+          "note": "The sentence is deleted. Reproduced on macOS libc in en_US.UTF-8: wcswidth returned 4, 3, and 2 for the three sequences in the finding. SKILL.md went from 1129 to 1113 words."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

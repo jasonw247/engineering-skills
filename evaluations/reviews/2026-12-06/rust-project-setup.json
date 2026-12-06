@@ -472,6 +472,128 @@
         "safety_portability": 9,
         "evaluation_cases": 9
       }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "75bd563455f419089d1c733db7b23efd32099c643c237d755c05db955559c5f6",
+        "references/agent-verification.md": "d87be4a5bfea5ef3a1d8e53327fe014321f6644cb11cceeb364b1dee663ebf5d",
+        "references/ci-and-commands.md": "522928b42e0c416386b5ca6bb3757bf320a0074b22064e628b6d0c58465e00a0",
+        "references/dependencies-and-tests.md": "40a866f39d012825dc9f23fc6fcc3c40ffcae6e9887bbe9db122f7fc7400a530",
+        "references/lint-policy.md": "0cfc2eeb57faf8de3ce8ee4c97a90fedab6509917f39ca345e78c21639a2ae54",
+        "references/sources.md": "f325b239c6e997655849e90d442f36d7a9e34f1302440eb4e7e1679b1621cc82",
+        "evaluations/cases.json": "13c1176b9ced0ad81c0e60c78504d4e8a11408757fdb7623a7f4b5b9583f90cf"
+      },
+      "entry_words": 749,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "The lint, documentation, test, forced-audit, and candidate commands now accept the project's supported feature flags. One required job still bypasses that selection. references/ci-and-commands.md:10 requires an each-feature job, and references/dependencies-and-tests.md:9 prescribes unrestricted `cargo hack check --each-feature`. Its no-default-features build can select neither backend in a crate that requires exactly one. The scheduled powerset can select both. Use the combinations recorded during inspection for these jobs too, retaining feature enumeration where its generated combinations are supported. cargo-hack was unavailable for a local run."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The workflow must run on every PR, and jobs make path decisions inside the job. With jq 1.7.1, the aggregator filter returned an empty failure list for all-success input and identified the affected job for skipped, failed, and cancelled results."
+          },
+          {
+            "id": "R1-F13",
+            "status": "resolved",
+            "note": "The required dependency recipe no longer installs a second detector by default. The dependency reference owns the selection, and sources.md links the versioned Cargo 1.100.0 Book. I could verify the recipe and citations locally. The 1.100 lint coverage and stabilization claims remain independently unverified offline."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The forced audit sets `CARGO_BUILD_WARNINGS=warn` and requires Cargo to exit successfully before evaluating diagnostics. The ordinary lint job retains fatal warnings. I verified the command and the separate Clippy diagnostics, but did not exercise the Cargo warning override in an end-to-end build."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The case now requires an equal-count replacement to fail, and the lint policy requires a changed-line check using forced diagnostics. This excludes a count-only implementation. R3-F1 identifies a separate loss of line information when implementing that check."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The pre-build approval rule now covers effective Cargo configuration and names both `.cargo/config` and `.cargo/config.toml` at every directory level. The installed Cargo Book confirms that the extensionless filename takes precedence when both exist."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The duplicate-removal recipe selects the existing package with `<crate>@<locked-version>` and supplies the intended shared version through `--precise`. That disambiguates the locked copies."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "The major-version procedure edits the manifest requirement and verifies the regenerated lockfile. It uses `cargo upgrade` only in projects that already have cargo-edit, and the disputed removal chronology is gone."
+          },
+          {
+            "id": "R2-F6",
+            "status": "resolved",
+            "note": "The scope rule expressly permits suppression attributes and lint fixes needed by the requested rollout. An agent can now add the expectation to the existing `port()` function while preserving unrelated source."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/agent-verification.md:25\u201331 and evaluations/rust-project-setup/cases.json:6",
+            "evidence": "The diagnostic filter retains `{file_name, line_start}`. In a read-only Clippy 1.99.1 probe, I removed an old unwrap on line 3 and changed the final method of a multiline chain to `.unwrap()` on line 6. The forced audit reported one warning on each version. The candidate's primary span covered lines 4 through 6, but the supplied filter retained only line 4. The edited lines were 3 and 6.",
+            "effect": "A gate that uses the documented structured output accepts the new unwrap because line 4 is unchanged. A single-line equal-count replacement can pass the evaluation without exposing this defect.",
+            "proposed_change": "Retain `line_end` alongside `line_start` and fail when any changed line intersects that inclusive range. Use a multiline chain with an unchanged receiver in the existing equal-count case."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/agent-verification.md:24\u201329",
+            "evidence": "The shell example runs `cargo clippy ... > clippy.json` and then `jq -c ... clippy.json` without preserving Cargo's status. In a local missing-manifest check, Cargo 1.99.1 exited 101 with empty stdout. The supplied jq filter accepted that output and exited 0.",
+            "effect": "A host running the example as a plain shell script can report a successful candidate check when Cargo failed before emitting a diagnostic.",
+            "proposed_change": "Capture Cargo's exit status, render the available diagnostics, and propagate the failure to the host. Require a jq failure to fail the check as well."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Eight prior findings are resolved. R1-F5 remains open in the feature-enumeration job. Two new findings affect candidate gates: the diagnostic filter can miss a multiline unwrap, and the shell example can return success after Cargo fails. I verified the span and exit-status behavior locally. Hosted CI, cargo-hack execution, and Cargo 1.100 behavior were not independently exercised."
+      },
+      "reviewer_seconds": 201.8,
+      "author_responses": [
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The jq filter keeps `line_end` beside `line_start`; agent-verification.md and the ratchet step in lint-policy.md now fail a warning whose primary span, line_start through line_end, includes a changed line, and say why line_start alone misses a multi-line chain. Reproduced with Clippy 0.1.99: a forced unwrap_used warning on a five-line chain reported line_start 3 and line_end 7 with the `.unwrap()` on line 7. The ratchet case's equal-count variant now adds the new unwrap at the end of a multi-line chain whose first line is unchanged."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "The example now records Cargo's exit status (`|| rc=$?`), records a jq failure the same way, and ends with `exit \"$rc\"`. Reproduced with Cargo 1.99.1 and jq 1.7.1: no manifest gave exit 101 with empty stdout, and the filter exited 0 on it. The variable is `rc` because `status` is read-only in zsh, which the probe hit."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "dependencies-and-tests.md now limits `--each-feature` and the scheduled powerset to crates where every combination builds, says `--each-feature` also runs --no-default-features and --all-features and that the powerset pairs any two features, and gives the two ways out: `--mutually-exclusive-features` and `--at-least-one-of` (accepted only with --feature-powerset, per the cargo-hack README) or explicit jobs for the combinations recorded during inspection. The CI stage table now says `supported feature combinations` instead of `each-feature`. cargo-hack is not installed here, so the flags were checked against its README, not run. One fact remains unsettled and is marked so in lint-policy.md and sources.md: the Cargo Book for 1.100.0 lists cargo::missing_lints_inheritance as warn-by-default with no gate, the 1.100.0 release notes name only cargo::unused_dependencies, and no Cargo 1.100 was available to run; Cargo 1.99.1 printed nothing for a member without [lints]."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

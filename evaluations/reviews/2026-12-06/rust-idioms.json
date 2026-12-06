@@ -519,6 +519,140 @@
         "safety_portability": 9,
         "evaluation_cases": 9
       }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "ae6e8938fdd290876993cb1065a231f7b71f1ef1982e5a8ab04f30fb235d8350",
+        "references/canonical-notes.md": "b53546624c700825233e4f9df0436ecd4e8957b93e1b64bb9009089a0c46054f",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "4c504f15ee5c1fe0354cdd73e1e0e0c07a156d4b74237cbad6c3fb4defabd35f",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "3f40105cc809de2e96359f0de0ae915d4b1961d864ae73dca6c93c40c1a253e6",
+        "evaluations/cases.json": "0654334e4b2d07c59588e61b15fad2d93e24e2e45fe882cfb873237d6db2b619"
+      },
+      "entry_words": 492,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F2",
+            "status": "open",
+            "note": "Step 2 now protects source files and the default lockfile, and edit-only exit criteria no longer apply to reviews. A scratch copy still inherits Cargo settings. For example, an absolute CARGO_TARGET_DIR pointing into the original checkout makes Clippy write there from the copy. Plain Cargo can also fetch missing dependencies. Make the check conditional on available isolation that confines writes and respects network permissions. Otherwise use the existing unavailable-check path."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The borrowing example now bounds the readable range through the terminator, includes the terminator in the strict size limit, and requires one allocation and immutability. The transfer rule requires returning the original pointer exactly once with the first NUL at its original offset. Both match the installed standard-library documentation."
+          },
+          {
+            "id": "R1-F13",
+            "status": "resolved",
+            "note": "The builder guidance permits mutable setters followed by build(self) on a named builder. It limits duplication to stored values a reusable builder's product must own and imposes no Clone bound."
+          },
+          {
+            "id": "R1-F16",
+            "status": "resolved",
+            "note": "The guard and field-order rules now each have one working location. The entry file routes readers there by task, and background reading and provenance both require an explicit reason to load them."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The rule and provenance now distinguish all-public structs from structs with a private field. The installed Cargo SemVer guide confirms that adding #[non_exhaustive] to a struct that already has a private field is compatible."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The FFI reference gives the Rust 1.81 boundary and requires older-toolchain wrappers to prevent a panic from escaping. The installed release notes confirm the 1.81 change. R3-F1 concerns how a wrapper implements that requirement."
+          },
+          {
+            "id": "R2-F3",
+            "status": "open",
+            "note": "The output contract is fixed, including the zero-length case. The input now requires an unmodified string readable through its NUL in one allocation, but mylib.h:17\u201319 still omits the size bound for CStr::from_ptr. The 255-byte limit at line 11 applies only to the returned error message. Add the same bound as ffi.md:30\u201332 to msg: the range including its terminator is smaller than isize::MAX bytes (PTRDIFF_MAX on the fixture's C ABI). Use that wording in sources.md:70 as well, which currently bounds the allocation instead of the string range."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The case accepts a writable Rust-owned buffer of at least 256 bytes, so a fixed array and a Vec can both pass. The return-code, NUL, and encoding checks remain."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "The consequence list is explicitly illustrative and includes mistimed cleanup. The reviewer can report the guard defect by showing what the callback observes."
+          },
+          {
+            "id": "R2-F6",
+            "status": "resolved",
+            "note": "Implicit activation from repository conventions now uses a local copy or reports the guide unavailable. A remote read requires a named user request or network approval. R3-F2 concerns revision selection once that read is authorized."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:11",
+            "evidence": "The paragraph requires an older-toolchain export to \u201cstop every panic\u201d and recommends catch_unwind for panic-to-status conversion. The installed catch_unwind documentation says its Err contains the panic payload and \u201cdropping that may in turn panic!\u201d A handler such as catch_unwind(f).unwrap_or(1) drops that payload after the catch.",
+            "effect": "A wrapper can catch the original panic and still let a second panic reach the C boundary while returning the error code. This defeats the promised status on current Rust and the required unwind containment on older supported compilers.",
+            "proposed_change": "Replace the final status-promise clause with the two conditions the wrapper must satisfy: the build unwinds and disposing of the caught payload cannot unwind out of the export. Where the contract permits termination and the payload is uncontrolled, the caught-panic branch can abort before dropping it."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/rust-idioms/references/canonical-notes.md:3",
+            "evidence": "For a local checkout the instruction honors \u201cthe revision [the repository] names.\u201d For an authorized fetch it instead specifies \u201cthe revision these notes were checked against,\u201d 97c24a9.",
+            "effect": "If a repository pins a different commit and has no local copy, an agent with network approval will apply the bundled revision's conventions. The result can depend on whether the repository's chosen revision happened to be cached.",
+            "proposed_change": "Use the repository's pinned revision for both local reads and authorized fetches. Use 97c24a9 as the fallback when the repository specifies no revision."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Eight of the ten prior findings are resolved. The remaining two concern Cargo writes during a read-only review and the input-length contract in the C fixture. The most consequential new finding is that dropping a caught panic payload can itself unwind across the FFI wrapper. I checked the contracts against installed Rust and Cargo documentation offline. The compiler emitted the guard drop order but could not finish the probe because the read-only sandbox denied a temporary directory. No files were changed and no end-to-end agent evaluation was run."
+      },
+      "reviewer_seconds": 229.4,
+      "author_responses": [
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "ffi.md now gives two conditions for turning a panic into a status: the build unwinds, and the caught payload leaves the function without unwinding. It says dropping the Err value can panic again and abort at the boundary, that `catch_unwind(f).unwrap_or(code)` is not enough, and to `mem::forget` the payload or abort in that branch when the contract permits termination. Checked with rustc 1.99.1: a payload whose Drop panics, caught with `.unwrap_or(1)` inside an extern \"C\" function, aborted with `thread caused non-unwinding panic`; with `mem::forget` the function returned 1. The std source for 1.92.0 carries the documentation sentence the finding quotes."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "canonical-notes.md now fetches at the revision the repository names and uses 97c24a9 only when the repository names none; it still says which revision was used."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Step 2 now runs `cargo clippy --offline --target-dir <copy>/target` on the scratch copy and states why: an inherited CARGO_TARGET_DIR sends writes out of the copy unless --target-dir overrides it, and Cargo downloads missing dependencies without --offline. Where no scratch copy can be made or a dependency is not cached, the check is skipped and named as not run. Checked with Cargo 1.99.1: with CARGO_TARGET_DIR set, clippy in a copied crate wrote outside the copy; with --target-dir added it wrote only inside the copy; Cargo.lock was created in the copy."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "mylib.h now says msg is readable through its terminator within one allocation and smaller than PTRDIFF_MAX bytes including the terminator, the same bound as ffi.md:30-32. sources.md now states the std requirement as written in the CStr::from_ptr safety section (string within one allocation, terminator within isize::MAX bytes of the pointer), read from the 1.92.0 std source."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

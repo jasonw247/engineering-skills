@@ -8,7 +8,7 @@ Under Edition 2024, `extern` blocks are written `unsafe extern "C" { … }`, exp
 
 ## Panics
 
-From Rust 1.81, a panic that reaches an `extern "C"` function aborts the process; it cannot unwind into C, and a `catch_unwind` outside the boundary cannot intercept it. On an older supported compiler, unwinding out of the function is undefined behavior, so the exported function itself must stop every panic. Return expected failures as error codes through ordinary `Result` handling inside the exported function. `std::panic::catch_unwind` there turns a panic into an error code only in a build that unwinds; under `panic = "abort"` the process still terminates, so promise C callers a status for panics only when the crate fixes its panic strategy to unwind.
+From Rust 1.81, a panic that reaches an `extern "C"` function aborts the process; it cannot unwind into C, and a `catch_unwind` outside the boundary cannot intercept it. On an older supported compiler, unwinding out of the function is undefined behavior, so the exported function itself must stop every panic. Return expected failures as error codes through ordinary `Result` handling inside the exported function. `std::panic::catch_unwind` there turns a panic into an error code only when two things hold. The build unwinds: under `panic = "abort"` the process still terminates. And the caught payload leaves the function without unwinding: dropping the `Err` value runs the payload's destructor, which can panic again and abort at the boundary, so `catch_unwind(f).unwrap_or(code)` is not enough. `std::mem::forget` the payload, or abort in that branch when the contract permits termination. Promise C callers a status for panics only when both hold.
 
 ## Errors
 

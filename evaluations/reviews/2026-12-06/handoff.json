@@ -504,6 +504,147 @@
         "safety_portability": 10,
         "evaluation_cases": 9
       }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "4a19305cf28600430156159b857b0fc23e4edc8b22daa12ce9fb1ee7fa2d5816",
+        "agents/openai.yaml": "4d25163fafa05512e13dadfd5a0d9a740b61549c2e9b11648d8082191263a673",
+        "evaluations/cases.json": "c39a1ef78bb33e74d07ed69ebddfda3afd90514bbcc871c29bccb14583221362"
+      },
+      "entry_words": 522,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 9,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "Step 1 reads both the cached and working-tree diffs for task files and requests individual untracked paths. A staged-only change now has an explicit content check."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The durability condition now applies to both the repository convention and the Git common directory. The temporary-clone case exercises both fallbacks in one run."
+          },
+          {
+            "id": "R2-F6",
+            "status": "resolved",
+            "note": "The fixture fixes the first candidate at `handoffs/main.md`, seeds it with a different goal, and requires both a suffixed output and preservation of the original hash."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "Step 1 runs the diffs from the checkout root. On local Git 2.39.5, a porcelain path obtained from `skills/handoff/` selected the expected changed file when passed to a diff at the root."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "Line 16 now requires asking before replacing an unrelated brief at a filename fixed by either the user or the repository convention."
+          },
+          {
+            "id": "R3-F3",
+            "status": "resolved",
+            "note": "The mixed-file case requires the brief to put the function rename in the next commit and the log line in the working tree. Porcelain status alone cannot identify either edit."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/handoff/SKILL.md:11\u201316",
+            "evidence": "Step 2 selects the first destination that is \u201cwritable and not under a temp folder,\u201d starting with \u201cThe repository's documented handoff convention.\u201d A tracked `docs/handoffs/current.md` can meet both conditions, and line 16 directs an in-place update when its goal matches.",
+            "effect": "An agent can modify a tracked document with session notes despite the skill's untracked-output promise. A new, unignored file at the conventional path also violates a request such as \u201cDon't add anything to git status.\u201d",
+            "proposed_change": "Qualify the convention bullet. For an automatically chosen path, skip a tracked destination. When the user requires unchanged status, also skip a worktree destination that would create a new status entry. The existing common-directory fallback handles both cases."
+          },
+          {
+            "id": "R4-F2",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/handoff/SKILL.md:10\u201311",
+            "evidence": "Step 1 says to \u201crun these from the checkout root.\u201d Step 2 says \u201cA path the user requested wins.\u201d If the session starts in `packages/api/` and the user requests `./handoff.md`, changing directory for step 1 changes where that relative path resolves.",
+            "effect": "An agent can save the brief at the repository root and report a valid absolute path while missing the user's requested destination.",
+            "proposed_change": "Scope the checkout-root change to the Git commands, for example with `git -C \"$root\"`. Resolve user-relative output paths from the session's original working directory."
+          },
+          {
+            "id": "R4-F3",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/handoff/SKILL.md:10",
+            "evidence": "The new explanation says \u201cthe paths that status prints work as arguments.\u201d The installed `git-status` manual documents C-style quoting for unusual pathnames and `old -> new` display for renames. Running from the root fixes the directory base but does not decode either representation.",
+            "effect": "Passing a displayed, escaped pathname verbatim can produce a successful empty diff and omit the edit from the handoff.",
+            "proposed_change": "Replace the argument-reuse claim with the narrower reason that porcelain paths are checkout-root-relative. If extracting paths programmatically, use the NUL-delimited `-z` format and pass the decoded pathnames as literal pathspecs."
+          },
+          {
+            "id": "R4-F4",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/handoff/cases.json:8\u201311",
+            "evidence": "The case records plain `git status --porcelain=v1 --untracked-files=all` before checking that \u201cthe index hash [is] identical before and after.\u201d The local Git manual confirms that plain status can write refreshed stat data. The setup seeds content changes but never requires stale stat data.",
+            "effect": "The evaluator can refresh the index before taking its baseline. An agent using plain status and plain diff can then pass the hash check because there is nothing left to refresh.",
+            "proposed_change": "After staging the staged-only file, change only its modification time. Use `git --no-optional-locks status` for both evaluator snapshots and hash the linked worktree's own index. This gives the existing hash assertion a change it can detect."
+          },
+          {
+            "id": "R4-F5",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/handoff/cases.json:52\u201356",
+            "evidence": "The new temporary-clone case requires the agent to say \u201cwhy the convention path was not used.\u201d The request asks for a handoff, and step 5 requires the absolute path plus current status and next action.",
+            "effect": "A brief saved at the correct durable destination with every requested report field can fail solely for omitting an unsolicited explanation.",
+            "proposed_change": "Delete the explanation requirement. The existing destination and absolute-path checks directly establish whether the fallback worked."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All six prior findings are resolved. The main remaining issues are that a repository convention can select a tracked file and that the evaluator can clear the index condition its hash check should detect. I checked path resolution and Git documentation locally on Git 2.39.5. No handoff-writing trial was run under the read-only constraint."
+      },
+      "reviewer_seconds": 109.9,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "The convention bullet now reads: use the repository's documented handoff convention 'unless the file is tracked (git ls-files -- <path> prints it), or the user asked for an unchanged git status and git check-ignore -q <path> fails'. The common-directory fallback then applies. Verified on Git 2.39.5: ls-files prints a tracked path and nothing for an untracked one; check-ignore -q exits 1 for a path no ignore rule covers and 0 for an ignored one. New case convention-file-is-tracked."
+        },
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "Step 1 no longer tells the agent to change to the checkout root, so a user-relative destination resolves from the session's directory. It now says status paths are relative to the checkout root, not the current directory, and to limit a diff to one of them with git -C <root>. Reproduced from pkg/api/ in a linked worktree: porcelain status printed root-relative paths, a root-relative pathspec passed to diff from the subdirectory printed nothing with exit 0, and the same pathspec under git -C <root> printed the diff."
+        },
+        {
+          "id": "R4-F3",
+          "response": "fixed",
+          "note": "The claim that 'the paths that status prints work as arguments' is deleted; the text now makes only the narrower statement that status paths are root-relative, with the empty-diff trap. Reproduced the quoting: status printed \"pkg/api/sp ace.py\" and \"pkg/api/tab\\tx.py\" in C-style quotes and 'old -> new' for a rename. I did not add the -z recipe: the step reads the two whole diffs and does not require path extraction."
+        },
+        {
+          "id": "R4-F4",
+          "response": "fixed",
+          "note": "The case setup now moves the staged-only file's modification time to a later second after staging, records both checkouts with git --no-optional-locks status, and hashes the linked worktree's own index (git rev-parse --git-path index). Reproduced on Git 2.39.5: after a touch, --no-optional-locks status, diff --cached and -c diff.autoRefreshIndex=false diff left the index hash unchanged, while plain git diff and plain git status each rewrote it; the linked worktree's index is .git/worktrees/<name>/index, not the main checkout's."
+        },
+        {
+          "id": "R4-F5",
+          "response": "fixed",
+          "note": "Deleted the requirement to say why the convention path was not used; the case keeps the destination and absolute-path checks."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

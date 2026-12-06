@@ -37,7 +37,7 @@ Drafting writes nothing. Before presenting drafts for filing:
 2. Read what the drafts will use: the issue templates or forms, and the labels, issue types, or milestone you intend to set. Use only ones that exist.
 3. Search open issues for duplicates.
 
-Present the drafts with their target repository and get approval. A request that already approves these issues for that repository is the approval; ask again only when the steps above changed what would be written. Then:
+Present the drafts with their target repository and the links you would create, and get approval. A request that already approves these issues for that repository is the approval; ask again only when the steps above changed what would be written. Then:
 
 4. Create blockers first, so later issues can reference real numbers.
 5. Link sub-issues and dependencies only after both issues exist.

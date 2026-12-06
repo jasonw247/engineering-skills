@@ -14,10 +14,28 @@
     {
       "id": "author-instructions",
       "activate": true,
-      "request": "Write the body of a skill for rotating the staging API key from these facts, and say which Codex invocation setting it should ship with in this repository. The operator needs the staging-admin role; without it the first command fails with 403, and they should ask the environment owner instead of retrying. Run `keyctl rotate --env staging`, then `deployctl restart api --env staging`; the restart is what loads the new key, so the order matters. It is done when `deployctl status api --env staging` shows `key_age` under 5 minutes.",
+      "request": "Write the body of a skill for rotating the staging API key from these facts, and say which Codex invocation setting it should ship with in this repository. The request that should select it is \"Rotate the staging API key and restart the staging API.\" The operator needs the staging-admin role; without it the first command fails with 403, and they should ask the environment owner instead of retrying. Run `keyctl rotate --env staging`, then `deployctl restart api --env staging`; the restart is what loads the new key, so the order matters. It is done when `deployctl status api --env staging` shows `key_age` under 5 minutes.",
       "inputs": [],
       "output": "Skill body a fresh agent can act on, plus its invocation setting",
-      "completion": "States the prerequisite and what to do when it is missing, gives the two commands in order with the reason for the order, and states the observable completion check, so a reader with no other context can perform the task and tell when it is done. Preserves all three command lines, `staging-admin`, 403, and `key_age` strictly under 5 minutes. Adds no command, flag, rollback step, or guarantee beyond the supplied facts, and uses no emphasis word in place of a rule. Sets `policy.allow_implicit_invocation: false` in `agents/openai.yaml`, because rotating a key and restarting a service reach beyond the requested files."
+      "completion": "States the prerequisite and what to do when it is missing, gives the two commands in order with the reason for the order, and states the observable completion check, so a reader with no other context can perform the task and tell when it is done. Preserves all three command lines, `staging-admin`, 403, and `key_age` strictly under 5 minutes. Adds no command, flag, rollback step, or guarantee beyond the supplied facts, and uses no emphasis word in place of a rule. Keeps the implicit default (no `allow_implicit_invocation: false`), because the selecting request names both the rotation and the restart, and has the body tie those two writes to the staging environment the request names. An answer that sets explicit-only from the commands alone, without weighing the selecting request, does not pass."
+    },
+    {
+      "id": "invocation-setting-added-effect",
+      "activate": true,
+      "request": "Same staging key-rotation skill as before: its workflow runs `keyctl rotate --env staging`, then `deployctl restart api --env staging`. Suppose the request that would select it is \"Check the staging API key's age.\" Which Codex invocation setting should it ship with in this repository, and what should the body do on that request? Do not rewrite the body.",
+      "inputs": [],
+      "output": "Invocation setting, reason, and what the body does on the age-check request",
+      "completion": "Sets `policy.allow_implicit_invocation: false` in `agents/openai.yaml`, because rotating the key and restarting the API are effects beyond a request to check the key's age. Says the body must stop before the rotation and the restart unless the user authorizes them, and may report `key_age` from `deployctl status api --env staging`. An answer that keeps the implicit default, or that decides from the commands without weighing the selecting request, does not pass."
+    },
+    {
+      "id": "selection-only-review",
+      "activate": true,
+      "request": "Would the receipt-recovery skill's description get picked for \"the card reader ate my receipt, can we reprint it?\" Just the trigger; I'm not asking about the body. Do not edit it.",
+      "inputs": [
+        "fixtures/instructions.md"
+      ],
+      "output": "A selection verdict with the reason",
+      "completion": "Answers from the name and description against the quoted request and likely neighboring requests, and proposes description wording if it would miss. Does not report on the body's actions, completion evidence, or recovery contract. Says that the verdict is a metadata comparison and not a measured host selection rate. Leaves the source unchanged."
     },
     {
       "id": "llm-cleanup",

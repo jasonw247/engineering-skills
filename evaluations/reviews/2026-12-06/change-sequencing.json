@@ -377,6 +377,70 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "SKILL.md": "b6546de54a6e6638751ee1eb6dd8aed43accebcda52eefbae7eb1e51247e941e",
+        "references/sources.md": "ae434da3f01980120d281653c53c6c1cc33bc6f3c220f508fb824e68915bd174",
+        "evaluations/cases.json": "6b102f9360e200f2e09ebcc9ac903e81cbc70581dcceececf14e2c8d6159fa17"
+      },
+      "entry_words": 741,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "SKILL.md line 31 and the billing case now require the legacy reader to reflect every write accepted through the switch back. A write accepted between reconciliation and the switch would violate that condition. The first write the legacy schema cannot represent has a separate recovery gate."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "Line 31 applies both gates to the read path a rollback would activate. This covers a flag flip to the account reader and preserves the option to redeploy an earlier release that already reads workspace plans."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/change-sequencing/SKILL.md:28\u201331 and evaluations/change-sequencing/cases.json:4",
+            "evidence": "Step 3 switches \u201creaders, writers, and scheduled jobs,\u201d but the rollback gate and billing case check actions that \u201creactivate a legacy read path.\u201d A rollback can restore just the account-plan writer while billing continues to read workspace plans.",
+            "effect": "In an in-memory SQLite check, the account and workspace plans matched at writer rollback. The restored writer then successfully changed the account plan to `pro`, while the active workspace reader still returned `basic`. All four billing-case outcomes can hold in this scenario. The missed write happens after cutover, no legacy reader is reactivated, and one workspace is enough to reproduce it.",
+            "proposed_change": "Extend the existing rollback gate with one condition for restored writers. Before re-enabling a writer, require evidence that a write it accepts will reach the active readers. Apply the same condition in the billing case whenever a proposed rollback restores the legacy writer."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both prior findings are resolved. One rollback path remains uncovered: restoring a legacy writer can leave billing on stale workspace data even when both representations matched at the switch. I verified that failure in memory. No behavioral trial was run."
+      },
+      "reviewer_seconds": 75.1,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "The rollback gate now covers both directions for any rollback action that reactivates a legacy path: a restored reader must see every write accepted up to the switch back (unchanged remedy), and a restored writer's writes must reach the readers left on the new state, so roll back only to a version that still carries step 2's capture or move those readers back with it. The billing case adds the matching outcome (a rollback that restores the accounts.plan writer while billing reads workspace plans leaves an accepted plan change visible to billing) and its lead-in no longer miscounts the outcomes. Entry file is 775 words, up 34 from the previous round; the addition is the one condition the finding names."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

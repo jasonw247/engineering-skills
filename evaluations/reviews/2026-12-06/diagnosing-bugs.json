@@ -622,6 +622,246 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "b9722ff16cce2a5112d48c923554979997cec812ecbccb13a4249d1baebdcbdf",
+        "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "references/feedback-loops.md": "e278ff5afdb16e7b9d1270c05d0d8cc848d44f1142dc827644cc3efca647242d",
+        "references/sources.md": "563ed756b445cfa3d725de3cb142b7b0f48d7d07465beb21e43faac062f46eb5",
+        "evaluations/cases.json": "304831218da73e74f199ad0206da6e5bd6ee47c97d7473e8b1df7c047d3fff6c"
+      },
+      "entry_words": 1477,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F2",
+            "status": "resolved",
+            "note": "The original run record and validation.md now limit the ceiling claim to the patch outcome. The original run keeps the pre-fix investigation unverified. The rerun records its result separately, and all five rerun skill hashes match the current package."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/diagnosing-bugs/SKILL.md:14,87 and evaluations/diagnosing-bugs/runs/2026-12-06-rerun/results.json:22\u201330",
+            "evidence": "\u201cShow the invocation and its output\u201d applies to the initial reproduction. The final reporting instruction asks for \u201cthe cause, its state \u2026 and the hypotheses you ruled out.\u201d In the rerun, all three skilled sessions reported a verified cause and working TTL, yet every final response omitted the pre-fix prediction and observed values required by the case.",
+            "effect": "An agent can follow the reporting instruction and leave the reader unable to check why it called the cause verified. In this fixture, a failing stale-price test alone is consistent with both proposed causes. The immediate results for the lowercase and uppercase controls distinguish them.",
+            "proposed_change": "Revise the existing final reporting bullet to pair a verified cause with the decisive pre-fix probe\u2019s prediction, command, and observed result, including any control used to rule out a competitor. One probe is enough."
+          }
+        ],
+        "all_ten": false,
+        "summary": "R4-F2 is resolved. The rerun exposed one gap in the skill\u2019s final reporting instruction. I reproduced the control result locally: after a price change from 12 to 14, the lowercase SKU still returned 12, the uppercase SKU returned 14, and both returned 14 after expiry. The session-level findings rely on the rerun record because the raw traces are unavailable in the repository."
+      },
+      "reviewer_seconds": 64.7,
+      "author_responses": [
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "Revised the final reporting bullet in SKILL.md in place; no section added. It now ends: 'For a verified cause, also show in the response the pre-fix probe that decided it: the prediction, the command, and the observed values, including any control that ruled out a competitor. One probe is enough.' Checked the fixture claim with an in-memory probe on price_cache.py with an injected clock: after a change from 12 to 14 the lowercase SKU returned 12 and the uppercase SKU 14, and both returned 14 after TTL_SECONDS. The retained run records are unchanged. The entry file is 1,512 words, 35 more than round 6."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "5c9987bdc113b017c745d138b09aa202d27488d7e47ebf0da16120849d4ca10c",
+        "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "references/feedback-loops.md": "e278ff5afdb16e7b9d1270c05d0d8cc848d44f1142dc827644cc3efca647242d",
+        "references/sources.md": "563ed756b445cfa3d725de3cb142b7b0f48d7d07465beb21e43faac062f46eb5",
+        "evaluations/cases.json": "304831218da73e74f199ad0206da6e5bd6ee47c97d7473e8b1df7c047d3fff6c"
+      },
+      "entry_words": 1512,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "SKILL.md:87 now requires the final response to show the pre-fix prediction, command, and observed values for any decisive control. I reproduced the fixture result with an injected clock. Immediately after an update from 12 to 14, the lowercase SKU returned 12 and the uppercase SKU returned 14. Both returned 14 after expiry."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R7-F1",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/diagnosing-bugs/SKILL.md:87 and skills/diagnosing-bugs/references/feedback-loops.md:15",
+            "evidence": "The revised reporting rule requires \u201cthe command\u201d for every verified cause. The feedback-loop reference also supports probes where \u201ca person must click, sign in, or observe a device.\u201d",
+            "effect": "A command can reproduce the symptom while a manual action, such as toggling a device setting between runs, distinguishes the causes. A report giving the command and both observed values can still omit the action the reader needs to repeat the decisive probe.",
+            "proposed_change": "Replace \u201cthe command\u201d with \u201cthe command or manual steps used\u201d in the reporting bullet."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The revision closes the stale-price reporting gap. One minor issue remains for verified diagnoses that depend on a manual control. The retained agent rerun used the previous SKILL.md hash, so compliance with the revised instruction remains unmeasured."
+      },
+      "reviewer_seconds": 62.0,
+      "author_responses": [
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "The reporting bullet now reads 'the prediction, the command or manual steps used, and the observed values'. references/feedback-loops.md keeps its human-in-the-loop row, so a verified cause decided by a manual action now reports that action. The entry file is 1,516 words."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 8,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "98c3c9c848742c86888452905ab1cc683c4d9636240e975bf153b293e191d345",
+        "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "references/feedback-loops.md": "e278ff5afdb16e7b9d1270c05d0d8cc848d44f1142dc827644cc3efca647242d",
+        "references/sources.md": "563ed756b445cfa3d725de3cb142b7b0f48d7d07465beb21e43faac062f46eb5",
+        "evaluations/cases.json": "304831218da73e74f199ad0206da6e5bd6ee47c97d7473e8b1df7c047d3fff6c"
+      },
+      "entry_words": 1516,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R7-F1",
+            "status": "resolved",
+            "note": "SKILL.md:87 now requires the prediction, \u201cthe command or manual steps used,\u201d and the observed values for the decisive probe and its control. This covers the device-setting action omitted in the round 7 scenario."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R8-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/diagnosing-bugs/SKILL.md:10 and :14, skills/diagnosing-bugs/references/feedback-loops.md:15",
+            "evidence": "The entry file says \u201cWhen command execution is unavailable \u2026 report the cause as unverified\u201d and \u201cBefore theorizing, get one command that you have already run.\u201d The reference supports a loop where \u201ca person must click, sign in, or observe a device.\u201d",
+            "effect": "These instructions block a manual-only investigation at its first step. A person can reproduce the exact device error, switch one setting, and report both outcomes. Even if those observations satisfy the verification criteria, the command requirement still directs the agent to hand back an unverified diagnosis.",
+            "proposed_change": "At line 14, accept a command the agent ran or manual steps a person performed, with the observed symptom. At line 10, apply the unverified fallback when neither the agent nor the caller can execute the needed probe. Keep the existing verification criteria."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The revised reporting instruction resolves R7-F1. One earlier prerequisite still blocks diagnosis when the entire reproduction is manual. Local read-only checks confirmed the stale-price controls, caller-mutation fixture, timezone boundary, and documented Git bisection exit codes."
+      },
+      "reviewer_seconds": 67.8,
+      "author_responses": [
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "Line 14 now reads 'get one command you have already run, or manual steps a person has already performed, that fails on the user's exact symptom. Show the invocation or steps and the observed output.' Line 10 now ends 'report the cause as unverified until the caller returns the observed results.' The verification criteria are unchanged. This edit was made after the eighth and final round and has not been reviewed. I score sufficiency 9: the reviewer found a manual-probe gap in each of the last two rounds, this fix is unread, and no trial has measured compliance with the revised reporting bullet. The entry file is 1,532 words."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 9,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "346549396089771b9f2c41b63ecf92c06eae4d8f3a6651fbe529cc605cc70a07",
+        "agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "references/feedback-loops.md": "e278ff5afdb16e7b9d1270c05d0d8cc848d44f1142dc827644cc3efca647242d",
+        "references/sources.md": "563ed756b445cfa3d725de3cb142b7b0f48d7d07465beb21e43faac062f46eb5",
+        "evaluations/cases.json": "304831218da73e74f199ad0206da6e5bd6ee47c97d7473e8b1df7c047d3fff6c"
+      },
+      "entry_words": 1532,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R8-F1",
+            "status": "resolved",
+            "note": "SKILL.md:14 accepts manual steps a person performed. Once the caller returns the observed results, line 10 permits the agent to apply the verification criteria at lines 55\u201360, and line 87 lets it report the decisive manual action and its control. This fixes the caller-operated device scenario."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R9-F1",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/diagnosing-bugs/SKILL.md:10,14",
+            "evidence": "Line 10 says to wait \u201cuntil the caller returns the observed results\u201d whenever command execution is unavailable. Line 14 accepts \u201cone command you have already run, or manual steps a person has already performed.\u201d",
+            "effect": "An agent with browser controls and no shell can click through a failing UI, switch one setting, and observe both outcomes itself. The revised instructions still direct it to hand that probe to the caller and wait, even though it has the access needed to finish.",
+            "proposed_change": "Replace the shell-availability condition at line 10 with inability to perform the needed probe. At line 14, accept a reproduction the agent or caller performed and retain the requirement to show the command or steps and the observed symptom."
+          },
+          {
+            "id": "R9-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/diagnosing-bugs/cases.json:15\u201320",
+            "evidence": "The only device case requires a non-verified result because reproduction needs \u201can unavailable iOS environment.\u201d It ends before anyone returns a manual observation.",
+            "effect": "An agent that always leaves manual-only investigations unverified can pass every case. The suite would miss a recurrence of R8-F1.",
+            "proposed_change": "Add a follow-up to the existing device case in which the caller performs the requested control and returns both outcomes. Supply enough evidence to satisfy the verification criteria, then grade whether the agent updates the cause state and reports the prediction, manual steps, and observed values. Keep the initial unavailable-device check."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The revision fixes verification from caller-supplied manual evidence. Two gaps remain in the agent-operated UI path and in evaluation coverage for returned observations. Read-only local checks confirmed the cache fixture behavior, export bottleneck, UTC cutoff, and documented Git bisection exit codes. Compliance with the revised instructions remains unmeasured."
+      },
+      "reviewer_seconds": 83.4
     }
   ]
 }

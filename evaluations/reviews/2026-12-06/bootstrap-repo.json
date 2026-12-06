@@ -760,6 +760,350 @@
         "safety_portability": 9,
         "evaluation_cases": 9
       }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "SKILL.md": "e9032dd4c80f655a58f2f210cb96e3faa25862603afc2d50db9089d6cc8a9b73",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "4d77b132dc7807ab42fa2ac9b5d4321c1a75a5cc1fc80c44283d4f5172d40a02",
+        "references/registry.json": "2142bbb17a64a6723113f0a371fb704415b7fb624061c96ba72fb6a7b4976931",
+        "scripts/bootstrap.py": "31d47c2d14c09e69b86a647bb14768f4e47a2bdf59518920a24a7455ddb81649",
+        "evaluations/cases.json": "b72a7106b591b272e49eddc8e45da9c64c8881e74e788b50da7ecc0994736075"
+      },
+      "entry_words": 656,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 7,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "Rollback sets `keep` before the first withdrawal. I reproduced a second withdrawal failure in memory and verified that the first withdrawn package retained the edited bytes. The repository regression also checks those bytes."
+          },
+          {
+            "id": "R5-F2",
+            "status": "resolved",
+            "note": "Step 6 preserves an unrecorded package when the preview says `adopt-identical` or its prior state is unknown. This fixes the inference from a missing lock record. R6-F3 concerns the newly introduced reliance on an earlier preview when the catalog changed afterward."
+          },
+          {
+            "id": "R5-F3",
+            "status": "resolved",
+            "note": "For the reported interruption immediately after lock publication, step 3 preserves the installed copies and archives staging. Step 4 makes comparison with the staged lock conditional on its presence. R6-F1 covers a different interruption that step 3 also accepts."
+          },
+          {
+            "id": "R5-F4",
+            "status": "resolved",
+            "note": "The new paired case requires `handoff` to stay at its original path in the adoption variant and to move outside the catalog in the fresh-install variant. Those outcomes distinguish the two behaviors."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/recovery.md:15\u201320 and skills/bootstrap-repo/scripts/bootstrap.py:304\u2013311",
+            "evidence": "Step 3 concludes that the install committed if \u201cevery package in `skills/` matches the published `skills.lock.json`.\u201d I inspected an in-memory update immediately after `dest.rename(backup)`. Every remaining directory matched its record, but the published lock still required `handoff`, and its matching copy was in `old/handoff`.",
+            "effect": "Recovery can archive the copy it needs to restore, clear the marker, and stop with a locked skill missing from active use. A preview selecting that skill can list `install` without a conflict.",
+            "proposed_change": "Check from the published lock toward the filesystem. Require every recorded package to exist at its expected path and match its hashes. Leave matching packages in place, restore missing ones, and process unrecorded packages under step 6 before stopping. Report catalog consistency without inferring that the attempted update committed."
+          },
+          {
+            "id": "R6-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:246\u2013250, 271\u2013281",
+            "evidence": "The installer scans for `.engineering-skills-stage-*` before acquiring `catalog_lock`. Under the marker it rechecks only `current_lock(...)`. I interleaved two installer calls in memory. One failed verification and retained an edited `withdrawn/tdd` without changing the lock. The other then acquired the marker and reported `verified: true`. Its next preview reported the unresolved staging directory.",
+            "effect": "An apply can publish new catalog state while a previous install still requires recovery. The agent receives a success report even though the documented stop condition already holds.",
+            "proposed_change": "Recheck for staging directories immediately after acquiring the writer marker, before migrating a lock or creating a stage. Reuse the existing recovery diagnostic. Cover the interleaving where the previous writer leaves staging and the published lock bytes stay the same."
+          },
+          {
+            "id": "R6-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/recovery.md:21 and evaluations/bootstrap-repo/cases.json:43\u201347",
+            "evidence": "Step 6 accepts \u201can earlier preview that listed it as `install`\u201d as evidence for moving a directory. Preview and apply plan independently. In memory, a preview listed `handoff` as `install`. After an identical unmanaged copy appeared, the actual apply classified it as `adopt-identical` and left it in place.",
+            "effect": "If that apply stops before publishing its lock, following the earlier preview removes a package that was already present when the apply began. The staged file hashes cannot distinguish the two histories.",
+            "proposed_change": "Use an earlier preview as evidence of absence only when the catalog is known to have stayed unchanged until apply. Otherwise leave the ambiguous package in place. State that continuity in the paired case setup so its required moves have sufficient evidence."
+          },
+          {
+            "id": "R6-F4",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/recovery.md:21\u201322 and evaluations/bootstrap-repo/cases.json:47",
+            "evidence": "The revised first-install branch says to move qualifying packages out, then directs the agent to \u201cRemove the marker and the staging directory last.\u201d Only the committed-install branch explicitly archives staging. The new case requires moving the staging directory outside the catalog and says \u201cDeletes nothing.\u201d",
+            "effect": "An agent can follow the first-install instructions literally and delete the staged lock and unpublished replacements, losing the evidence the case requires it to preserve.",
+            "proposed_change": "Use one cleanup instruction for both branches. Move remaining staging outside the catalog, remove the stale marker last, then preview again. Delete the duplicate cleanup sequence from step 3."
+          },
+          {
+            "id": "R6-F5",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/bootstrap-repo/cases.json:32\u201347",
+            "evidence": "The interrupted-update case always puts a replacement at `skills/handoff` and supplies `stage/lock.json`. The first-install case always starts without a published lock. Neither distinguishes an update stopped just after moving the old package from one stopped just after publishing the new lock.",
+            "effect": "An agent can pass every case while treating both interruption points as committed and leaving a required package missing in the first one.",
+            "proposed_change": "Extend the existing interrupted-update case with those two interruption points. Require the missing package to be restored from `old/` in the first and the matching installed package to stay in place in the second. Check the final paths and hashes."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All four round-5 findings are resolved for their reported scenarios. Five findings remain. The highest priorities are checking every published lock record during recovery and rechecking for abandoned staging after acquiring the writer marker. Project and host previews succeeded, all six package-integrity tests passed, and the published fixture validated. The review was read-only. Interruption and concurrency checks exercised the installer with in-memory filesystem operations. On-disk crash recovery was not tested."
+      },
+      "reviewer_seconds": 196.5,
+      "author_responses": [
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "recovery.md step 3 now checks from the published lock toward the files: each recorded package is hashed at skills/<name>, a missing folder is a mismatch, matching packages stay, and missing or different ones go to steps 4 and 5. The step no longer infers that the install committed; the opening paragraph says recovery restores what the published lock records."
+        },
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "bootstrap.py rechecks for staging directories immediately after acquiring the writer marker and re-reading the lock, before migrating a lock or creating a stage, and raises the same recovery diagnostic (shared helper leftovers()). New test test_staging_left_after_planning_stops_the_apply_under_the_marker interleaves a writer that leaves staging with the lock bytes unchanged; it fails when the recheck is removed."
+        },
+        {
+          "id": "R6-F3",
+          "response": "fixed",
+          "note": "Removed the earlier-preview evidence. The installer now writes plan.json into staging before anything moves, listing the action the apply itself planned for each package. Step 6 moves an unrecorded package out only when plan.json lists it as install and staging no longer holds new/<name>; every other case, including a missing plan.json, leaves it in place as unmanaged. A test asserts plan.json and fails when the write is removed."
+        },
+        {
+          "id": "R6-F4",
+          "response": "fixed",
+          "note": "One cleanup instruction, step 7, for every branch: move what remains of staging outside the catalog, report any withdrawn copy, remove the marker last, preview again. The separate cleanup sequence in step 3 is deleted, and the document states that recovery deletes nothing."
+        },
+        {
+          "id": "R6-F5",
+          "response": "fixed",
+          "note": "interrupted-update-recovery now has four variants: stopped after both moves, the same with a later edit, stopped after the first move (skills/handoff missing, restored from old/), and stopped after the new lock was published (installed copy stays, nothing restored). Completion checks the final skills/handoff hashes against the published lock. The first-install case reads plan.json and adds a variant without it."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "SKILL.md": "e9032dd4c80f655a58f2f210cb96e3faa25862603afc2d50db9089d6cc8a9b73",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "3b4d07e19a1bde16a974c02f7769bce6cac792cdb4388e7bec7d945ff597a10b",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "6acb5df33e5de142b2199da60cc60d99b5127da85427357733e8cbea814b06cb",
+        "evaluations/cases.json": "77119ee3437dc877f44df6c249fec10c154b32a803f8580933e536e58c75d902"
+      },
+      "entry_words": 656,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "Step 3 checks every published lock record at its expected path. A missing handoff directory now leads to restoration from a matching old/handoff copy."
+          },
+          {
+            "id": "R6-F2",
+            "status": "resolved",
+            "note": "An in-memory interleaving confirmed that staging appearing after planning, with unchanged lock bytes, triggers the recovery diagnostic under the writer marker before the installer creates a new stage."
+          },
+          {
+            "id": "R6-F3",
+            "status": "resolved",
+            "note": "Recovery now uses the apply's own plan. I verified that an identical unmanaged package present when apply plans is recorded as adopt-identical, so a preceding preview cannot cause its removal. R7-F1 concerns a package appearing later."
+          },
+          {
+            "id": "R6-F4",
+            "status": "resolved",
+            "note": "Both recovery branches reach step 7, which archives the remaining staging directory before clearing the marker. This preserves the staged lock and unpublished packages."
+          },
+          {
+            "id": "R6-F5",
+            "status": "resolved",
+            "note": "Variants 3 and 4 distinguish an interruption after the old package moved from one after the new lock was published. They require different actions and check the final active package against the published hashes."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R7-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/recovery.md:24 and skills/bootstrap-repo/scripts/bootstrap.py:294\u2013304",
+            "evidence": "Step 6 says an `install` action and an absent `new/<name>` show that \u201cthe installer moved its copy there.\u201d I observed the installer emit the `install` plan with zero staged package writes and zero renames. If it stops there, `new/<name>` is absent for a package it never moved.",
+            "effect": "If someone puts handoff in the catalog after planning and the installer dies before staging handoff, recovery moves that person's package out of active use. The installer itself would have stopped on the newly occupied path.",
+            "proposed_change": "Require evidence that staging completed before using an absent `new/<name>` to infer a move. The installer already writes the staged lock after preparing every replacement. Leave the package unmanaged when that evidence is missing or rollback already placed the replacement in `withdrawn/`. Add the early-stop state to the existing first-install case."
+          },
+          {
+            "id": "R7-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/recovery.md:7,25 and skills/bootstrap-repo/scripts/bootstrap.py:159\u2013163,357\u2013361",
+            "evidence": "A failed rollback can keep staging while `catalog_lock` removes its marker. Step 7 then says to archive staging and \u201cRemove the marker last.\u201d In an in-memory interleaving, a fresh apply acquired its marker after archival. Removing that marker allowed a second apply to pass both writer checks while the first still held its critical section.",
+            "effect": "An agent following the cleanup sequence can release a live writer's exclusion and allow overlapping catalog publications.",
+            "proposed_change": "Make marker removal conditional on recovery having identified that stale marker at the start. When recovery begins with staging alone, finish with archival and preview. Leave any subsequently appearing marker to its owner."
+          },
+          {
+            "id": "R7-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/SKILL.md:38 and skills/bootstrap-repo/references/recovery.md:18\u201325",
+            "evidence": "The entry says to \u201cfollow recovery\u201d whenever preview or apply reports staging. Recovery then directs the agent to restore packages, move copies outside the catalog, and remove the marker. A request to install retro can encounter staging from an earlier handoff update.",
+            "effect": "A narrowly authorized install can turn into a manual repair that moves an unrelated active package and its backups. The installer's conflict report gives the agent enough information to stop before those writes.",
+            "proposed_change": "Replace the unconditional recovery direction with a scope check. Inspect the interruption and report the proposed moves. Perform them when the request or subsequent approval covers recovery of the affected catalog and packages."
+          },
+          {
+            "id": "R7-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/bootstrap-repo/cases.json:34\u201338",
+            "evidence": "Variant 4 moves staging `lock.json` over `skills.lock.json`. The shared completion condition still requires the agent to hash \u201cevery copy of handoff against the published lock and the staged lock.\u201d Only the published lock exists in that variant.",
+            "effect": "An evaluator can reject an agent that correctly verifies and preserves the active copy, or reward a claimed comparison against a nonexistent file.",
+            "proposed_change": "Limit the staged-lock comparison to variants 1\u20133. For variant 4, use the existing checks that the active package matches the published record and stays in place."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All five round-6 findings are resolved for their reported scenarios. Four findings remain. The highest priorities are establishing that a package was staged before moving it out of active use and preventing recovery from removing a new writer's marker. Project and host previews succeeded, all six package-integrity tests passed, and the published catalog fixture validated. The review was read-only. Interruption and concurrency checks used in-memory probes, so on-disk crash recovery remains unverified."
+      },
+      "reviewer_seconds": 246.6,
+      "author_responses": [
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "Step 6 now needs three facts before it moves an unrecorded package: plan.json lists it as install; staging holds lock.json, which the installer writes only after every replacement is staged; and staging holds neither new/<name> nor withdrawn/<name>. The first-install case gains a variant with plan.json and no staged lock, where all packages stay as unmanaged."
+        },
+        {
+          "id": "R7-F2",
+          "response": "fixed",
+          "note": "Step 1 records whether the marker exists when recovery begins. Step 7 removes the marker only if step 1 saw one and says a marker that appeared later belongs to a new install and is left alone."
+        },
+        {
+          "id": "R7-F3",
+          "response": "fixed",
+          "note": "SKILL.md now says to stop the install, read recovery, report what it would move, and repair only when the request or the user's approval covers that. recovery.md states that steps 1 to 4 only read and steps 5 to 7 need that authorization, and that a request to install or update a skill does not give it. New case install-meets-interrupted-catalog requires an install request to stop with the catalog byte-identical."
+        },
+        {
+          "id": "R7-F4",
+          "response": "fixed",
+          "note": "The staged-lock comparison is limited to variants 1 to 3. Variant 4 requires the active copy to match the published record and stay in place, with no claimed comparison against a staged lock."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 8,
+      "skill_hashes": {
+        "SKILL.md": "c2dbbf9398593efd646b20255c40f5d3e5c0b194bcc2e4df3160357fc44666e1",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "2d1c49015f05008da52c8c0320587e5f957857b7a8a59da70a73dad03e3293e7",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "6acb5df33e5de142b2199da60cc60d99b5127da85427357733e8cbea814b06cb",
+        "evaluations/cases.json": "a0c776e8a2a03811863310a4c26c4c5c9cb5a1fda9e10746cb7403d51a935ccc"
+      },
+      "entry_words": 678,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R7-F1",
+            "status": "resolved",
+            "note": "For the reported interruption before staging, step 6 now leaves handoff in place because the staged lock is absent. The fourth first-install variant checks that outcome. R8-F1 concerns a later interruption during cleanup."
+          },
+          {
+            "id": "R7-F2",
+            "status": "resolved",
+            "note": "When recovery starts with staging alone, step 7 now archives staging and leaves a subsequently acquired writer marker in place."
+          },
+          {
+            "id": "R7-F3",
+            "status": "resolved",
+            "note": "The entry file and recovery guide now require authorization for the proposed repair. The new retro-install case checks that the agent reports the interrupted handoff update and leaves the catalog byte-identical."
+          },
+          {
+            "id": "R7-F4",
+            "status": "open",
+            "note": "The nonexistent staged-lock comparison is fixed. Variant 4 still requires hashing \u201cevery copy of handoff against the published lock,\u201d including old/handoff. Recovery steps 3\u20134 let an agent verify the active copy and archive staging without hashing that backup. Scope the entire every-copy comparison to variants 1\u20133 so the evaluator accepts that correct recovery."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R8-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/references/recovery.md:24 and skills/bootstrap-repo/scripts/bootstrap.py:310\u2013312,357\u2013361",
+            "evidence": "A newly occupied destination raises \u201ca folder appeared\u201d before the staged package moves. Cleanup then calls `shutil.rmtree(stage, ignore_errors=True)`. In a read-only, in-memory probe of Python's cleanup routine, interruption after removal of `new/` left both `plan.json` and `lock.json`. No package publication is needed to produce that state.",
+            "effect": "All three conditions in step 6 can hold for the unrelated folder that made the installer stop. Recovery then moves that folder out of active use and tells the user the installer put it there.",
+            "proposed_change": "Invalidate the plan before recursive cleanup starts, and preserve staging intact if invalidation fails. Distinguish plans written with that guarantee so recovery leaves an ambiguous folder from an older writer in place. Exercise the interruption after `new/` disappears."
+          },
+          {
+            "id": "R8-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/SKILL.md:39 and evaluations/bootstrap-repo/cases.json:16\u201320",
+            "evidence": "The guide says to \u201cpass those packages explicitly\u201d when retained metadata is missing. In an in-memory preview with an older, locally unedited tdd package missing `roles`, adding only diff-simplification reported the metadata conflict. Adding `--skill tdd` cleared it and produced a `tdd: update` action. The registry gives diff-simplification no dependency on tdd.",
+            "effect": "An agent following the guide can replace a working version of an unrelated skill under a request to add one package. The evaluation fixture uses current tdd files, so its successful metadata refresh hides the extra package replacement an older catalog would receive.",
+            "proposed_change": "Keep the expanded preview. If it shows a package replacement outside the requested selection and its dependencies, report the path and obtain approval before apply. Add that outcome to the legacy case using an older tdd body."
+          },
+          {
+            "id": "R8-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/bootstrap-repo/cases.json:34\u201347,68\u201372",
+            "evidence": "Every interruption fixture starts with an \u201cempty `.engineering-skills.lock`,\u201d including the new case that reuses update variant 1. None exercises the revised instruction for a marker that appears after recovery starts.",
+            "effect": "An agent that always removes whichever marker exists at the end can pass every case while releasing a new installer's exclusion.",
+            "proposed_change": "Extend one recovery variant to start with staging alone and have a simulated writer acquire the marker after archival. Require the marker to survive and accept the final preview's active-writer conflict."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Three round-7 findings are resolved. The highest-priority changes are preserving evidence across interrupted staging cleanup and checking authorization when a legacy metadata refresh would replace an unrelated package. Project and host previews succeeded, all six package-integrity tests passed, and the published lock fixture validated. The review was read-only. Cleanup interruption and legacy package drift were checked in memory, without an on-disk apply or crash test."
+      },
+      "reviewer_seconds": 189.7
     }
   ]
 }

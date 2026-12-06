@@ -543,6 +543,40 @@
         "safety_portability": 10,
         "evaluation_cases": 8
       }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "96999a94e095dd3943933d63be5ed3724fc3e4e3cceb48cea1a9d4fa5e747261",
+        "references/phrasing.md": "5ceca9bab16458035dbdce9599d97cf3b19bed6cb52927dd06aad97c3a2c4acd",
+        "references/sources.md": "4dde19990b62d157ea73e280afd76ec8ccd8591bc6d306a3550c262c5b87a81c",
+        "references/technical-evidence.md": "1ec3074d5005213ad07b12af3be7c1a783eae58e71f6bcd69931994a80236ee2",
+        "evaluations/cases.json": "b94e6dced3da7c2f6a9989c466890ebd471a56bc277478f32da5c1c157f1f36c"
+      },
+      "entry_words": 676,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "Each of the 25 actor-facing rows now contains only an opaque ID and the request. The runner retains the row-to-case mapping for the checker. In a local test with answers returned in reverse order, the checker scored all correct decisions 25/25 and a single flipped decision 24/25. The validation record also explains why the earlier routing scores cannot establish description quality."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Round 5 closes the sole open finding. Both scripts recognize the restored held-out edit IDs and allow changes only to each case\u2019s target document. The retained 2026-10-29 snapshot passed its integrity checks. This read-only review verified the routing and scoring logic locally. Routing performance under the revised prompt remains unmeasured."
+      },
+      "reviewer_seconds": 49.7
     }
   ]
 }

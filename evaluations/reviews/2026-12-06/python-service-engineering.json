@@ -385,6 +385,157 @@
         "safety_portability": 10,
         "evaluation_cases": 9
       }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "e39518217f2bfe81bed4b53719eddb29cb3fcc4d61ecb0cae96c62a4f21cde41",
+        "references/lifecycle-and-concurrency.md": "116553b9bcfcabc254176923fc410bdb50536691c43ce64aa4588ec438561f11",
+        "references/sources.md": "c7d59abfa258cb5be143f1ce47f5b2545177d835a4ccc5508caef1c1e3975892",
+        "evaluations/cases.json": "c9781a3dfc411f12c9beca17cc98065daf6f8bcc25246bb0391e07e656126452"
+      },
+      "entry_words": 717,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "With one worker and two permits, 40 cancellations resulted in only two submissions while the worker was held. The abandoned queued call skipped the client, and both permits returned after release."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The blocking-client case now requires an executor submission count while the original call is held. That catches replacement work admitted after a running call's awaiter disconnects. R3-F5 covers cancellation at a different point, after submission but before worker pickup."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The lifespan example selects the registration method by close signature. Both variants ran cleanup once and preserved the later initializer's ConnectionError in local probes."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The entry identifies the race with worker pickup, and the reference tells the reader to treat the call as possibly executed before deciding whether to retry."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "Each submission takes a fresh contextvars.copy_context(). The worker observed the request's tenant value on both tested interpreters."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "When submit raised on a shut-down executor, the exception handler restored the permit and propagated RuntimeError. R3-F1 covers work accepted successfully and subsequently discarded."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "The heartbeat must now see entry before releasing the fake. A heartbeat scheduled early can no longer make a loop-blocking handler pass. R3-F3 covers a correct handler that the revised check can reject."
+          },
+          {
+            "id": "R2-F6",
+            "status": "resolved",
+            "note": "The boundary case dropped the unknown-SKU example. Its remaining examples violate the fixture's declared positive-integer quantity requirement."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:27-40",
+            "evidence": "After submit succeeds, only run() schedules `permits.release`. I made a ThreadPoolExecutor initializer fail after it accepted a call. On both interpreters, the first await raised BrokenThreadPool, the only permit stayed charged, and the next lookup timed out in admission. Discarding a queued call with `shutdown(cancel_futures=True)` also left its permit charged.",
+            "effect": "A service can hang on its admission semaphore after the executor has already reported a terminal failure. The worker's finally block cannot run for an item the executor discards.",
+            "proposed_change": "Move the release from the runner's finally block to a completion callback on the private concurrent future, scheduling release with `loop.call_soon_threadsafe`. Keep the shield and abandonment flag so request cancellation cannot cancel that future while its item is queued. Keep the immediate release when submit raises. With this change, both lookups in the initializer probe surfaced BrokenThreadPool and returned the permit."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:39-43",
+            "evidence": "The recipe awaits `asyncio.shield(asyncio.wrap_future(cf))` and handles cancellation only with `abandoned.set()`. I cancelled the awaiter after worker entry and then made the worker raise ValueError. Both interpreters sent \u201cFuture exception was never retrieved\u201d to the loop exception handler.",
+            "effect": "A disconnected request can leave a subsequent client failure without an owner. The service gets a generic asyncio diagnostic instead of handling the failure under its policy for abandoned calls.",
+            "proposed_change": "Bind the wrapped asyncio future to a local variable. In the cancellation branch, attach a callback that checks for cancellation, retrieves any eventual exception, and reports it under the service's failure policy. This preserves prompt request cancellation and observes the late outcome."
+          },
+          {
+            "id": "R3-F3",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:8",
+            "evidence": "The heartbeat uses `await asyncio.to_thread(entered.wait)`. With a one-worker default executor, scheduling a correctly offloaded fake first occupied the worker. The heartbeat's wait queued behind it, and the fake timed out on both interpreters.",
+            "effect": "The regression check can reject a responsive event loop solely because its default executor has one worker.",
+            "proposed_change": "Replace the entry-side threading.Event with an asyncio.Event. Have the fake signal entry using `loop.call_soon_threadsafe(entered.set)` and let the heartbeat `await entered.wait()` directly. Keep the bounded threading.Event wait for release. This check passed the offloaded handler and rejected the directly blocking handler with one worker."
+          },
+          {
+            "id": "R3-F4",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:10",
+            "evidence": "The table says to assert that \u201ccalls running plus items submitted to the executor stay at the limit.\u201d With one call running and one queued, two items have been submitted. Adding the running call gives three for a healthy limit of two.",
+            "effect": "An agent translating the row into an assertion can double-count running calls and reject a gateway that respects its bound.",
+            "proposed_change": "Use the case's existing measurement. While the first worker is held and nothing can finish, assert that total submissions are at most the limit. Check the fake's peak concurrency separately."
+          },
+          {
+            "id": "R3-F5",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/python-service-engineering/cases.json:46",
+            "evidence": "The case cancels awaiters \u201cafter the fake signals entry\u201d and checks cancellation \u201cwhile waiting for admission.\u201d It skips cancellation of an item already in the executor queue. On both interpreters, an unshielded implementation that released on future completion met the held-worker count of two and recovered capacity. Cancelling submitted queued replacements then grew its executor queue to 42 items with the same limit of two.",
+            "effect": "The case can accept an implementation that retains an unbounded number of queued request arguments under disconnects, despite the request's explicit bound.",
+            "proposed_change": "Extend the existing held-worker phase with one worker and two permits. Wait for the second submission, cancel its awaiter before pickup, then drive replacements to admission and assert that submissions remain at two until the worker is released. Reuse the existing recovery check."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All eight carried findings are resolved. Five findings remain in the revised material. The highest-impact defects are a leaked admission permit when accepted work never enters the runner and an unobserved client failure after request cancellation. Read-only probes reproduced both on CPython 3.12.11 and 3.13.6."
+      },
+      "reviewer_seconds": 152.2,
+      "author_responses": [
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The recipe releases the permit from a done callback on the concurrent future (`cf.add_done_callback(lambda _: loop.call_soon_threadsafe(permits.release))`) instead of the worker's finally block; the shield, the abandoned flag, and the immediate release when submit raises are kept. Checked by script on CPython 3.12.11 and 3.13.6: with a failing worker initializer both lookups raised BrokenThreadPool and the permit count returned to its limit; `shutdown(cancel_futures=True)` on a queued item returned its permit; 40 cancelled replacements left one queued item with two permits charged, and the cancelled queued call never reached the client. The note states why a finally in the worker function leaks, and SKILL.md now says to release when the submitted future completes."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "The wrapped future is bound to `fut`, and the cancellation branch attaches `report_late_failure`, described as: return if `fut.cancelled()`, otherwise read `fut.exception()` and record a failure under the service's policy for abandoned calls. On 3.12.11 and 3.13.6 a ValueError raised after the awaiter was cancelled reached the callback and the loop exception handler received nothing; with the callback removed the handler received `Future exception was never retrieved`."
+        },
+        {
+          "id": "R3-F3",
+          "response": "fixed",
+          "note": "The stall check's fake now signals entry on an asyncio.Event through `loop.call_soon_threadsafe(entered.set)` and the heartbeat awaits `entered.wait()` directly; the bounded threading.Event wait for release is kept. With a one-worker default executor on both interpreters the offloaded handler passed (wait succeeded) and the directly blocking handler failed (wait timed out)."
+        },
+        {
+          "id": "R3-F4",
+          "response": "fixed",
+          "note": "The table row now asserts that the items handed to the executor and not yet completed number at most the limit, and separately that the fake's peak concurrency stays within it. The running-plus-submitted sum is gone."
+        },
+        {
+          "id": "R3-F5",
+          "response": "fixed",
+          "note": "The case now requires fewer executor workers than limit (for example one worker and limit two), one awaiter cancelled after entry and another cancelled after its lookup is handed to the executor but before a worker picks it up, then more replacements than limit; it asserts submissions not yet completed stay at most limit before release, and that the cancelled queued lookup never reaches the client. The reference row describes the same check."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

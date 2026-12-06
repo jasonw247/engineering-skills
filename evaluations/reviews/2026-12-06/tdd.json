@@ -591,6 +591,41 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "f40f59d40f3a3a28d12e1516ac4951c3449be0be93da6704f38bd347735c5a07",
+        "agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+        "mocking.md": "6378bfe837930be885bbde21a5c47590eaa37600311b9298e472b747e4d6de80",
+        "tests.md": "0602085a837dde52f252628b5d2cd9135d3a6ecacfbb187b84c485859a80bd46",
+        "evaluations/cases.json": "ebcb8ec51a43732b03fb29a08ea53556ebe7f033c4db03307ad7366bdc16946e"
+      },
+      "entry_words": 514,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "The revised notifier case requires PermissionError to propagate and the outbox to remain unchanged. In a read-only check using the supplied fixture, both candidate handlers passed the timeout check. On the subsequent permission failure, the timeout-specific handler propagated the error and preserved the queue. The catch-all handler returned 'queued' and appended another entry, failing both requirements."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "All eight dimensions score 10. The revised evaluator catches the round-five regression, every skill file matches its round-five hash, and no findings remain open."
+      },
+      "reviewer_seconds": 35.7
     }
   ]
 }
