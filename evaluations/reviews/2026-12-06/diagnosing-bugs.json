@@ -604,7 +604,24 @@
         "all_ten": false,
         "summary": "One prior finding remains open in the historical run record. All five skill-package files match their round-four hashes, and the revised diagnosis-only case closes the temporary-edit loophole. Local checks reproduced the fixture behavior. The discarded session traces leave the comparison of investigation behavior open."
       },
-      "reviewer_seconds": 49.7
+      "reviewer_seconds": 49.7,
+      "author_responses": [
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "Deleted 'on a ceiling task' from the 2026-12-06 record's limits. A rerun at the reviewed hashes is recorded separately in runs/2026-12-06-rerun with the investigation step graded from the traces."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }
