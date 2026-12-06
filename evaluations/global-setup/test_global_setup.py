@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -95,7 +96,7 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual((statuses[".claude/CLAUDE.md"], statuses[".codex/AGENTS.md"], statuses[".agents/AGENTS.md"]),
                          ("kept", "kept", "ok"))
         notes = {Path(item["path"]).name: item.get("note", "") for item in report["entries"]}
-        self.assertIn(f"add the line @{self.home / '.agents/AGENTS.md'}", notes["CLAUDE.md"])
+        self.assertIn(f"add @{self.home / '.agents/AGENTS.md'} on a line of its own", notes["CLAUDE.md"])
 
     def test_claude_file_that_already_imports_the_instructions_is_reported_ok(self):
         claude = self.home / ".claude/CLAUDE.md"
@@ -156,7 +157,7 @@ class GlobalSetupTests(unittest.TestCase):
         self.manifest(["handoff"])
         self.run_tool("--host", "claude", "--apply")
         self.manifest([])
-        self.assertEqual(self.run_tool("--host", "claude")["catalogs"][1]["not_in_manifest"], ["handoff"])
+        self.assertEqual(self.run_tool("--host", "claude")["catalogs"][0]["not_in_manifest"], ["handoff"])
         self.assertTrue(self.run_tool("--host", "claude", "--prune", "--apply")["verified"])
         self.assertEqual(list((self.home / ".claude/skills").iterdir()), [])
         self.assertTrue((self.home / ".claude/CLAUDE.md").is_file())
@@ -174,15 +175,126 @@ class GlobalSetupTests(unittest.TestCase):
                 self.assertNotIn("verified", report)
                 self.assertEqual(tree(self.home), before)
 
-    def test_symlinked_host_directory_is_a_conflict_and_nothing_is_written(self):
-        (self.home / ".claude").rmdir()
+    def test_symlinked_setup_directory_is_a_conflict_for_every_host_and_selection(self):
         elsewhere = Path(self.temp.name) / "profile"
         elsewhere.mkdir()
-        (self.home / ".claude").symlink_to(elsewhere)
+        for folder, skills in ((".claude", ["handoff"]), (".claude", []), (".codex", ["handoff"]), (".agents", [])):
+            with self.subTest(folder=folder, skills=skills):
+                self.manifest(skills)
+                if (self.home / folder).exists():
+                    (self.home / folder).rmdir()
+                (self.home / folder).symlink_to(elsewhere)
+                before = tree(self.home)
+                report = self.run_tool("--apply", expected=2)
+                self.assertTrue(any(f"{folder}: expected a real directory" in c for c in report["conflicts"]))
+                self.assertEqual((tree(self.home), list(elsewhere.iterdir())), (before, []))
+                (self.home / folder).unlink()
+                if folder != ".agents":
+                    (self.home / folder).mkdir()
+
+    def test_claude_only_run_leaves_the_shared_catalog_packages_alone(self):
+        self.run_tool("--apply")
+        self.manifest([])
+        report = self.run_tool("--host", "claude", "--prune", "--apply")
+        self.assertEqual([Path(c["path"]).name for c in report["catalogs"]], [".claude"])
+        self.assertEqual(list((self.home / ".claude/skills").iterdir()), [])
+        self.assertTrue((self.home / ".agents/skills/handoff/SKILL.md").is_file())
+
+    def test_repeated_apply_does_not_rewrite_a_current_catalog(self):
+        self.run_tool("--apply")
+        locks = [self.home / ".agents/skills.lock.json", self.home / ".claude/skills.lock.json"]
+        before = [(p.stat().st_ino, p.stat().st_mtime_ns) for p in locks]
+        # A current catalog needs no write, so a read-only one is no obstacle and stays untouched.
+        (self.home / ".claude").chmod(0o555)
+        self.addCleanup((self.home / ".claude").chmod, 0o755)
+        self.assertTrue(self.run_tool("--apply")["verified"])
+        self.assertEqual([(p.stat().st_ino, p.stat().st_mtime_ns) for p in locks], before)
+
+    def test_catalog_changed_after_the_preview_is_not_written(self):
+        tool = load_tool()
+        setup = {"skills": ["handoff"], "hosts": ["codex"]}
+        self.manifest(["handoff"])
+        self.run_tool("--host", "codex", "--apply")
+        setup["skills"] = ["handoff", "retro"]
+        plan = tool.build_plan(setup, ROOT, self.home, ["codex"], False)
+        # Another install publishes a different handoff before this one applies.
+        other = Path(self.temp.name) / "other-source"
+        shutil.copytree(ROOT / "skills", other / "skills")
+        package = other / "skills/handoff/SKILL.md"
+        package.write_text(package.read_text() + "\nAnother version.\n")
+        subprocess.run([sys.executable, str(other / tool.BOOTSTRAP), "--source", str(other), "--host",
+                        str(self.home / ".agents"), "--skill", "handoff", "--apply"], check=True, capture_output=True)
+        installed = (self.home / ".agents/skills/handoff/SKILL.md").read_bytes()
+        with self.assertRaisesRegex(ValueError, "no longer the previewed one"):
+            tool.apply_plan(plan, setup, ROOT, False)
+        self.assertEqual((self.home / ".agents/skills/handoff/SKILL.md").read_bytes(), installed)
+        self.assertFalse((self.home / ".agents/skills/retro").exists())
+
+    def test_shared_instructions_inside_a_skills_directory_are_a_conflict(self):
+        self.run_tool("--apply")
+        shared = self.home / ".agents/AGENTS.md"
+        shared.unlink()
+        shared.symlink_to(self.home / ".agents/skills/handoff/SKILL.md")
+        self.manifest(["retro"])
         before = tree(self.home)
+        report = self.run_tool("--prune", "--apply", expected=2)
+        self.assertTrue(any("resolves into a skills directory" in conflict for conflict in report["conflicts"]))
+        self.assertEqual(tree(self.home), before)
+
+    @unittest.skipIf(os.geteuid() == 0, "root reads any file")
+    def test_unreadable_shared_instructions_are_a_conflict(self):
+        (self.home / ".agents").mkdir()
+        shared = self.home / ".agents/AGENTS.md"
+        shared.write_text("# Mine\n")
+        shared.chmod(0)
+        self.addCleanup(shared.chmod, 0o644)
         report = self.run_tool("--apply", expected=2)
-        self.assertTrue(any("symlinked destination" in conflict for conflict in report["conflicts"]))
-        self.assertEqual((tree(self.home), list(elsewhere.iterdir())), (before, []))
+        self.assertTrue(any("AGENTS.md: exists and is not a readable file" in c for c in report["conflicts"]))
+        self.assertFalse((self.home / ".codex/AGENTS.md").exists())
+        self.assertFalse((self.home / ".agents/skills").exists())
+
+    def test_import_line_counts_only_where_claude_would_read_it(self):
+        line = f"@{self.home / '.agents/AGENTS.md'}"
+        inactive = {
+            "fenced example": f"# Notes\n```\n{line}\n```\n",
+            "tilde fence": f"~~~text\n{line}\n~~~\n",
+            "multi-line code span": f"Use `\n{line}\n` to import.\n",
+            "comment": f"<!--\n{line}\n-->\n",
+            "indented": f"    {line}\n",
+            "part of a sentence": f"Add {line} here.\n",
+        }
+        for label, text in {**inactive, "active after a closed fence": f"```\nexample\n```\n{line}\n"}.items():
+            with self.subTest(label):
+                claude = self.home / ".claude/CLAUDE.md"
+                claude.write_text(text)
+                status = self.statuses(self.run_tool("--host", "claude"))[".claude/CLAUDE.md"]
+                self.assertEqual(status, "kept" if label in inactive else "ok")
+                self.assertEqual(claude.read_text(), text)
+
+    def test_created_files_follow_the_umask(self):
+        tool = load_tool()
+        previous = os.umask(0o077)
+        self.addCleanup(os.umask, previous)
+        tool.create_exclusive(self.home / "private.md", b"mine\n")
+        self.assertEqual((self.home / "private.md").stat().st_mode & 0o777, 0o600)
+
+    def test_home_inside_the_checkout_is_refused_before_any_write(self):
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        inside = source / "home"
+        (inside / ".codex").mkdir(parents=True)
+        result = subprocess.run([sys.executable, str(SCRIPT), "--manifest", str(Path(self.temp.name) / "setup.json"),
+                                 "--source", str(source), "--user-home", str(inside), "--apply"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("inside the engineering-skills checkout", result.stderr)
+        self.assertEqual(sorted(p.name for p in inside.iterdir()), [".codex"])
+
+    def test_home_path_with_a_quote_previews_and_applies(self):
+        self.home = Path(self.temp.name).resolve() / 'ho"me'
+        (self.home / ".codex").mkdir(parents=True)
+        self.assertEqual(self.run_tool()["conflicts"], [])
+        self.assertTrue(self.run_tool("--apply")["verified"])
 
     @unittest.skipIf(os.geteuid() == 0, "root ignores directory permissions")
     def test_read_only_host_directory_is_a_conflict_in_preview_and_nothing_is_written(self):

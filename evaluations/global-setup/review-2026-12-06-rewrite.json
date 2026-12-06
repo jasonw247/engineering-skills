@@ -1,0 +1,126 @@
+{
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "head": "355f17e30b7cf9de7e29c0af720de3f2ef9e88ff",
+      "uncommitted_changes": false,
+      "review": {
+        "score": 5,
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "category": "Prune path validation",
+            "severity": "blocker",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:238-249",
+            "evidence": "Prune uses each unselected lock key as a filesystem path, then deletes its record before `catalog_conflicts` validates package names. A preview accepted a lock entry named `Invalid Name` and reported `remove` with no conflict. The same unchecked key also determines the backup path in `set_aside`.",
+            "failure_scenario": "A damaged or hand-edited lock containing path components can direct pruning outside `skills/`. Matching file hashes establish content equality but do not establish that the directory belongs to the catalog.",
+            "proposed_change": "Validate every lock key against `NAME` and every removal record against the required file-hash shape before constructing paths. Reject invalid records in both preview and apply, with a regression test that verifies the catalog stays untouched."
+          },
+          {
+            "id": "R1-F2",
+            "category": "Concurrent edit preservation",
+            "severity": "major",
+            "location": "skills/bootstrap-repo/scripts/bootstrap.py:331-347, 381-386",
+            "evidence": "I opened an installed `SKILL.md` before prune and flushed an edit through that descriptor immediately before lock publication. Prune returned success and deleted the only copy of the edit. The supplied concurrent-edit test saves before the package moves, so it exercises the earlier hash check.",
+            "failure_scenario": "An editor that already has the file open can save after `set_aside` checks the moved copy. Staging cleanup discards that save even though it completed before prune committed.",
+            "proposed_change": "Check removed backups again at commit and cleanup. Preserve a changed backup, report its recovery path, and exercise an editor save through an already-open descriptor after the move."
+          },
+          {
+            "id": "R1-F3",
+            "category": "Host selection",
+            "severity": "major",
+            "location": "tools/global_setup.py:118 and README.md:54",
+            "evidence": "After installing `handoff` for all three hosts, I ran `--host claude --prune --apply` with an empty skill selection. The report listed only Claude under `hosts`, but the command also deleted `~/.agents/skills/handoff`. Claude reads its own catalog.",
+            "failure_scenario": "A user following the documented host limit to remove a Claude skill also removes it from Codex and Copilot CLI.",
+            "proposed_change": "Plan package operations on the shared skills catalog only when a native consumer is in scope. A Claude-only run can still create the shared instructions file. Test a Claude-only prune against an independently populated shared catalog."
+          },
+          {
+            "id": "R1-F4",
+            "category": "Idempotence and preflight",
+            "severity": "major",
+            "location": "tools/global_setup.py:119-122, 173-178",
+            "evidence": "A second identical apply replaced both lock files, changing their inodes and modification times. With Claude's current catalog read-only and a shared package needing repair, preview reported no conflicts. Apply repaired the shared package and then failed creating Claude's writer marker. The repeat-apply test compares only contents and link targets.",
+            "failure_scenario": "A clean preview leads to a partial update because the wrapper checks permissions only for changed package actions, while bootstrap writes even for an unchanged catalog.",
+            "proposed_change": "Have bootstrap expose whether package or lock work is pending, including metadata refresh and legacy-lock migration. Skip a current catalog and preflight every catalog that needs writes. Test stable lock modification times and a read-only current second catalog."
+          },
+          {
+            "id": "R1-F5",
+            "category": "Instructions integrity during prune",
+            "severity": "major",
+            "location": "tools/global_setup.py:128-136, 173-178",
+            "evidence": "I pointed `~/.agents/AGENTS.md` at a file in a managed package, then deselected that package. Preview reported no conflicts. Apply pruned the package and only then reported that the shared instructions link was dangling.",
+            "failure_scenario": "All hosts lose their shared instructions after an approved clean preview. Repeating the command cannot repair the dangling user-owned link.",
+            "proposed_change": "Before applying removals, check whether the shared instructions resolve inside a package scheduled for removal. Report the conflicting paths and let the user relocate the instructions before pruning."
+          },
+          {
+            "id": "R1-F6",
+            "category": "Instructions verification",
+            "severity": "major",
+            "location": "tools/global_setup.py:131-136",
+            "evidence": "With the shared `AGENTS.md` set to mode `000`, apply reported the file `ok` and the setup `verified` even though the installing account had no read access. `is_file()` checks the entry type only.",
+            "failure_scenario": "Codex and Copilot receive links to instructions they cannot read, and the user receives no indication that sharing failed.",
+            "proposed_change": "Require the existing shared instructions to be readable during planning. Add an unprivileged CLI test that expects a conflict before host wiring or package writes."
+          },
+          {
+            "id": "R1-F7",
+            "category": "Claude import verification",
+            "severity": "major",
+            "location": "tools/global_setup.py:143-148",
+            "evidence": "A `CLAUDE.md` containing the import solely inside a fenced Markdown example was reported as `ok`. The check searches all lines without considering Markdown context.",
+            "failure_scenario": "A user who documented the import syntax as an example gets no manual setup guidance, although the only occurrence is code and Claude does not process it as an import.",
+            "proposed_change": "Recognize only an unambiguous active import. For an existing file whose import status is uncertain, report `kept` with the manual instruction. Cover a fenced example through the CLI."
+          },
+          {
+            "id": "R1-F8",
+            "category": "Host directory handling",
+            "severity": "major",
+            "location": "tools/global_setup.py:57-58, 105-119, 179-187",
+            "evidence": "The test claiming a symlinked host directory blocks writes covers Claude with selected skills. With a symlinked Codex directory, apply created `AGENTS.md` in the linked profile outside the temporary home and reported success. Claude did the same with an empty skill list because bootstrap's destination check was skipped.",
+            "failure_scenario": "Whether a redirected profile receives new files depends on the host and skill selection. In particular, removing the last skill from a manifest changes a previously rejected Claude destination into a writable one.",
+            "proposed_change": "Check the physical host directory before planning instruction creation, independently of package selection. Apply the same symlink policy to each host and test populated and empty skill selections."
+          },
+          {
+            "id": "R1-F9",
+            "category": "File permissions",
+            "severity": "minor",
+            "location": "tools/global_setup.py:154-161",
+            "evidence": "Under umask `077`, both newly created instructions files had mode `0644`. The explicit `chmod` widens the private mode returned by `mkstemp`.",
+            "failure_scenario": "In an existing traversable configuration directory, other local accounts can read instructions that the user's creation mask would keep private, including personal content added to the starter later.",
+            "proposed_change": "Keep the temporary file's private mode or create it with a mode filtered by the user's umask. Test the published files under a restrictive umask."
+          },
+          {
+            "id": "R1-F10",
+            "category": "Missing-catalog preview",
+            "severity": "minor",
+            "location": "tools/global_setup.py:59-73",
+            "evidence": "Previewing a fresh temporary home inside a temporary source checkout succeeded because bootstrap validated the substitute directory. Apply created `.agents` and `.claude` before rejecting the actual destination. Separately, a fresh home with a double quote in its name failed preview because raw path substitution made bootstrap's valid JSON invalid.",
+            "failure_scenario": "The stand-in directory can hide a real destination conflict or manufacture one for a valid home path.",
+            "proposed_change": "Validate the intended destination even when it is missing. Parse bootstrap's JSON before translating any displayed paths, or let bootstrap preview a missing catalog directly. Cover both paths through the CLI."
+          },
+          {
+            "id": "R1-F11",
+            "category": "Ownership documentation",
+            "severity": "minor",
+            "location": "README.md:52-53",
+            "evidence": "The README says an unrecorded skill folder is left alone. I supplied a hand-copied, byte-identical `handoff` folder. Preview reported `adopt-identical`, apply recorded it in the lock, and a later prune deleted it. This follows bootstrap's existing, documented adoption behavior.",
+            "failure_scenario": "A user relying on the global helper's ownership description can place a hand-maintained copy under future update and removal authority without realizing it.",
+            "proposed_change": "Document `adopt-identical` in the global setup section and state that prune applies to every unselected record in each affected lock, including adopted copies and packages installed separately with bootstrap."
+          }
+        ],
+        "approve": false,
+        "checks_run": [
+          "Ran `git diff origin/main...HEAD` at `355f17e`, read all 14 changed files in full, and applied `skills/code-review/SKILL.md` and both references. Traced prune through the v1 lock contract, staging, publication, rollback, and cleanup.",
+          "Ran `python3 -B -m unittest discover -s evaluations/global-setup -p 'test_*.py'` on Python 3.9.6. All 20 tests passed.",
+          "Ran `python3 -B -m unittest discover -s evaluations/bootstrap-repo -p 'test_*.py'` on Python 3.9.6. All 55 tests passed.",
+          "Ran offline CLI probes with temporary `--user-home` directories for host-scoped prune, malformed lock names, adoption, instructions aliases and readability, fenced imports, redirected profiles, umask, repeat applies, read-only catalogs, quoted paths, and source-checkout containment.",
+          "Exercised an open-descriptor save at lock publication in an isolated temporary catalog. Checked host wiring through the agreed filesystem paths without launching host applications.",
+          "Ran `git diff --check origin/main...HEAD` and confirmed the final working tree was clean."
+        ],
+        "summary": "Request changes. All 75 supplied tests passed. The blocking issue is that prune accepts unvalidated lock names as filesystem paths. A separate probe demonstrated loss of an edit saved before prune committed. The host-scope and preflight findings also affect ordinary use: a Claude-only prune removed a native-host skill, and a clean preview led to a partial update."
+      },
+      "reviewer_seconds": 317.2
+    }
+  ]
+}

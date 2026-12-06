@@ -2,6 +2,7 @@
 
 import contextlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -647,6 +648,59 @@ class BootstrapTests(unittest.TestCase):
             installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
         self.assertTrue(installed.read_text().endswith("Local instruction.\n"))
         self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
+
+    def test_prune_never_uses_an_invalid_lock_key_as_a_path(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        outside = self.target / ".agents/outside"
+        shutil.copytree(self.target / ".agents/skills/handoff", outside)
+        lock_path = self.target / ".agents/skills.lock.json"
+        lock = json.loads(lock_path.read_text())
+        for key in ("../outside", "Invalid Name"):
+            with self.subTest(key=key):
+                damaged = dict(lock["skills"], **{key: lock["skills"]["handoff"]})
+                lock_path.write_text(json.dumps({"schema_version": 1, "skills": damaged}))
+                before = lock_path.read_bytes()
+                for extra in ((), ("--apply",)):
+                    report = self.run_bootstrap("--skill", "handoff", "--prune", *extra, expected=2)
+                    self.assertIn(f"Invalid catalog record: {key}", report["conflicts"])
+                    self.assertNotIn("remove", [a["action"] for a in report["actions"]])
+                self.assertTrue((outside / "SKILL.md").is_file())
+                self.assertEqual(lock_path.read_bytes(), before)
+
+    def test_save_through_an_open_file_after_the_package_was_set_aside_is_kept(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        real_replace = installer.os.replace
+
+        def editor_saves_just_before_the_lock_is_published(origin, destination):
+            # The editor opened the file before the prune; its save lands in the copy now in staging.
+            for copy in (self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"):
+                copy.write_text(copy.read_text() + "\nSaved late.\n")
+            return real_replace(origin, destination)
+
+        installer.os.replace = editor_saves_just_before_the_lock_is_published
+        self.addCleanup(setattr, installer.os, "replace", real_replace)
+        errors = io.StringIO()
+        with contextlib.redirect_stdout(None), contextlib.redirect_stderr(errors):
+            status = installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
+        self.assertEqual(status, 0)
+        kept = list((self.target / ".agents").glob(".engineering-skills-stage-*/old/handoff/SKILL.md"))
+        self.assertEqual(len(kept), 1)
+        self.assertTrue(kept[0].read_text().endswith("Saved late.\n"))
+        self.assertIn(str(kept[0].parents[1]), errors.getvalue())
+
+    def test_apply_with_nothing_to_do_does_not_touch_the_catalog(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        before = lock_path.stat()
+        agents = self.target / ".agents"
+        agents.chmod(0o555)
+        self.addCleanup(agents.chmod, 0o755)
+        report = self.run_bootstrap("--skill", "handoff", "--apply")
+        self.assertEqual((report["pending"], report["verified"]), (False, True))
+        after = lock_path.stat()
+        self.assertEqual((before.st_ino, before.st_mtime_ns), (after.st_ino, after.st_mtime_ns))
 
     def test_unknown_skill_does_not_write(self):
         self.run_bootstrap("--skill", "../../escape", "--apply", expected=2)

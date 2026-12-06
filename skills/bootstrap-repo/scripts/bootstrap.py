@@ -71,6 +71,14 @@ def hashes(files):
     return {name: hashlib.sha256(data).hexdigest() for name, (data, _) in files.items()}
 
 
+def still(path, expected):
+    """Whether a package folder still holds exactly the expected file hashes."""
+    try:
+        return hashes(snapshot(path, ignore_caches=False)) == expected
+    except (OSError, ValueError):
+        return False
+
+
 def select(registry, profile, requested, allow_empty=False):
     entries = registry["skills"]
     if profile and profile not in registry["profiles"]:
@@ -235,8 +243,14 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
         actions.append({"skill": name, "action": action, "path": str(dest), "files": len(current_hashes)})
 
     # Pruning removes only what the lock records and only while the copy still matches its record.
-    removed = sorted(name for name in lock["skills"] if name not in selected) if prune else []
-    for name in removed:
+    removed = []
+    for name in sorted(name for name in lock["skills"] if name not in selected) if prune else []:
+        record = lock["skills"][name]
+        if not NAME.fullmatch(name) or not isinstance(record, dict) or not isinstance(record.get("files"), dict):
+            # A lock key becomes a path below. An invalid record stays in the catalog, where
+            # catalog_conflicts reports it, and its key is never used as one.
+            continue
+        removed.append(name)
         dest = destination / name
         planned_against[name] = None
         if dest.exists() or dest.is_symlink():
@@ -290,10 +304,12 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
     }
     if current == legacy_path:
         report["replaces_lock"] = str(legacy_path)
+    # Nothing is written when the lock on disk already reads exactly as this run would publish it.
+    report["pending"] = current == legacy_path or (lock_data != lock_bytes and bool(current or records))
     if conflicts:
         print(json.dumps(report, indent=2))
         return 2
-    if apply:
+    if apply and report["pending"]:
         destination.mkdir(parents=True, exist_ok=True)
         with catalog_lock(agents):
             if current_lock(lock_path, legacy_path) != (current, lock_bytes):
@@ -369,11 +385,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                             withdrawn.parent.mkdir(parents=True, exist_ok=True)
                             dest.rename(withdrawn)
                             # Someone may have saved into the new copy after it was published.
-                            try:
-                                same = hashes(snapshot(withdrawn, ignore_caches=False)) == hashes(packages[dest.name])
-                            except (OSError, ValueError):
-                                same = False
-                            if not same:
+                            if not still(withdrawn, hashes(packages[dest.name])):
                                 changed.append(dest.name)
                     for backup, dest in reversed(moved):
                         if backup.exists():
@@ -381,6 +393,12 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                     keep = (f"{', '.join(changed)} changed after it was published; that copy is kept in "
                             f"{stage / 'withdrawn'}") if changed else None
                     raise
+                # An editor that already had a file open can save into a copy after it was set aside
+                # and checked. Cleanup would delete that save, so look once more before it runs.
+                edited = [dest.name for backup, dest in moved if not still(backup, planned_against[dest.name])]
+                if edited:
+                    keep = (f"{', '.join(edited)} changed after it was set aside; the install is complete and "
+                            f"that copy is kept in {stage / 'old'}")
             finally:
                 if keep:
                     print(f"bootstrap: {keep}", file=sys.stderr)
@@ -393,6 +411,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                         shutil.rmtree(stage, ignore_errors=True)
                     except OSError as error:
                         print(f"bootstrap: could not clean up {stage}; it is left as it was: {error}", file=sys.stderr)
+    if apply:
         report["verified"] = True
         report["lock"] = str(lock_path)
     print(json.dumps(report, indent=2))
