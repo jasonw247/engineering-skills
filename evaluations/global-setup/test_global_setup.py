@@ -102,13 +102,38 @@ class GlobalSetupTests(unittest.TestCase):
         lock = json.loads((self.home / ".agents/skills.lock.json").read_text())
         self.assertEqual(sorted(lock["skills"]), ["handoff", "retro", "writing-for-agents"])
 
-    def test_second_apply_changes_nothing(self):
+    def test_second_apply_changes_nothing_and_rewrites_no_file(self):
         self.run_setup("--apply")
         before = tree(self.home)
+        stamps = {path: path.stat().st_mtime_ns for path in (
+            self.home / ".agents/skills.lock.json", self.home / ".local/state/engineering-skills/global-setup.json")}
         report = self.run_setup("--apply")
         self.assertTrue(report["verified"])
         self.assertTrue(all(item["action"] in ("ok", "keep") for item in report["actions"]), report["actions"])
         self.assertEqual(tree(self.home), before)
+        self.assertEqual({path: path.stat().st_mtime_ns for path in stamps}, stamps)
+
+    def test_skill_dropped_from_the_manifest_stays_installed(self):
+        self.run_setup("--apply")
+        self.edit_manifest(lambda m: m.__setitem__("skills", ["handoff"]))
+        report = self.run_setup("--apply")
+        self.assertTrue(report["verified"])
+        # Selection is additive: this tool never removes a package.
+        self.assertTrue((self.home / ".agents/skills/retro/SKILL.md").is_file())
+        self.assertTrue((self.home / ".claude/skills/retro").is_symlink())
+
+    def test_link_the_user_replaced_is_not_planned_for_cleanup(self):
+        self.run_setup("--apply")
+        mine = self.home / ".claude/skills/retro"
+        mine.unlink()
+        mine.mkdir()
+        (mine / "SKILL.md").write_text("my own retro\n")
+        # Removing the package by hand makes its recorded link a cleanup candidate.
+        shutil.rmtree(self.home / ".agents/skills/retro")
+        self.edit_manifest(lambda m: m.__setitem__("skills", []))
+        self.assertNotIn("~/.claude/skills/retro", self.actions(self.run_setup()))
+        self.assertTrue(self.run_setup("--apply")["verified"])
+        self.assertEqual((mine / "SKILL.md").read_text(), "my own retro\n")
 
     def test_existing_instructions_and_claude_file_keep_their_content(self):
         (self.home / ".agents").mkdir()
@@ -201,48 +226,6 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertTrue(lock_path.is_file())
         self.assertFalse(lock_path.with_name("skill-repo.lock.json").exists())
 
-    def test_skill_dropped_from_the_manifest_is_retired_with_its_unneeded_dependency(self):
-        self.run_setup("--apply")
-        self.edit_manifest(lambda m: m.__setitem__("skills", ["handoff"]))
-        actions = self.actions(self.run_setup())
-        self.assertEqual(actions["~/.agents/skills/retro"], "retire")
-        self.assertEqual(actions["~/.agents/skills/writing-for-agents"], "retire")
-        report = self.run_setup("--apply")
-        self.assertTrue(report["verified"])
-        lock = json.loads((self.home / ".agents/skills.lock.json").read_text())
-        self.assertEqual(sorted(lock["skills"]), ["handoff"])
-        self.assertEqual(sorted(p.name for p in (self.home / ".agents/skills").iterdir()), ["handoff"])
-        self.assertEqual(sorted(p.name for p in (self.home / ".claude/skills").iterdir()), ["handoff"])
-
-    def test_retiring_a_locally_edited_skill_is_a_conflict(self):
-        self.run_setup("--apply")
-        edited = self.home / ".agents/skills/retro/SKILL.md"
-        edited.write_text(edited.read_text() + "\nLocal instruction.\n")
-        # With nothing selected, bootstrap.py does not run, so this check is the tool's own.
-        self.edit_manifest(lambda m: m.__setitem__("skills", []))
-        self.assert_blocked_without_writes("no longer selected, but it has local edits")
-
-    def test_link_the_user_replaced_is_not_planned_for_cleanup(self):
-        self.run_setup("--apply")
-        mine = self.home / ".claude/skills/retro"
-        mine.unlink()
-        mine.mkdir()
-        (mine / "SKILL.md").write_text("my own retro\n")
-        self.edit_manifest(lambda m: m.__setitem__("skills", ["handoff"]))
-        self.assertNotIn("~/.claude/skills/retro", self.actions(self.run_setup()))
-        self.assertTrue(self.run_setup("--apply")["verified"])
-        self.assertEqual((mine / "SKILL.md").read_text(), "my own retro\n")
-
-    def test_skill_the_tool_did_not_install_is_never_retired(self):
-        self.edit_manifest(lambda m: m.__setitem__("skills", ["handoff"]))
-        self.run_setup("--apply")
-        subprocess.run([sys.executable, str(ROOT / "skills/bootstrap-repo/scripts/bootstrap.py"), "--source", str(ROOT),
-                        "--host", str(self.home / ".agents"), "--skill", "tdd", "--apply"], check=True, capture_output=True)
-        report = self.run_setup("--apply")
-        self.assertTrue(report["verified"])
-        self.assertTrue((self.home / ".agents/skills/tdd/SKILL.md").is_file())
-        self.assertTrue((self.home / ".claude/skills/tdd").is_symlink())
-
     def test_local_edit_in_a_locked_skill_blocks_the_apply(self):
         self.run_setup("--apply")
         edited = self.home / ".agents/skills/handoff/SKILL.md"
@@ -294,6 +277,72 @@ class GlobalSetupTests(unittest.TestCase):
                 self.assert_blocked_without_writes(message)
                 self.assert_blocked_without_writes(message, "--remove")
 
+    def test_host_link_that_spells_the_right_path_but_opens_another_file_is_a_conflict(self):
+        (self.home / ".agents").mkdir()
+        (self.home / ".agents/AGENTS.md").write_text("catalog rules\n")
+        other = Path(self.temp.name) / "other/sub"
+        other.mkdir(parents=True)
+        (other.parent / ".agents").mkdir()
+        (other.parent / ".agents/AGENTS.md").write_text("unrelated rules\n")
+        (self.home / "shortcut").symlink_to(other, target_is_directory=True)
+        # Text normalization turns this into ~/.agents/AGENTS.md; the filesystem opens the unrelated file.
+        (self.home / ".codex/AGENTS.md").symlink_to(self.home / "shortcut/../.agents/AGENTS.md")
+        self.assertEqual((self.home / ".codex/AGENTS.md").read_text(), "unrelated rules\n")
+        self.assert_blocked_without_writes("does not lead to")
+
+    def test_catalog_instructions_that_are_a_host_file_cannot_import_themselves(self):
+        (self.home / ".claude/CLAUDE.md").write_text("# Mine\n")
+        (self.home / ".agents").mkdir()
+        (self.home / ".agents/AGENTS.md").symlink_to(self.home / ".claude/CLAUDE.md")
+        self.assert_blocked_without_writes("cannot import itself")
+
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs an unprivileged POSIX user")
+    def test_unreadable_instructions_file_is_a_conflict(self):
+        (self.home / ".agents").mkdir()
+        path = self.home / ".agents/AGENTS.md"
+        path.write_text("my rules\n")
+        path.chmod(0)
+        self.addCleanup(path.chmod, 0o600)
+        report = self.run_setup("--apply", expected=2)
+        self.assertIn("not a readable regular file", json.dumps(report))
+        self.assertFalse((self.home / ".codex/AGENTS.md").is_symlink())
+
+    def test_state_location_problems_are_conflicts_before_any_write(self):
+        local = self.home / ".local"
+        local.write_text("not a directory\n")
+        self.assert_blocked_without_writes("is not a directory")
+        local.unlink()
+        state = self.home / ".local/state/engineering-skills/global-setup.json"
+        state.parent.mkdir(parents=True)
+        state.symlink_to(Path(self.temp.name) / "dotfiles-state.json")
+        self.assert_blocked_without_writes("keeps its own record there")
+        self.assertTrue(state.is_symlink())
+        state.unlink()
+        state.with_name("global-setup.lock").write_text("12345")
+        self.assert_blocked_without_writes("another setup is running")
+
+    def test_registry_cycle_surfaces_the_installer_error(self):
+        source = Path(self.temp.name) / "source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        path = source / "skills/bootstrap-repo/references/registry.json"
+        registry = json.loads(path.read_text())
+        registry["skills"]["writing-for-agents"]["dependencies"] = ["retro"]
+        path.write_text(json.dumps(registry))
+        error = self.run_setup("--source", str(source), "--apply", expected=2)
+        self.assertIn("Cyclic skill dependency", error)
+        self.assertNotIn("Traceback", error)
+
+    def test_empty_relocated_catalog_installs_cleanly_and_repeats(self):
+        def change(manifest):
+            manifest["catalog"], manifest["skills"] = "~/portable", []
+        self.edit_manifest(change)
+        self.assertEqual(self.actions(self.run_setup())["~/portable/skills"], "mkdir")
+        self.assertTrue(self.run_setup("--apply")["verified"])
+        self.assertTrue((self.home / ".agents/skills").is_dir())
+        before = tree(self.home)
+        self.assertTrue(self.run_setup("--apply")["verified"])
+        self.assertEqual(tree(self.home), before)
+
     # The Claude import line
 
     def test_import_round_trip_preserves_every_other_byte(self):
@@ -325,6 +374,17 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual(target.read_text(), IMPORT + "\n\n# Mine\n")
         self.assertTrue((self.home / ".claude/CLAUDE.md").is_symlink())
 
+    def test_indented_code_and_longer_fences_do_not_count_as_an_import(self):
+        path = self.home / ".claude/CLAUDE.md"
+        for example in ("# Notes\n\n    " + IMPORT + "\n",
+                        "# Notes\n\n````md\n```\n" + IMPORT + "\n```\n````\n"):
+            with self.subTest(example=example):
+                path.write_text(example)
+                self.assertEqual(self.actions(self.run_setup("--host", "claude"))["~/.claude/CLAUDE.md"], "add-import")
+                self.run_setup("--host", "claude", "--apply")
+                self.assertEqual(path.read_text(), IMPORT + "\n\n" + example)
+                self.run_setup("--host", "claude", "--remove", "--apply")
+
     # Removal touches only what the tool created
 
     def test_remove_undoes_host_wiring_and_keeps_the_catalog(self):
@@ -339,10 +399,7 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertFalse((self.home / ".codex/AGENTS.md").exists())
         self.assertEqual(list((self.home / ".claude/skills").iterdir()), [])
         self.assertEqual(tree(self.home / ".agents"), catalog)
-        # The catalog stays, so the record of which packages this tool installed stays with it.
-        state = json.loads(Path(report["state"]).read_text())
-        self.assertEqual(state["entries"], [])
-        self.assertEqual(state["skills"], ["handoff", "retro", "writing-for-agents"])
+        self.assertEqual(sorted(p.name for p in Path(report["state"]).parent.iterdir()), [])
 
     def test_remove_deletes_a_claude_file_that_only_held_the_import(self):
         self.run_setup("--apply")
@@ -390,6 +447,49 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual(link.read_text(), "now my own file\n")
         self.assertEqual(claude.read_text(), "# Reordered\n\n" + IMPORT + "\n")
 
+    def test_shared_link_stays_until_its_last_host_is_removed(self):
+        self.edit_manifest(lambda m: m.__setitem__("catalog", "~/portable"))
+        self.run_setup("--apply")
+        native = self.home / ".agents/skills"
+        report = self.run_setup("--remove", "--host", "codex", "--apply")
+        self.assertTrue(report["verified"])
+        self.assertFalse((self.home / ".codex/AGENTS.md").exists())
+        # Copilot CLI still reads skills through the shared link.
+        self.assertTrue(native.is_symlink())
+        self.run_setup("--remove", "--host", "copilot", "--apply")
+        self.assertFalse(native.is_symlink())
+        self.assertTrue((self.home / ".claude/skills/handoff").is_symlink())
+
+    def test_removal_reaches_a_host_that_left_the_manifest(self):
+        self.run_setup("--apply")
+        self.edit_manifest(lambda m: m["hosts"].pop("claude"))
+        report = self.run_setup("--remove", "--apply")
+        self.assertTrue(report["verified"])
+        self.assertFalse((self.home / ".claude/CLAUDE.md").exists())
+        self.assertEqual(list((self.home / ".claude/skills").iterdir()), [])
+
+    def test_records_made_by_a_setup_that_finished_first_are_kept(self):
+        tool = load_tool()
+        real_lock = tool.writer_lock
+
+        @contextlib.contextmanager
+        def another_setup_finishes_before_this_one_gets_the_lock(setup):
+            self.run_setup("--host", "copilot", "--apply")
+            with real_lock(setup):
+                yield
+
+        tool.writer_lock = another_setup_finishes_before_this_one_gets_the_lock
+        argv, sys.argv = sys.argv, ["global_setup.py", "--manifest", str(self.manifest), "--user-home", str(self.home),
+                                    "--host", "codex", "--apply"]
+        try:
+            with contextlib.redirect_stdout(None):
+                self.assertEqual(tool.main(), 0)
+        finally:
+            sys.argv = argv
+        self.assertTrue(self.run_setup("--remove", "--apply")["verified"])
+        for link in (".codex/AGENTS.md", ".copilot/copilot-instructions.md"):
+            self.assertFalse(os.path.lexists(self.home / link), link)
+
     # Files that change between the plan and the apply
 
     def test_files_that_appear_after_planning_are_not_overwritten(self):
@@ -426,12 +526,37 @@ class GlobalSetupTests(unittest.TestCase):
         self.run_setup("--apply")
         setup = tool.load_manifest(self.manifest, self.home)
         state = tool.load_state(setup)
-        plan = tool.plan_removal(setup, state, list(setup["hosts"]))
+        plan = tool.plan_removal(state, list(setup["hosts"]))
         link = self.home / ".claude/skills/handoff"
         link.unlink()
         link.write_text("a regular file now\n")
         tool.apply_removal(plan, state)
         self.assertEqual(link.read_text(), "a regular file now\n")
+
+
+    def test_file_saved_by_another_program_during_the_rewrite_is_not_lost(self):
+        tool = load_tool()
+        setup = tool.load_manifest(self.manifest, self.home)
+        path = self.home / ".claude/CLAUDE.md"
+        path.write_text("# Mine\n")
+        state = tool.load_state(setup)
+        plan = tool.build_plan(setup, ROOT, state, ["claude"], [])
+        real_link = tool.os.link
+
+        def editor_saves_first(source, destination):
+            # Another program writes the file after this tool has taken it aside to check it.
+            Path(destination).write_text("# Saved by an editor meanwhile\n")
+            return real_link(source, destination)
+
+        tool.os.link = editor_saves_first
+        try:
+            with contextlib.redirect_stdout(None), self.assertRaisesRegex(ValueError, "earlier version is kept at"):
+                tool.apply_plan(plan, setup, ROOT, state)
+        finally:
+            tool.os.link = real_link
+        self.assertEqual(path.read_text(), "# Saved by an editor meanwhile\n")
+        kept = list(path.parent.glob(".global-setup-aside-*"))
+        self.assertEqual([p.read_text() for p in kept], ["# Mine\n"])
 
 
 if __name__ == "__main__":

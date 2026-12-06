@@ -235,6 +235,301 @@
         }
       ],
       "author_score": 9
+    },
+    {
+      "round": 2,
+      "head": "bde1020be86d11922f255356b96e415277a96f64",
+      "uncommitted_changes": false,
+      "review": {
+        "score": 4,
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "Install records only the host links and import bytes it creates. The CLI tests confirm that removal on a never-configured home preserves existing wiring and that a pre-existing alias survives an install/remove cycle."
+          },
+          {
+            "id": "R1-F2",
+            "status": "open",
+            "note": "Exclusive creation and the new checks protect the three tested interleavings. An edit can still land after the content check at tools/global_setup.py:462\u2013466 and before os.replace at line 196. I injected an editor write at that boundary and setup discarded it. The edit and removal paths need a publication protocol that detects or preserves a displaced version, with a regression test at the mutation boundary."
+          },
+          {
+            "id": "R1-F3",
+            "status": "open",
+            "note": "The direct host-path collision is rejected. With catalog AGENTS.md symlinked to an existing CLAUDE.md, apply still inserted a self-import into the hand-written catalog and reported verification success. Setting instructions.path to skills/handoff/SKILL.md also passed preview and left a starter in the package directory when apply failed. Validate the catalog instructions against package and lock destinations, and account for the final target of an existing instructions symlink."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "Import insertion and removal preserve the remaining bytes. The round-trip test covers CRLF, a missing final newline, whitespace-only content, and a pre-existing empty file."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "Directories and dangling links are rejected. The is_file() check at tools/global_setup.py:261 still accepts an unreadable regular file. With mode 000 on the catalog instructions, apply reported verified and Codex's link was unreadable by the installing user. Check readability before planning the host links."
+          },
+          {
+            "id": "R1-F6",
+            "status": "open",
+            "note": "The original host and catalog parent cases are covered. The new state destination is missing from preflight. With a regular file at ~/.local, preview returned success, then apply wired the hosts and failed saving ownership at tools/global_setup.py:185. Include the state parent in preflight so this conflict leaves the home untouched."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "For a relocated catalog with selected packages, the all-host CLI test verifies that a package is readable through the native discovery path. It also checks that an occupied native directory blocks installation."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "For selected packages with unchanged bytes, the CLI test verifies both the preview action and the corrected lock after a metadata update or legacy-name migration. R2-F9 covers the new retirement writer."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "Manifest loading rejects unknown link modes before install or removal. The typo test checks that the existing Codex file and the rest of the home remain intact."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "A symlinked CLAUDE.md with the active top-level import passes install and survives removal. The CLI test also exercises the conflict when its target lacks the import."
+          },
+          {
+            "id": "R1-F11",
+            "status": "open",
+            "note": "The parser handles the tested triple-backtick example. It also treats a four-space-indented code line as active and lets three backticks close a four-backtick fence. Both examples remained the sole import after a verified apply. At tools/global_setup.py:80\u201390, account for indented code and the opening fence length, and cover both cases through the CLI."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "Dropping retro from the tested selection now retires it, its unneeded dependency, their lock records, and their Claude links. The new retirement paths have separate ownership and integrity findings below."
+          },
+          {
+            "id": "R1-F13",
+            "status": "resolved",
+            "note": "A copied manifest defaults to the bundled starter. The CLI test performs a fresh install from a manifest in another directory and compares the installed instructions with that starter."
+          },
+          {
+            "id": "R1-F14",
+            "status": "resolved",
+            "note": "An empty selection skips bootstrap and wires the hand-copied skill and instructions in the supplied test. R2-F10 covers the separate case of a relocated catalog whose skills directory does not exist yet."
+          },
+          {
+            "id": "R1-F15",
+            "status": "resolved",
+            "note": "Requested hosts are deduplicated before planning. The CLI test repeats --host copilot and successfully creates the previously absent host wiring."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "category": "Package ownership",
+            "severity": "blocker",
+            "location": "tools/global_setup.py:293\u2013309, 434\u2013441",
+            "evidence": "I installed handoff in one catalog with global setup and independently in a second catalog with bootstrap. After removing the first catalog's host wiring, I selected the second catalog with an empty manifest. Apply deleted the second catalog's handoff and reported verified. State stores only the package name.",
+            "failure_scenario": "Switching catalogs transfers the first catalog's deletion authority to an independently maintained package with the same name.",
+            "proposed_change": "Bind package ownership to the catalog where installation occurred. Treat existing name-only records conservatively when the catalog cannot be established. Add a two-catalog retirement test."
+          },
+          {
+            "id": "R2-F2",
+            "category": "Filesystem ownership",
+            "severity": "blocker",
+            "location": "tools/global_setup.py:94\u201396, 294\u2013308, 396\u2013412",
+            "evidence": "After installation, I replaced the catalog's skills directory with a symlink to a second, independently locked catalog's skills directory. Dropping the final selection deleted handoff from the second catalog and left its lock referencing the missing package. Apply reported verified. In a separate probe, a local edit that replaced SKILL.md with a symlink to identical bytes also passed retirement.",
+            "failure_scenario": "A user reorganizes packages through symlinks. Retirement follows the redirected directory or accepts a changed package layout because it compares only file bytes.",
+            "proposed_change": "Use bootstrap's installation-path and package snapshot checks for retirement, including when no skills are selected. Reject symlinked skills directories, package roots, and package members before moving anything."
+          },
+          {
+            "id": "R2-F3",
+            "category": "State-file ownership",
+            "severity": "blocker",
+            "location": "tools/global_setup.py:169\u2013186, 194\u2013196",
+            "evidence": "I placed a dangling dotfiles symlink at ~/.local/state/engineering-skills/global-setup.json. load_state treated it as absent, and a verified apply replaced the user's symlink with a regular JSON file.",
+            "failure_scenario": "Installing while a dotfiles target is temporarily unavailable destroys the user's state-file wiring.",
+            "proposed_change": "Inspect the state entry without following its final symlink. Report an occupied unsupported entry as a preflight conflict, and use exclusive creation when publishing a state file observed to be absent."
+          },
+          {
+            "id": "R2-F4",
+            "category": "Concurrent state updates",
+            "severity": "major",
+            "location": "tools/global_setup.py:179\u2013186, 531\u2013554",
+            "evidence": "I interleaved two host installs that loaded the same initial state. Both created their links, but the second save discarded the first install's ownership record. A subsequent full removal reported verified and left the Copilot instructions link behind.",
+            "failure_scenario": "Concurrent setup processes for different hosts can permanently lose the information needed to undo a successful install.",
+            "proposed_change": "Serialize applying processes for one state file across load, planning, mutation, and save. Re-read state after acquiring the lock. Test two overlapping applies followed by full removal."
+          },
+          {
+            "id": "R2-F5",
+            "category": "Dependency integrity",
+            "severity": "major",
+            "location": "tools/global_setup.py:293\u2013309",
+            "evidence": "Using a local registry, I installed an external tdd package requiring setup-owned retro, which requires writing-for-agents. After deselection, apply kept retro and deleted writing-for-agents. The verified lock contained retro's dependency on the deleted package.",
+            "failure_scenario": "An externally retained package keeps its direct dependency but loses a transitive dependency. The direct-dependent check excludes setup-owned packages retained on behalf of another package.",
+            "proposed_change": "Compute the full dependency closure from selected and externally owned packages before choosing retirements. Validate the prospective lock before deleting packages. Cover a three-package chain."
+          },
+          {
+            "id": "R2-F6",
+            "category": "Lock integrity",
+            "severity": "major",
+            "location": "tools/global_setup.py:299\u2013300, 437\u2013441",
+            "evidence": "I removed a setup-owned package directory, left its lock record, and dropped the final manifest selection. Apply reported verified and forgot ownership while leaving the record in skills.lock.json. The next installation of a different skill failed bootstrap's retained-package validation.",
+            "failure_scenario": "A missing package directory leaves the catalog unusable for subsequent updates, even after the tool reports successful retirement.",
+            "proposed_change": "Distinguish a missing record from a missing directory. Reconcile an owned stale record when dependency checks allow it, or report a conflict and retain ownership so the user can repair it."
+          },
+          {
+            "id": "R2-F7",
+            "category": "Host removal",
+            "severity": "major",
+            "location": "tools/global_setup.py:383\u2013392, 470\u2013478",
+            "evidence": "After installing all hosts with a relocated catalog, --remove --host codex deleted the shared ~/.agents/skills link. Copilot kept its instructions but lost skill discovery. Conversely, deleting Claude from the manifest made a subsequent unrestricted removal leave its recorded import and skill links behind.",
+            "failure_scenario": "Deriving removal scope from the current manifest paths removes a resource another host still needs and makes a removed host's resources unreachable.",
+            "proposed_change": "Record the consuming hosts for each managed entry. Remove a shared link after its last consumer is removed, and let unrestricted removal process recorded hosts that no longer appear in the manifest."
+          },
+          {
+            "id": "R2-F8",
+            "category": "Link verification",
+            "severity": "major",
+            "location": "tools/global_setup.py:63\u201369",
+            "evidence": "I supplied a Codex instructions symlink through shortcut/../.agents/AGENTS.md, where shortcut itself pointed into another directory. Lexical normalization matched the catalog path, but opening the link read a different file. Apply reported verified.",
+            "failure_scenario": "A host silently loads unrelated instructions when a dotfiles path contains both a symlinked directory and a parent traversal.",
+            "proposed_change": "For existing destinations, compare the files reached by filesystem resolution. When a target is pending creation, require the final verification to confirm that the host path reaches the intended file."
+          },
+          {
+            "id": "R2-F9",
+            "category": "Lock compatibility",
+            "severity": "major",
+            "location": "tools/global_setup.py:99\u2013104, 396\u2013407",
+            "evidence": "Retiring the last selected package with both lock filenames present returned verified and left two contradictory locks. With only the legacy lock present, retirement rewrote that filename and left skills.lock.json absent. Both outcomes violate the repository's v1 lock contract.",
+            "failure_scenario": "An empty selection bypasses bootstrap's lock checks and migration precisely when the wrapper becomes the lock writer.",
+            "proposed_change": "Share bootstrap's lock validation and migration behavior with retirement. Reject simultaneous lock files before writes and publish changes to the current filename when migrating a legacy catalog."
+          },
+          {
+            "id": "R2-F10",
+            "category": "Empty-catalog installation",
+            "severity": "major",
+            "location": "tools/global_setup.py:350\u2013361, 422\u2013431",
+            "evidence": "On a fresh home with a relocated catalog and skills set to an empty list, preview returned success. Apply created host wiring and a dangling ~/.agents/skills link, then returned exit 2 during verification because the catalog's skills directory had never been created.",
+            "failure_scenario": "A user starting with shared instructions and planning to copy skills later receives a partial installation from a clean preview.",
+            "proposed_change": "Plan and create the catalog skills directory whenever native discovery needs it, independently of bootstrap selection. Test fresh install, verification, and repeat apply for an empty relocated catalog."
+          },
+          {
+            "id": "R2-F11",
+            "category": "Idempotence",
+            "severity": "minor",
+            "location": "tools/global_setup.py:179\u2013186, 429\u2013435",
+            "evidence": "A second identical apply reported only ok and keep actions, yet replaced both skills.lock.json and global-setup.json. I observed both modification times change. The idempotence test compares content and link targets, so it misses these writes.",
+            "failure_scenario": "A dotfile watcher or synchronizer sees updates on every apply even when preview reports no work.",
+            "proposed_change": "Skip bootstrap apply when package actions and lock metadata are current, and skip state publication when its contents are unchanged. Assert that a no-op apply preserves both files' modification times."
+          },
+          {
+            "id": "R2-F12",
+            "category": "Avoidable complexity",
+            "severity": "minor",
+            "location": "tools/global_setup.py:226\u2013237, 270\u2013282",
+            "evidence": "The wrapper traverses registry dependencies before invoking bootstrap, whose select function already computes and validates that closure. A local registry with a dependency cycle produced an uncaught recursion traceback in the wrapper before bootstrap could emit its cycle diagnostic.",
+            "failure_scenario": "A registry mistake during an update fails in the duplicate traversal and hides the actionable error the existing installer provides.",
+            "proposed_change": "Derive the selected closure from bootstrap's validated preview actions. Use an empty set when no packages are selected and remove the duplicate traversal."
+          }
+        ],
+        "approve": false,
+        "checks_run": [
+          "Ran git diff origin/main...HEAD, read all seven changed files in full, and checked the working tree for additional changes.",
+          "Read skills/code-review/SKILL.md and both references. Traced package selection, snapshots, retained-package validation, lock writing, and migration through bootstrap.py and the v1 lock contract.",
+          "Ran python3 -B -m unittest discover -s evaluations/global-setup -p 'test_*.py' on Python 3.9.6. All 33 tests passed.",
+          "Ran python3 -B -m unittest discover -s evaluations/bootstrap-repo -p 'test_*.py' on Python 3.9.6. All 32 tests passed.",
+          "Ran offline CLI probes with temporary --user-home directories for catalog switching, redirected package directories, shared and removed hosts, empty selections, state-path conflicts, dependency retention, missing packages, legacy and duplicate locks, instruction readability, import parsing, symlink resolution, and no-op writes.",
+          "Interleaved state saves and a Claude file edit at the publication boundary in temporary homes. Checked host discovery through the agreed filesystem paths without launching the host applications.",
+          "Ran git diff --check origin/main...HEAD and confirmed the final working tree was clean."
+        ],
+        "summary": "Request changes. All 65 supplied tests pass, and the revised tool fixes the original first-install ownership and byte-preservation cases. Two verified retirement operations nevertheless deleted packages from independently maintained catalogs. Ownership needs to be bound to the catalog that granted it, and retirement needs the same path and lock checks as installation."
+      },
+      "reviewer_seconds": 343.6,
+      "author_responses": [
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Every rewrite and removal now takes the entry aside with an atomic rename, checks the version it actually took, and publishes with an exclusive link. A version that is not the planned one goes back untouched, and if another program writes the path meanwhile, that file stays and the earlier version is kept beside it with an error naming it. A test injects an editor write at the publish boundary and finds both versions."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "instructions.path may not be the lock or inside skills/. An import-mode host path that resolves to the same file as the catalog instructions is a conflict (tested with the catalog file symlinked to CLAUDE.md)."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The instructions file must be a regular file the installing user can read; a mode-000 file is a conflict found before host links are planned. Tested."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The state path is part of preflight: a non-directory ancestor is a conflict and the home stays unchanged. Tested with a regular file at ~/.local."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "A fence now closes only on the same character, at least as long as the opener, and a line indented four or more spaces is not an import. Both cases are tested through the CLI."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "Retirement is removed. The tool no longer deletes or records packages; bootstrap.py remains the only writer of the catalog and its lock. Selection is additive, the README says so and gives the manual way to drop a package, and a test asserts a deselected package stays installed."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "Removed with retirement; the tool has no code path that moves or deletes a package."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The state path is inspected without following a final symlink. A symlink or non-regular entry there is a preflight conflict, an absent state file is created exclusively, and an existing one is rewritten through the checked take-aside routine. Tested with a dangling dotfiles symlink."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "Apply and removal hold an exclusive marker beside the state file from reloading the state through saving it, and plan again from the reloaded state. A leftover marker is a preflight conflict. A test lets a second setup finish between the first one's preview and its lock acquisition and checks that a later full removal undoes both."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "Removed with retirement."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "Removed with retirement."
+        },
+        {
+          "id": "R2-F7",
+          "response": "fixed",
+          "note": "Each recorded entry lists its consuming hosts. Removing one host releases its share and removes the entry only when no host remains; unrestricted removal covers every recorded host, including one that has left the manifest. Both are tested."
+        },
+        {
+          "id": "R2-F8",
+          "response": "fixed",
+          "note": "A link counts as leading to its target only when the filesystem reaches the same file. Text comparison is used only for a target that does not exist yet, and the post-apply verification then checks the real file. The shortcut/../ case is tested as a conflict."
+        },
+        {
+          "id": "R2-F9",
+          "response": "fixed",
+          "note": "Removed with retirement; the wrapper never writes the lock."
+        },
+        {
+          "id": "R2-F10",
+          "response": "fixed",
+          "note": "The catalog's skills directory is planned and created whenever it is missing, independent of the selection. An empty relocated catalog installs, verifies, and repeats cleanly in a test."
+        },
+        {
+          "id": "R2-F11",
+          "response": "fixed",
+          "note": "bootstrap.py is applied only when a package action or lock item is pending, and the state file is written only when its bytes change. The repeat-apply test compares modification times of the lock and the state file."
+        },
+        {
+          "id": "R2-F12",
+          "response": "fixed",
+          "note": "The duplicate dependency traversal is gone; the selected closure comes from bootstrap.py's preview actions. A registry cycle now surfaces bootstrap.py's own error without a traceback, tested."
+        }
+      ],
+      "author_score": 9
     }
   ]
 }

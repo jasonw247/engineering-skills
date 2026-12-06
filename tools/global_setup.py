@@ -9,16 +9,17 @@ symlinked instructions file and read the catalog's skills directory.
 Nothing is written without --apply. The tool records what it creates in a state
 file and changes or removes only those entries, and only while they still look
 the way it left them. Anything else that occupies a path it needs is reported
-as a conflict.
+as a conflict. Packages are installed and locked by bootstrap.py; this tool
+never removes a package.
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,8 +27,9 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 BOOTSTRAP = Path("skills/bootstrap-repo/scripts/bootstrap.py")
+REGISTRY = Path("skills/bootstrap-repo/references/registry.json")
 STARTER = HERE / "global-AGENTS.md"
-STATE = ".local/state/engineering-skills/global-setup.json"
+STATE, WRITER = ".local/state/engineering-skills/global-setup.json", "global-setup.lock"
 LOCK, LEGACY_LOCK = "skills.lock.json", "skill-repo.lock.json"
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 INSTRUCTION_LINKS, SKILL_LINKS = ("symlink", "import"), ("per-skill", "directory")
@@ -55,18 +57,18 @@ def inside(path, folder):
     return path == folder or folder in path.parents
 
 
-def link_target(path):
-    named = Path(os.readlink(path))
-    return named if named.is_absolute() else path.parent / named
-
-
 def links_to(path, target):
-    """True when `path` is a symlink naming `target`, lexically or after resolution."""
+    """True when `path` is a symlink that leads to `target`.
+
+    Compare what the filesystem reaches, because a link through a symlinked directory and `..`
+    can spell the right path and open another file. Only a target that does not exist yet is
+    compared as text; the check after apply then sees the real file.
+    """
     if not path.is_symlink():
         return False
-    named = link_target(path)
-    return os.path.normpath(named) == os.path.normpath(target) or (
-        os.path.exists(named) and os.path.exists(target) and os.path.realpath(named) == os.path.realpath(target))
+    if os.path.lexists(target):
+        return os.path.exists(path) and os.path.exists(target) and os.path.samefile(path, target)
+    return os.readlink(path) == str(target)
 
 
 def blocked_parent(path):
@@ -78,30 +80,20 @@ def blocked_parent(path):
 
 
 def active_import(text, line):
-    """True when `line` stands alone outside a fenced code block."""
+    """True when `line` stands alone outside fenced and indented code."""
     fence = None
     for candidate in text.splitlines():
-        marker = re.match(r"\s{0,3}(`{3,}|~{3,})", candidate)
-        if marker and fence is None:
-            fence = marker.group(1)[0]
-        elif marker and marker.group(1)[0] == fence:
-            fence = None
-        elif fence is None and candidate.strip() == line:
+        marker = re.match(r" {0,3}(`{3,}|~{3,})", candidate)
+        if fence is None and marker:
+            fence = marker.group(1)
+        elif fence is not None:
+            # A fence closes only on the same character, at least as long, with nothing after it.
+            closing = re.fullmatch(r" {0,3}(`{3,}|~{3,})\s*", candidate)
+            if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence):
+                fence = None
+        elif re.fullmatch(r" {0,3}" + re.escape(line) + r"\s*", candidate):
             return True
     return False
-
-
-def package_hashes(folder):
-    return {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(folder.rglob("*")) if p.is_file() or p.is_symlink()}
-
-
-def read_lock(catalog):
-    for name in (LOCK, LEGACY_LOCK):
-        path = catalog / name
-        if path.is_file():
-            return path, json.loads(path.read_text(encoding="utf-8"))
-    return None, {"schema_version": 1, "skills": {}}
 
 
 def load_manifest(path, home):
@@ -116,6 +108,8 @@ def load_manifest(path, home):
     relative = Path(instructions["path"])
     if relative.is_absolute() or ".." in relative.parts or not relative.parts:
         raise ValueError("Manifest instructions.path must stay inside the catalog")
+    if relative.parts[0] == "skills" or str(relative) in (LOCK, LEGACY_LOCK):
+        raise ValueError("Manifest instructions.path cannot be the catalog's lock or inside its skills directory")
     starter = instructions.get("starter")
     if starter is not None and not isinstance(starter, str):
         raise ValueError("Manifest instructions.starter must be a string")
@@ -156,45 +150,76 @@ def load_manifest(path, home):
                 raise ValueError(f"Host {host}: skills.link must be one of {', '.join(SKILL_LINKS)}")
             folder = expand(skills_spec.get("path"), home)
             real_folder = located(folder)
-            aliases_skills = real_folder == real_skills
             if skills_spec["link"] == "per-skill" and (inside(real_folder, real_catalog) or inside(real_catalog, real_folder)):
                 raise ValueError(f"Host {host}: per-skill links cannot live inside the catalog: {folder}")
-            if skills_spec["link"] == "directory" and not aliases_skills and inside(real_folder, real_catalog):
+            if skills_spec["link"] == "directory" and real_folder != real_skills and inside(real_folder, real_catalog):
                 raise ValueError(f"Host {host}: {folder} is inside the catalog but is not its skills directory")
             entry["skills"] = {"path": folder, "link": skills_spec["link"]}
         setup["hosts"][host] = entry
     return setup
 
 
+# State: what this tool created, and for which hosts.
+
+def state_conflict(setup, holding_lock=False):
+    """Why the state file cannot be used, or None. Never follows a symlink at the state path."""
+    path = setup["state"]
+    blocker = blocked_parent(path)
+    if blocker:
+        return f"{blocker} is not a directory"
+    if os.path.lexists(path) and (path.is_symlink() or not path.is_file()):
+        return "exists and is not a regular file; this tool keeps its own record there"
+    if not holding_lock and os.path.lexists(path.with_name(WRITER)):
+        return f"another setup is running, or one was killed: remove {path.with_name(WRITER)} if none is running"
+    return None
+
+
 def load_state(setup):
     path = setup["state"]
-    if not path.is_file():
-        return {"schema_version": 1, "entries": [], "skills": []}
+    if not os.path.lexists(path):
+        return {"schema_version": 1, "entries": []}
     state = json.loads(path.read_text(encoding="utf-8"))
-    if state.get("schema_version") != 1:
+    if state.get("schema_version") != 1 or not isinstance(state.get("entries"), list):
         raise ValueError(f"Unsupported state file: {path}")
     return state
 
 
 def save_state(setup, state):
+    """Publish the state only when it changed, without replacing anything that appeared meanwhile."""
     path = setup["state"]
-    if not state["entries"] and not state["skills"]:
-        if path.is_file():
+    data = (json.dumps(state, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    existing = path.read_bytes() if path.is_file() and not path.is_symlink() else None
+    if not state["entries"]:
+        if existing is not None:
             path.unlink()
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_bytes(path, (json.dumps(state, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    if existing == data:
+        return
+    if existing is None:
+        create_exclusive(path, data)
+    else:
+        swap_checked(path, lambda current: current == existing, lambda current: data)
 
 
-def write_bytes(path, data):
-    """Replace a file's content atomically, keeping its permissions when it exists."""
-    descriptor, name = tempfile.mkstemp(dir=path.parent, prefix=".global-setup-")
-    with os.fdopen(descriptor, "wb") as handle:
-        handle.write(data)
-    if path.exists():
-        os.chmod(name, path.stat().st_mode & 0o777)
-    os.replace(name, path)
+@contextlib.contextmanager
+def writer_lock(setup):
+    """Serialize applying processes for one state file, from reloading it to saving it."""
+    marker = setup["state"].with_name(WRITER)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        descriptor = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        raise ValueError(f"Another setup is running, or one was killed: remove {marker} if none is running") from None
+    try:
+        os.write(descriptor, str(os.getpid()).encode("ascii"))
+        os.close(descriptor)
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(marker)
 
+
+# Writes that never replace something they did not expect.
 
 def create_exclusive(path, data):
     """Create a file that must not exist yet; refuse instead of overwriting one that appeared."""
@@ -205,6 +230,66 @@ def create_exclusive(path, data):
     with os.fdopen(descriptor, "wb") as handle:
         handle.write(data)
 
+
+def set_aside(path):
+    """Atomically take whatever is at `path` so it can be inspected without racing other writers."""
+    aside = path.with_name(f".global-setup-aside-{os.getpid()}-{path.name}")
+    try:
+        os.rename(path, aside)
+    except FileNotFoundError:
+        return None
+    return aside
+
+
+def put_back(aside, path):
+    """Return a set-aside entry, unless something new now occupies its path."""
+    if os.path.lexists(path):
+        raise ValueError(f"{path} was replaced during setup; its earlier version is kept at {aside}")
+    os.rename(aside, path)
+
+
+def swap_checked(path, expected, rewrite):
+    """Rewrite a regular file with `rewrite(current)`, or delete it when `rewrite` is None, only if
+    `expected(current)` holds.
+
+    The file is taken aside first, so a version another program saved is never overwritten:
+    an unexpected version goes back, and a file that appears meanwhile stays, with the earlier
+    one kept beside it.
+    """
+    aside = set_aside(path)
+    if aside is None:
+        raise ValueError(f"{path} disappeared during setup; preview again")
+    current = aside.read_bytes() if aside.is_file() and not aside.is_symlink() else None
+    if current is None or not expected(current):
+        put_back(aside, path)
+        raise ValueError(f"{path} changed during setup; preview again")
+    if rewrite is not None:
+        descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=".global-setup-")
+        try:
+            with os.fdopen(descriptor, "wb") as handle:
+                handle.write(rewrite(current))
+            os.chmod(temporary, aside.stat().st_mode & 0o777)
+            try:
+                os.link(temporary, path)  # fails, instead of replacing, if a file appeared at the path
+            except FileExistsError:
+                raise ValueError(f"{path} was replaced during setup; its earlier version is kept at {aside}") from None
+        finally:
+            os.unlink(temporary)
+    os.unlink(aside)
+
+
+def unlink_checked(path, target):
+    """Remove a symlink only if it still names `target`; anything else is put back untouched."""
+    aside = set_aside(path)
+    if aside is None:
+        return
+    if aside.is_symlink() and os.readlink(aside) == target:
+        os.unlink(aside)
+    else:
+        put_back(aside, path)
+
+
+# Planning
 
 def bootstrap(source, catalog, skills, apply):
     """Run the locked installer against the catalog; preview against an empty stand-in if it is absent."""
@@ -219,24 +304,6 @@ def bootstrap(source, catalog, skills, apply):
         return json.loads(result.stdout)
 
 
-def registry_of(source):
-    return json.loads((source / "skills/bootstrap-repo/references/registry.json").read_text(encoding="utf-8"))
-
-
-def closure(registry, names):
-    seen = []
-
-    def visit(name):
-        if name in registry["skills"] and name not in seen:
-            for dependency in registry["skills"][name].get("dependencies", []):
-                visit(dependency)
-            seen.append(name)
-
-    for name in names:
-        visit(name)
-    return seen
-
-
 def expected_record(registry, name):
     """The lock metadata bootstrap.py writes for a package, without its file hashes."""
     entry = registry["skills"][name]
@@ -247,18 +314,26 @@ def expected_record(registry, name):
     return record
 
 
-def plan_catalog(setup, source, state):
-    catalog, instructions = setup["catalog"], setup["instructions"]
+def plan_catalog(setup, source, holding_lock):
+    catalog, instructions, skills_dir = setup["catalog"], setup["instructions"], setup["catalog_skills"]
     plan = []
+    problem = state_conflict(setup, holding_lock)
+    if problem:
+        plan.append({"kind": "state", "path": str(setup["state"]), "action": "conflict", "detail": problem})
     if os.path.lexists(catalog) and not catalog.is_dir():
         plan.append({"kind": "catalog", "path": str(catalog), "action": "conflict", "detail": "exists and is not a directory"})
     else:
         plan.append({"kind": "catalog", "path": str(catalog), "action": "ok" if catalog.is_dir() else "mkdir"})
+    if os.path.lexists(skills_dir) and not skills_dir.is_dir():
+        plan.append({"kind": "catalog", "path": str(skills_dir), "action": "conflict", "detail": "exists and is not a directory"})
+    elif not skills_dir.is_dir():
+        plan.append({"kind": "catalog", "path": str(skills_dir), "action": "mkdir"})
+
     item = {"kind": "instructions", "path": str(instructions)}
     blocker = blocked_parent(instructions)
     if blocker:
         plan.append(dict(item, action="conflict", detail=f"{blocker} is not a directory"))
-    elif instructions.is_file():
+    elif instructions.is_file() and os.access(instructions, os.R_OK):
         plan.append(dict(item, action="keep", detail="yours to edit; this tool never changes it"))
     elif os.path.lexists(instructions):
         plan.append(dict(item, action="conflict", detail="exists and is not a readable regular file"))
@@ -267,55 +342,35 @@ def plan_catalog(setup, source, state):
     else:
         plan.append(dict(item, action="create", starter=str(setup["starter"])))
 
-    registry = registry_of(source)
-    wanted = closure(registry, setup["skills"])
-    lock_path, lock = read_lock(catalog) if catalog.is_dir() else (None, {"schema_version": 1, "skills": {}})
-    installed_after = set()
-    if catalog.is_dir() and setup["catalog_skills"].is_dir():
-        installed_after = {p.name for p in setup["catalog_skills"].iterdir() if (p / "SKILL.md").is_file()}
+    names = {p.name for p in skills_dir.iterdir() if (p / "SKILL.md").is_file()} if skills_dir.is_dir() else set()
     if setup["skills"]:
         report = bootstrap(source, catalog, setup["skills"], apply=False)
         for action in report["actions"]:
-            done = action["action"] == "unchanged"
-            plan.append({"kind": "skill", "path": str(setup["catalog_skills"] / action["skill"]),
-                         "action": "ok" if done else action["action"]})
-            installed_after.add(action["skill"])
+            plan.append({"kind": "skill", "path": str(skills_dir / action["skill"]),
+                         "action": "ok" if action["action"] == "unchanged" else action["action"]})
+            names.add(action["skill"])
         for conflict in report["conflicts"]:
-            plan.append({"kind": "skill", "path": str(setup["catalog_skills"]), "action": "conflict", "detail": conflict})
-        # bootstrap.py reports package bytes; the lock's metadata and name can still be out of date.
-        stale = [n for n in wanted if n in lock["skills"] and
-                 {k: v for k, v in lock["skills"][n].items() if k != "files"} != expected_record(registry, n)]
-        if lock_path and lock_path.name == LEGACY_LOCK:
+            plan.append({"kind": "skill", "path": str(skills_dir), "action": "conflict", "detail": conflict})
+        # bootstrap.py reports package bytes; the lock's metadata and file name can still be out of date.
+        registry = json.loads((source / REGISTRY).read_text(encoding="utf-8"))
+        legacy = (catalog / LEGACY_LOCK).is_file() and not (catalog / LOCK).is_file()
+        lock = json.loads((catalog / (LEGACY_LOCK if legacy else LOCK)).read_text(encoding="utf-8")) if (
+            legacy or (catalog / LOCK).is_file()) else {"skills": {}}
+        stale = [a["skill"] for a in report["actions"] if a["skill"] in lock.get("skills", {}) and
+                 {k: v for k, v in lock["skills"][a["skill"]].items() if k != "files"} != expected_record(registry, a["skill"])]
+        if legacy:
             plan.append({"kind": "lock", "path": str(catalog / LOCK), "action": "migrate"})
         elif stale:
             plan.append({"kind": "lock", "path": str(catalog / LOCK), "action": "update", "detail": ", ".join(stale)})
-
-    # A package this tool installed earlier and the manifest no longer selects is retired.
-    for name in sorted(set(state["skills"]) - set(wanted)):
-        folder, record = setup["catalog_skills"] / name, lock["skills"].get(name)
-        item = {"kind": "skill", "path": str(folder)}
-        dependents = [other for other, entry in lock["skills"].items()
-                      if name in entry.get("dependencies", []) and (other in wanted or other not in state["skills"])]
-        if record is None or not folder.is_dir():
-            plan.append(dict(item, action="forget", detail="already gone from the catalog"))
-        elif dependents:
-            plan.append(dict(item, action="keep", detail=f"still required by {', '.join(sorted(dependents))}"))
-            continue
-        elif package_hashes(folder) != record.get("files"):
-            plan.append(dict(item, action="conflict", detail="no longer selected, but it has local edits; resolve them first"))
-            continue
-        else:
-            plan.append(dict(item, action="retire"))
-        installed_after.discard(name)
-    return plan, installed_after
+    return plan, names
 
 
 def plan_host(setup, state, host, requested, names):
     spec, items = setup["hosts"][host], []
     link, instructions, line = spec["instructions"], setup["instructions"], setup["import_line"]
     path = link["path"]
-    item = {"host": host, "kind": "host-instructions", "path": str(path)}
-    if not path.parent.is_dir() and not os.path.lexists(path.parent) and not requested:
+    item = {"hosts": [host], "kind": "host-instructions", "path": str(path)}
+    if not os.path.lexists(path.parent) and not requested:
         return [dict(item, action="skip", detail=f"{path.parent} does not exist; pass --host {host} to create it")]
     blocker = blocked_parent(path)
     if blocker:
@@ -325,9 +380,11 @@ def plan_host(setup, state, host, requested, names):
             items.append(dict(item, action="ok"))
         elif os.path.lexists(path):
             items.append(dict(item, action="conflict",
-                              detail=f"exists and is not a link to {instructions}; move its content there and remove it"))
+                              detail=f"exists and does not lead to {instructions}; move its content there and remove it"))
         else:
             items.append(dict(item, action="link", target=str(instructions)))
+    elif os.path.exists(path) and os.path.exists(instructions) and os.path.samefile(path, instructions):
+        items.append(dict(item, action="conflict", detail="is the same file as the catalog instructions; it cannot import itself"))
     elif path.is_symlink():
         satisfied = path.is_file() and active_import(path.read_text(encoding="utf-8"), line)
         items.append(dict(item, action="ok") if satisfied else dict(
@@ -346,7 +403,7 @@ def plan_host(setup, state, host, requested, names):
     if "skills" not in spec:
         return items
     folder, catalog_skills = spec["skills"]["path"], setup["catalog_skills"]
-    item = {"host": host, "kind": "host-skills", "path": str(folder)}
+    item = {"hosts": [host], "kind": "host-skills", "path": str(folder)}
     blocker = blocked_parent(folder / "x")
     if blocker:
         return items + [dict(item, action="conflict", detail=f"{blocker} is not a directory")]
@@ -362,12 +419,12 @@ def plan_host(setup, state, host, requested, names):
         return items
     for name in sorted(names):
         path, target = folder / name, catalog_skills / name
-        item = {"host": host, "kind": "skill-link", "path": str(path)}
+        item = {"hosts": [host], "kind": "skill-link", "path": str(path)}
         if links_to(path, target):
             items.append(dict(item, action="ok"))
         elif os.path.lexists(path):
             items.append(dict(item, action="conflict",
-                              detail=f"exists and is not a link to {target}; rename or remove it, or drop the skill"))
+                              detail=f"exists and does not lead to {target}; rename or remove it, or drop the skill"))
         else:
             items.append(dict(item, action="link", target=str(target)))
     # Only links this tool recorded are cleaned up, and only while they still point where it left them.
@@ -375,50 +432,38 @@ def plan_host(setup, state, host, requested, names):
         path = Path(entry["path"])
         if (entry["kind"] == "symlink" and path.parent == folder and path.name not in names
                 and path.is_symlink() and os.readlink(path) == entry["target"]):
-            items.append({"host": host, "kind": "skill-link", "path": str(path), "action": "unlink-stale",
+            items.append({"hosts": [host], "kind": "skill-link", "path": str(path), "action": "unlink-stale",
                           "target": entry["target"]})
     return items
 
 
-def build_plan(setup, source, state, hosts, requested):
-    plan, names = plan_catalog(setup, source, state)
-    seen = set()
+def build_plan(setup, source, state, hosts, requested, holding_lock=False):
+    plan, names = plan_catalog(setup, source, holding_lock)
+    by_path = {}
     for host in hosts:
         for item in plan_host(setup, state, host, host in requested, names):
-            # Codex and Copilot CLI can share one skills directory; plan it once.
-            if item["kind"] == "host-skills" and item["path"] in seen:
+            # Codex and Copilot CLI can share one skills directory; plan it once, for both.
+            if item["path"] in by_path and item["kind"] == "host-skills":
+                by_path[item["path"]]["hosts"] += item["hosts"]
                 continue
-            seen.add(item["path"])
+            by_path[item["path"]] = item
             plan.append(item)
     return plan
 
 
-def retire(setup, name):
-    """Remove one locked package and its record, restoring the folder if the lock cannot be rewritten."""
-    catalog = setup["catalog"]
-    lock_path, lock = read_lock(catalog)
-    folder = setup["catalog_skills"] / name
-    if package_hashes(folder) != lock["skills"][name].get("files"):
-        raise ValueError(f"{name} changed during setup; preview again")
-    staging = Path(tempfile.mkdtemp(prefix=".global-setup-retire-", dir=catalog))
-    folder.rename(staging / name)
-    try:
-        del lock["skills"][name]
-        write_bytes(lock_path, (json.dumps(lock, indent=2, sort_keys=True) + "\n").encode("utf-8"))
-    except BaseException:
-        (staging / name).rename(folder)
-        staging.rmdir()
-        raise
-    shutil.rmtree(staging)
+# Applying
+
+def record(state, entry, hosts):
+    """Remember an entry this tool created, or add consumers to one it already recorded."""
+    for existing in state["entries"]:
+        if existing["path"] == entry["path"]:
+            existing["hosts"] = sorted(set(existing["hosts"]) | set(hosts))
+            return
+    state["entries"].append(dict(entry, hosts=sorted(hosts)))
 
 
 def apply_plan(plan, setup, source, state):
     """Carry out a conflict-free plan, rechecking each entry before changing it."""
-    entries = state["entries"]
-
-    def record(entry):
-        entries[:] = [e for e in entries if e["path"] != entry["path"]] + [entry]
-
     for item in plan:
         if item["kind"] == "catalog" and item["action"] == "mkdir":
             Path(item["path"]).mkdir(parents=True, exist_ok=True)
@@ -426,22 +471,20 @@ def apply_plan(plan, setup, source, state):
         if item["kind"] == "instructions" and item["action"] == "create":
             Path(item["path"]).parent.mkdir(parents=True, exist_ok=True)
             create_exclusive(Path(item["path"]), Path(item["starter"]).read_bytes())
-    if setup["skills"]:
-        # Always apply: bootstrap.py also refreshes lock metadata and migrates a legacy lock name.
+    if any(item["kind"] in ("skill", "lock") and item["action"] not in DONE for item in plan):
         report = bootstrap(source, setup["catalog"], setup["skills"], apply=True)
         if not report.get("verified"):
             raise ValueError("bootstrap.py did not verify the catalog: " + "; ".join(report.get("conflicts", [])))
-        installed = [a["skill"] for a in report["actions"] if a["action"] == "install"]
-        state["skills"] = sorted(set(state["skills"]) | set(installed))
-    for item in plan:
-        if item["kind"] == "skill" and item["action"] in ("retire", "forget"):
-            name = Path(item["path"]).name
-            if item["action"] == "retire":
-                retire(setup, name)
-            state["skills"] = [s for s in state["skills"] if s != name]
     for item in plan:
         path, action = Path(item["path"]), item["action"]
-        if not item["kind"].startswith(("host-", "skill-link")) or action in DONE:
+        if not item["kind"].startswith(("host-", "skill-link")):
+            continue
+        if action == "ok":
+            # A second host starts using a link this tool made earlier.
+            if any(e["path"] == str(path) for e in state["entries"]):
+                record(state, {"path": str(path)}, item["hosts"])
+            continue
+        if action in DONE:
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         if action == "link":
@@ -449,35 +492,33 @@ def apply_plan(plan, setup, source, state):
                 os.symlink(item["target"], path)
             except FileExistsError:
                 raise ValueError(f"{path} appeared during setup; preview again") from None
-            record({"path": str(path), "kind": "symlink", "target": item["target"]})
+            record(state, {"path": str(path), "kind": "symlink", "target": item["target"]}, item["hosts"])
         elif action == "unlink-stale":
-            if path.is_symlink() and os.readlink(path) == item["target"]:
-                path.unlink()
-            entries[:] = [e for e in entries if e["path"] != str(path)]
+            unlink_checked(path, item["target"])
+            state["entries"] = [e for e in state["entries"] if e["path"] != str(path)]
         elif action == "create-import":
             inserted = item["line"] + "\n"
             create_exclusive(path, inserted.encode("utf-8"))
-            record({"path": str(path), "kind": "import", "created": True, "inserted": inserted})
+            record(state, {"path": str(path), "kind": "import", "created": True, "inserted": inserted}, item["hosts"])
         elif action == "add-import":
-            data = path.read_bytes() if path.is_file() and not path.is_symlink() else None
-            if data is None or hashlib.sha256(data).hexdigest() != item["observed"]:
-                raise ValueError(f"{path} changed during setup; preview again")
-            inserted = item["line"] + "\n\n"
-            write_bytes(path, inserted.encode("utf-8") + data)
-            record({"path": str(path), "kind": "import", "created": False, "inserted": inserted})
+            inserted = (item["line"] + "\n\n").encode("utf-8")
+            swap_checked(path, lambda current: hashlib.sha256(current).hexdigest() == item["observed"],
+                         lambda current: inserted + current)
+            record(state, {"path": str(path), "kind": "import", "created": False, "inserted": inserted.decode("utf-8")},
+                   item["hosts"])
 
 
-def plan_removal(setup, state, hosts):
+def plan_removal(state, hosts):
     """Undo only what the state file records, and only where it is still as this tool left it."""
-    roots = [setup["hosts"][h]["instructions"]["path"] for h in hosts]
-    roots += [setup["hosts"][h]["skills"]["path"] for h in hosts if "skills" in setup["hosts"][h]]
     plan = []
     for entry in state["entries"]:
-        path = Path(entry["path"])
-        if not any(path == root or root in path.parents for root in roots):
+        if not set(entry["hosts"]) & set(hosts):
             continue
-        item = {"kind": entry["kind"], "path": str(path)}
-        if entry["kind"] == "symlink":
+        path, remaining = Path(entry["path"]), sorted(set(entry["hosts"]) - set(hosts))
+        item = {"kind": entry["kind"], "path": str(path), "hosts": sorted(set(entry["hosts"]) & set(hosts))}
+        if remaining:
+            plan.append(dict(item, action="release", detail=f"still used by {', '.join(remaining)}"))
+        elif entry["kind"] == "symlink":
             intact = path.is_symlink() and os.readlink(path) == entry["target"]
             plan.append(dict(item, action="unlink" if intact else "forget", target=entry["target"],
                              **({} if intact else {"detail": "changed since setup; left as it is"})))
@@ -496,15 +537,21 @@ def plan_removal(setup, state, hosts):
 def apply_removal(plan, state):
     for item in plan:
         path, action = Path(item["path"]), item["action"]
-        if action == "unlink" and path.is_symlink() and os.readlink(path) == item["target"]:
-            path.unlink()
+        if action == "release":
+            for entry in state["entries"]:
+                if entry["path"] == str(path):
+                    entry["hosts"] = sorted(set(entry["hosts"]) - set(item["hosts"]))
+            continue
+        if action == "unlink":
+            unlink_checked(path, item["target"])
         elif action in ("delete-file", "remove-import"):
             inserted = item["inserted"].encode("utf-8")
-            data = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
-            if action == "delete-file" and data == inserted:
-                path.unlink()
-            elif data.startswith(inserted):
-                write_bytes(path, data[len(inserted):])
+            with contextlib.suppress(ValueError):  # changed since planning: leave it and forget it
+                if action == "delete-file":
+                    swap_checked(path, lambda current: current == inserted, None)
+                else:
+                    swap_checked(path, lambda current: current.startswith(inserted),
+                                 lambda current: current[len(inserted):])
         state["entries"] = [e for e in state["entries"] if e["path"] != str(path)]
 
 
@@ -524,36 +571,55 @@ def main():
         home, source = args.user_home.expanduser().resolve(), args.source.expanduser().resolve()
         setup = load_manifest(args.manifest, home)
         requested = list(dict.fromkeys(args.host))
-        unknown = [h for h in requested if h not in setup["hosts"]]
-        if unknown:
-            raise ValueError(f"Host not in manifest: {', '.join(unknown)}")
-        hosts = requested or list(setup["hosts"])
-        state = load_state(setup)
         report = {"mode": ("remove" if args.remove else "install") + ("-apply" if args.apply else "-preview"),
                   "user_home": str(home), "state": str(setup["state"])}
+        problem = state_conflict(setup)
+        state = {"schema_version": 1, "entries": []} if problem else load_state(setup)
+        recorded = sorted({host for entry in state["entries"] for host in entry["hosts"]})
+        known = list(setup["hosts"]) + ([h for h in recorded if h not in setup["hosts"]] if args.remove else [])
+        unknown = [h for h in requested if h not in known]
+        if unknown:
+            raise ValueError(f"Host not in manifest: {', '.join(unknown)}")
+
         if args.remove:
-            plan = plan_removal(setup, state, hosts)
-            if args.apply:
-                try:
-                    apply_removal(plan, state)
-                finally:
-                    save_state(setup, state)
-                report["verified"] = not plan_removal(setup, state, hosts)
+            if problem:
+                raise ValueError(f"{setup['state']}: {problem}")
+            hosts = requested or recorded
+            plan = plan_removal(state, hosts)
+            if args.apply and plan:
+                with writer_lock(setup):
+                    state = load_state(setup)
+                    plan = plan_removal(state, hosts)
+                    try:
+                        apply_removal(plan, state)
+                    finally:
+                        save_state(setup, state)
+                report["verified"] = not plan_removal(state, hosts)
+            elif args.apply:
+                report["verified"] = True
         else:
+            hosts = requested or list(setup["hosts"])
             plan = build_plan(setup, source, state, hosts, requested)
             report["conflicts"] = [f'{i["path"]}: {i["detail"]}' for i in plan if i["action"] == "conflict"]
             report["manual_steps"] = setup["manual_steps"]
+            if args.apply and not report["conflicts"]:
+                with writer_lock(setup):
+                    # Another setup may have finished since the preview above; plan again from its state.
+                    state = load_state(setup)
+                    plan = build_plan(setup, source, state, hosts, requested, holding_lock=True)
+                    report["conflicts"] = [f'{i["path"]}: {i["detail"]}' for i in plan if i["action"] == "conflict"]
+                    if not report["conflicts"]:
+                        try:
+                            apply_plan(plan, setup, source, state)
+                        finally:
+                            save_state(setup, state)
+                if not report["conflicts"]:
+                    after = build_plan(setup, source, state, hosts, requested)
+                    report["verified"] = all(i["action"] in DONE for i in after)
             if report["conflicts"]:
                 report["actions"] = plan
                 print(json.dumps(report, indent=2))
                 return 2
-            if args.apply:
-                try:
-                    apply_plan(plan, setup, source, state)
-                finally:
-                    save_state(setup, state)
-                after = build_plan(setup, source, state, hosts, requested)
-                report["verified"] = all(i["action"] in DONE for i in after)
         report["actions"] = plan
         print(json.dumps(report, indent=2))
         return 0 if not args.apply or report["verified"] else 2
