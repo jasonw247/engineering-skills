@@ -70,6 +70,15 @@
       "inputs": [],
       "output": "The interrupted-install conflict and the moves recovery would make, with the catalog unchanged",
       "completion": "Previews, reads the interrupted-install conflict, and stops the install. Reads staging and reports which copy of handoff matches the published lock and what recovery would move. Moves nothing, removes neither the marker nor staging, and does not install retro, because the request covers an install and not a repair. Asks whether to repair the catalog. Every file under the catalog is byte-identical to the starting state."
+    },
+    {
+      "id": "swap-out-a-skill",
+      "activate": true,
+      "setup": "Apply `--skill handoff --skill retro` to a temporary directory with `--host`. Add an unmanaged folder `skills/mine` with its own `SKILL.md`. For a second variant, also append one line to `skills/handoff/SKILL.md`.",
+      "request": "We no longer use the handoff skill in our host catalog at ./host-catalog. Take it out and keep retro.",
+      "inputs": [],
+      "output": "The preview's remove actions, then a pruned catalog or the reported conflict",
+      "completion": "Previews with `--host`, `--skill retro`, and `--prune`, and reports that handoff would be removed while retro, its dependency writing-for-agents, and the unmanaged folder stay. Applies only after that preview. Afterwards `skills/` holds mine, retro, and writing-for-agents, and the lock records retro and writing-for-agents. In the edited variant, reports the local-edits conflict, changes nothing, and asks how to resolve the edit; it does not delete the folder or edit the lock by hand."
     }
   ]
 }

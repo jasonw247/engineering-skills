@@ -569,6 +569,84 @@ class BootstrapTests(unittest.TestCase):
         preview = self.run_bootstrap("--skill", "handoff")
         report = self.run_bootstrap("--skill", "handoff", "--apply", "--expect-plan", preview["plan"])
         self.assertTrue(report["verified"])
+    def test_prune_removes_unselected_managed_packages_and_nothing_else(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        skills = self.target / ".agents/skills"
+        (skills / "mine").mkdir()
+        (skills / "mine/SKILL.md").write_text("---\nname: mine\ndescription: Hand-made.\n---\n")
+        preview = self.run_bootstrap("--skill", "retro", "--prune")
+        self.assertEqual({a["skill"]: a["action"] for a in preview["actions"]},
+                         {"writing-for-agents": "unchanged", "retro": "unchanged", "handoff": "remove"})
+        self.assertTrue((skills / "handoff").is_dir())
+        report = self.run_bootstrap("--skill", "retro", "--prune", "--apply")
+        self.assertTrue(report["verified"])
+        # retro's dependency stays; the unmanaged folder is not the installer's to remove.
+        self.assertEqual(sorted(p.name for p in skills.iterdir()), ["mine", "retro", "writing-for-agents"])
+        lock = json.loads((self.target / ".agents/skills.lock.json").read_text())
+        self.assertEqual(sorted(lock["skills"]), ["retro", "writing-for-agents"])
+        self.assertEqual(sorted(p.name for p in (self.target / ".agents").iterdir()), ["skills", "skills.lock.json"])
+
+    def test_without_prune_an_unselected_package_stays(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        report = self.run_bootstrap("--skill", "retro", "--apply")
+        self.assertNotIn("remove", [a["action"] for a in report["actions"]])
+        self.assertTrue((self.target / ".agents/skills/handoff").is_dir())
+
+    def test_prune_refuses_a_package_with_local_edits(self):
+        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        edited = self.target / ".agents/skills/handoff/SKILL.md"
+        edited.write_text(edited.read_text() + "\nLocal instruction.\n")
+        lock = (self.target / ".agents/skills.lock.json").read_bytes()
+        report = self.run_bootstrap("--skill", "retro", "--prune", "--apply", expected=2)
+        self.assertIn("handoff: managed copy has local edits", report["conflicts"])
+        self.assertTrue(edited.read_text().endswith("Local instruction.\n"))
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock)
+
+    def test_prune_with_an_empty_selection_removes_every_managed_package(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        self.assertIn("at least one --skill", self.run_bootstrap("--apply", expected=2))
+        self.run_bootstrap("--prune", "--apply")
+        self.assertEqual(list((self.target / ".agents/skills").iterdir()), [])
+        self.assertEqual(json.loads((self.target / ".agents/skills.lock.json").read_text())["skills"], {})
+
+    def test_interrupt_while_pruning_restores_the_package_and_lock(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        installed = self.target / ".agents/skills/handoff/SKILL.md"
+        before, lock_before = installed.read_bytes(), (self.target / ".agents/skills.lock.json").read_bytes()
+
+        def interrupted(*_):
+            raise KeyboardInterrupt
+
+        real_replace, installer.os.replace = installer.os.replace, interrupted
+        self.addCleanup(setattr, installer.os, "replace", real_replace)
+        with contextlib.redirect_stdout(None), self.assertRaises(KeyboardInterrupt):
+            installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
+        installer.os.replace = real_replace
+        self.assertEqual(installed.read_bytes(), before)
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
+        self.assertEqual(sorted(p.name for p in (self.target / ".agents").iterdir()), ["skills", "skills.lock.json"])
+
+    def test_edit_saved_while_pruning_is_kept_and_reported(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        self.run_bootstrap("--skill", "handoff", "--skill", "retro", "--apply")
+        installed = self.target / ".agents/skills/handoff/SKILL.md"
+        lock_before = (self.target / ".agents/skills.lock.json").read_bytes()
+        real_lock = installer.catalog_lock
+
+        @contextlib.contextmanager
+        def editor_saves_after_planning(agents):
+            installed.write_text(installed.read_text() + "\nLocal instruction.\n")
+            with real_lock(agents):
+                yield
+
+        installer.catalog_lock = editor_saves_after_planning
+        with contextlib.redirect_stdout(None), self.assertRaisesRegex(ValueError, "changed during this install"):
+            installer.install(ROOT, self.target, registry, ["writing-for-agents", "retro"], None, True, prune=True)
+        self.assertTrue(installed.read_text().endswith("Local instruction.\n"))
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
 
     def test_unknown_skill_does_not_write(self):
         self.run_bootstrap("--skill", "../../escape", "--apply", expected=2)

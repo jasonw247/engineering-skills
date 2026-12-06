@@ -9,10 +9,10 @@ Recovery puts the catalog back to what the published `skills.lock.json` records.
 
    | Path in staging | Meaning |
    | --- | --- |
-   | `plan.json` | What the install set out to do with each selected package: `install` (no folder was there), `update`, `adopt-identical` (an identical unmanaged folder was already there), or `unchanged`. It is written before anything moves, and deleted before the installer cleans up the rest of staging. |
+   | `plan.json` | What the install set out to do with each selected package: `install` (no folder was there), `update`, `adopt-identical` (an identical unmanaged folder was already there), `unchanged`, or `remove` (a pruned package). It is written before anything moves, and deleted before the installer cleans up the rest of staging. |
    | `lock.json` | The lock the install intended to publish. Its `files` hashes describe the intended replacements. Absent once that lock has been published. |
    | `new/<name>` | A replacement that was never moved into `skills/`. |
-   | `old/<name>` | The previous package, moved out to make room for its replacement. |
+   | `old/<name>` | The previous package, moved out to make room for its replacement or because the install was removing it. |
    | `withdrawn/<name>` | A replacement the installer took back because its files changed after it was published. |
 
 3. Check from the published lock toward the files. For each package `skills.lock.json` records, hash `skills/<name>` and compare with the record (SHA-256 per file, as in the [lock format](lock-format.md)). A missing folder is a mismatch. Leave every package that matches where it is. With no published lock, nothing is recorded; go to step 6.

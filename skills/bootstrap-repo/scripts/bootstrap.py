@@ -71,7 +71,7 @@ def hashes(files):
     return {name: hashlib.sha256(data).hexdigest() for name, (data, _) in files.items()}
 
 
-def select(registry, profile, requested):
+def select(registry, profile, requested, allow_empty=False):
     entries = registry["skills"]
     if profile and profile not in registry["profiles"]:
         raise ValueError(f"Unknown profile: {profile}")
@@ -93,7 +93,7 @@ def select(registry, profile, requested):
 
     for name in list(roots) + requested:
         visit(name)
-    if not selected:
+    if not selected and not allow_empty:
         raise ValueError("Choose --profile or at least one --skill")
     return selected
 
@@ -137,7 +137,7 @@ def catalog_conflicts(records, destination, selected):
                 conflicts.append(f"{name}: retained package is invalid: {error}")
     if not conflicts:
         try:
-            select({"skills": records, "profiles": {}}, None, list(records))
+            select({"skills": records, "profiles": {}}, None, list(records), allow_empty=True)
         except ValueError as error:
             conflicts.append(f"Invalid catalog dependency closure: {error}")
     return conflicts
@@ -182,7 +182,7 @@ def current_lock(lock_path, legacy_path):
     return path, data
 
 
-def install(source, target, registry, selected, profile, apply, host=False, expect=None):
+def install(source, target, registry, selected, profile, apply, host=False, expect=None, prune=False):
     agents = target if host else target / ".agents"
     destination = agents / "skills"
     lock_path, legacy_path = agents / LOCK, agents / LEGACY_LOCK
@@ -233,6 +233,18 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
             record["upstream"]["path"] = entry["upstream_path"]
         records[name] = record
         actions.append({"skill": name, "action": action, "path": str(dest), "files": len(current_hashes)})
+
+    # Pruning removes only what the lock records and only while the copy still matches its record.
+    removed = sorted(name for name in lock["skills"] if name not in selected) if prune else []
+    for name in removed:
+        dest = destination / name
+        planned_against[name] = None
+        if dest.exists() or dest.is_symlink():
+            planned_against[name] = hashes(snapshot(dest, ignore_caches=False))
+            if planned_against[name] != records[name].get("files"):
+                conflicts.append(f"{name}: managed copy has local edits")
+        del records[name]
+        actions.append({"skill": name, "action": "remove", "path": str(dest)})
 
     conflicts.extend(catalog_conflicts(records, destination, selected))
 
@@ -310,21 +322,29 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                 staged_lock = stage / "lock.json"
                 staged_lock.write_bytes(lock_data)
                 moved, published = [], []
+
+                def set_aside(name):
+                    dest = destination / name
+                    if not (dest.exists() or dest.is_symlink()):
+                        return
+                    if planned_against[name] is None:
+                        raise ValueError(f"{name}: a folder appeared at {dest} during this install")
+                    backup = stage / "old" / name
+                    backup.parent.mkdir(parents=True, exist_ok=True)
+                    moved.append((backup, dest))
+                    dest.rename(backup)
+                    # The lock does not change when someone edits a package, so compare the copy
+                    # that actually moved with the one the plan was checked against.
+                    if hashes(snapshot(backup, ignore_caches=False)) != planned_against[name]:
+                        raise ValueError(f"{name}: the installed copy changed during this install")
+
                 try:
+                    for name in removed:
+                        set_aside(name)
                     for action in changed:
                         name = action["skill"]
                         dest = destination / name
-                        if dest.exists() or dest.is_symlink():
-                            if planned_against[name] is None:
-                                raise ValueError(f"{name}: a folder appeared at {dest} during this install")
-                            backup = stage / "old" / name
-                            backup.parent.mkdir(parents=True, exist_ok=True)
-                            moved.append((backup, dest))
-                            dest.rename(backup)
-                            # The lock does not change when someone edits a package, so compare the copy
-                            # that actually moved with the one the plan was checked against.
-                            if hashes(snapshot(backup, ignore_caches=False)) != planned_against[name]:
-                                raise ValueError(f"{name}: the installed copy changed during this install")
+                        set_aside(name)
                         staged = stage / "new" / name
                         published.append((staged, dest))
                         staged.rename(dest)
@@ -389,6 +409,8 @@ def main():
     parser.add_argument("--skill", action="append", default=[], help="select a skill; repeat to add more")
     parser.add_argument("--expect-plan", metavar="ID",
                         help="stop unless the plan matches this `plan` value from an earlier preview")
+    parser.add_argument("--prune", action="store_true",
+                        help="also remove lock-managed packages that are not selected")
     parser.add_argument("--apply", action="store_true", help="apply the previewed selection")
     parser.add_argument("--list", action="store_true", help="list packages and profiles without writes")
     args = parser.parse_args()
@@ -408,9 +430,9 @@ def main():
         target = supplied.resolve()
         if not target.is_dir() or target == source or source in target.parents:
             raise ValueError("Destination must be an existing directory outside the engineering-skills checkout")
-        selected = select(registry, args.profile, args.skill)
+        selected = select(registry, args.profile, args.skill, allow_empty=args.prune)
         return install(source, target, registry, selected, args.profile, args.apply, args.host is not None,
-                       args.expect_plan)
+                       args.expect_plan, args.prune)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"bootstrap: {error}", file=sys.stderr)
         return 2

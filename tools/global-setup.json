@@ -1,9 +1,5 @@
 {
-  "schema_version": 1,
-  "catalog": "~/.agents",
-  "instructions": {
-    "path": "AGENTS.md"
-  },
+  "schema_version": 2,
   "skills": [
     "code-review",
     "diff-simplification",
@@ -14,40 +10,9 @@
     "retro",
     "diagnosing-bugs"
   ],
-  "hosts": {
-    "claude": {
-      "instructions": {
-        "path": "~/.claude/CLAUDE.md",
-        "link": "import"
-      },
-      "skills": {
-        "path": "~/.claude/skills",
-        "link": "per-skill"
-      }
-    },
-    "codex": {
-      "instructions": {
-        "path": "~/.codex/AGENTS.md",
-        "link": "symlink"
-      },
-      "skills": {
-        "path": "~/.agents/skills",
-        "link": "directory"
-      }
-    },
-    "copilot": {
-      "instructions": {
-        "path": "~/.copilot/copilot-instructions.md",
-        "link": "symlink"
-      },
-      "skills": {
-        "path": "~/.agents/skills",
-        "link": "directory"
-      }
-    }
-  },
-  "manual_steps": [
-    "Host plugins are installed with each host's own plugin command and are not managed here.",
-    "A skill folder copied by hand into the catalog's skills/ directory is linked for Claude Code on the next apply; pin and review third-party skills before copying them."
+  "hosts": [
+    "claude",
+    "codex",
+    "copilot"
   ]
 }
