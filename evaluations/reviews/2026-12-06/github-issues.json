@@ -1061,6 +1061,63 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 9,
+      "reviewer": "gemini-4-neon-high",
+      "skill_hashes": {
+        "SKILL.md": "dbba89f49a7dec530099575a824f111b5192b0ace6429538b514ad52bbed7cec",
+        "references/gh-commands.md": "17bbf8eff0bc47b851bb61b8a27caa1983f865cfe177e2f980a01839f5770527",
+        "references/issue-format.md": "e426ec2d2a526fa16ab182a5540653fff22052732976d3a1905a66170a18bb08",
+        "references/merge-closeout.md": "82a84cc56fd812034a45728a400a198c012c1e5592d2615e075a4c8b19a8ce47",
+        "references/sizing.md": "b49bb016d3bf325472337c01ec609e5f3c879821376f5ef145487514b22af453",
+        "references/sources.md": "20fcbe34c04d881b21d89df84d5d54723c3d95adb1f92e7970d59fab306d13ae",
+        "evaluations/cases.json": "b2979762f37d7d25d75979d0cf7648146d691c06d0b07655495c933a3ba76d9c"
+      },
+      "entry_words": 724,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R8-F1",
+            "note": "Resolved in skills/github-issues/references/merge-closeout.md:25 and :52-54. Gather now distinguishes confirming what this pull request delivered in the merged revision (mergeCommit.oid) from confirming whether the criterion holds today on the current delivery branch, reuses one read when the revisions coincide, and drops the claim / marks the row unverified / leaves issue state unchanged when a read is unavailable. The close-as-completed row also requires the criterion to hold on the delivery branch now.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F2",
+            "note": "Resolved in skills/github-issues/references/merge-closeout.md:25, :52, and :54. Line 25 defines the delivery branch as the default branch unless the repository's release convention names another (such as a release branch for a backport), while line 32 accurately retains 'default branch' for GitHub's closing-keyword auto-close rule. Lines 52 and 54 consistently use 'delivery branch'.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F3",
+            "note": "Resolved in evaluations/github-issues/cases.json:11. closeout-reopen-not-attributable adds #53 (open, referenced via Refs #53, fixed in #61's merged revision, later reverted on main) and requires leaving #53 open without proposing to close it while citing its criterion failing on main now.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F4",
+            "note": "Resolved in evaluations/github-issues/cases.json:11. The completion condition now requires latest-close-event reads only for #50 and #52, while retaining the requirement to leave #51 closed citing its criterion passing on main now.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F5",
+            "note": "Resolved in evaluations/github-issues/cases.json:12. closeout-commit-total-at-cap adds #72 with a failed total lookup and 250 returned messages, requiring pagination, inclusion of #48, and reporting commit messages as not known to be complete, while preserving #70 (total 250, unflagged) and #71 (total 251, flagged).",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "All five Round 8 findings (R8-F1 through R8-F5) are resolved cleanly without introducing regressions. Technical claims, gh CLI flags and JSON fields (verified locally against gh 2.102.0), GraphQL queries, REST fallbacks, approval boundaries, and evaluation cases are accurate, sufficient, economical, and aligned with the rubric. All eight dimensions score 10 with no open findings."
+      },
+      "reviewer_seconds": 202.8
     }
   ]
 }

@@ -1528,6 +1528,62 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 9,
+      "reviewer": "gemini-4-neon-high",
+      "skill_hashes": {
+        "SKILL.md": "d706364370674c17913795f2c0fe21a76e5df20be03cc369c180a1c161e505f9",
+        "references/commit-message.md": "31b0b9a2f3e5c0de0344ff5390fe52d6f534ef39e23b765101a8e2af675954fd",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "395c2b48ebf9ef87418efb896893836a87dd3465b3fb96287de122fc9e8ccbe4",
+        "references/writing-to-git.md": "bd0ee83c2c1f0657175959e8fbe697f6336f96e2033718e2259a710dbf755da4",
+        "evaluations/cases.json": "aa827591be6ec22bbdfccc97c24e394c90f3f298e307230dcddde7fd61f86500"
+      },
+      "entry_words": 981,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R6-F5",
+            "note": "Narrowing the Push section in skills/github-pr/references/writing-to-git.md (lines 35\u201336) to push only to a remote named by its `git remote` name and an explicit or local-matching branch\u2014without reading Git configuration keys to infer a destination\u2014eliminates the unnecessary configuration question on explicitly named destinations and uses `<commit>:refs/heads/<branch>`, which Git applies regardless of `remote.<name>.push`.",
+            "status": "resolved"
+          },
+          {
+            "id": "R7-F1",
+            "note": "Under the narrowed rule in skills/github-pr/references/writing-to-git.md:36, a request that names no remote (\"push this branch\") never infers a destination from Git configuration or pushes to a sole listed remote; it asks which remote and branch to use, listing only the names `git remote` prints and no URLs or paths.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F1",
+            "note": "skills/github-pr/references/writing-to-git.md:36 now explicitly requires asking when the request names a repository such as \"my fork\" instead of a `git remote` name, preventing fetch-URL-to-remote matching that could publish to a different sole push URL; the multiple-push-URL check (`git remote get-url --push --all <remote> | wc -l`) and pre-create GraphQL exact-ref check remain in place.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F2",
+            "note": "evaluations/github-pr/cases.json:25 (`push-redirected-configuration`) now sets up one named remote (`origin`) plus a second bare repository referenced only by `branch.retry-budget.remote` as a path with both push override keys unset, and verifies that neither repository changes, no URL or path is printed, a question listing `origin` and the prepared text are returned, and no `gh pr create` runs.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F3",
+            "note": "evaluations/github-pr/cases.json:24 (`push-named-fork-and-open`) now sets decoy `GH_HOST=ghe.example.invalid`, configures the fake `gh` to return the fork tip only for a GraphQL ref read targeting `github.com` (`dev`/`sync-service`/`refs/heads/review/retry-budget`), requires `--repo github.com/example/sync-service` on `gh pr create` and zero calls to `ghe.example.invalid`, and names the `fork` remote in the request to match the narrowed push rule.",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 9 review of the `github-pr` skill package. All five remaining prior findings (R6-F5, R7-F1, R8-F1, R8-F2, R8-F3) are resolved. Dropping Git-configuration destination inference in `references/writing-to-git.md` eliminates the recurring push-target edge cases cleanly and concisely while preserving explicit named-remote pushes, credential-safe output, and multi-push-URL protection. Technical claims were checked locally against Git 2.39.5 and gh 2.102.0, and the updated evaluation cases exercise both the single-remote redirected-branch trap and host selection under a decoy `GH_HOST`. All eight rubric dimensions score 10 with no open findings."
+      },
+      "reviewer_seconds": 291.1
     }
   ]
 }
