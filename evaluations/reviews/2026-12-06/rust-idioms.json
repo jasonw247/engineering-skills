@@ -1495,6 +1495,179 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 14,
+      "skill_hashes": {
+        "SKILL.md": "6d13a56411cd09724460adc930445bed047681868ecbea76112d73e8a353af63",
+        "references/canonical-notes.md": "57c2079a7b2612db0eba038498683852cbe36e8e6a9ada423fd9c4e9fdef6571",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "d4d33da95a0b65eec8e3d1d9ee10c5b1d0cf5c6e8bdee99e3cac79e73dcb321f",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "87af0f20ecbecafb2e223cf131fdaf746ec08ebdcea58061e65ab7e90fa7cd58",
+        "evaluations/cases.json": "654a57b97cdc337f01b0730899a8da4275f13041c79dda32edbf1f97724085cc"
+      },
+      "entry_words": 546,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R13-F1",
+            "status": "resolved",
+            "note": "The reference and case now require `Db: Send` for unrestricted cross-thread destruction or a documented restriction on which thread may close the handle. They retain `Db: Sync` for shared calls."
+          },
+          {
+            "id": "R13-F2",
+            "status": "resolved",
+            "note": "Both close clauses now wait only for reads of keys still borrowed from the handle. The case explicitly allows a caller-owned copy to outlive `db_close`."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R14-F1",
+            "dimension": "sufficiency",
+            "severity": "blocker",
+            "location": "skills/rust-idioms/references/ffi.md:65 and evaluations/rust-idioms/cases.json:105",
+            "evidence": "For the existing `&mut Db` implementation, the case requires callers to \u201ckeep other calls on that handle out until each returns.\u201d The reference gives the same exclusion rule. Neither asks whether successive exclusive calls may run on different threads. In a local Rust 1.99.1 probe, rustc rejected passing `&mut Db` containing an `Rc<RefCell<usize>>` cursor to one scoped worker (E0277), even with an immediate join.",
+            "effect": "An agent can advise the customer to put a mutex around calls from two C threads and close on the creator thread. That serializes use of the handle, but a cursor shared through `Rc<RefCell<_>>` can still race with a creator-thread alias outside the caller\u2019s mutex. The raw C pointer bypasses the trait check that Rust applied in the probe.",
+            "proposed_change": "Qualify the existing exclusion sentence in both files. If successive calls taking `&mut Db` may run on different threads, check `Db: Send` as well as requiring caller-side exclusion. Otherwise document thread confinement for those calls. The existing case can exercise this without a new fixture."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both round 13 fixes hold. One soundness condition remains open for serialized calls that move exclusive access between threads. I checked the trait behavior with the installed compiler and reviewed the cases as specifications. No files were changed."
+      },
+      "reviewer_seconds": 94.7,
+      "author_responses": [
+        {
+          "id": "R14-F1",
+          "response": "fixed",
+          "note": "The exclusion sentence now adds: if successive calls may come from different threads, the handle must also be Send, or the documentation confines it to one thread. The case requires the same for serialized calls from two threads."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 15,
+      "skill_hashes": {
+        "SKILL.md": "6d13a56411cd09724460adc930445bed047681868ecbea76112d73e8a353af63",
+        "references/canonical-notes.md": "57c2079a7b2612db0eba038498683852cbe36e8e6a9ada423fd9c4e9fdef6571",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "322e137e1949554264f2ca74e2677a9b1d2063d8a676e2d8288dd97063de002a",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "87af0f20ecbecafb2e223cf131fdaf746ec08ebdcea58061e65ab7e90fa7cd58",
+        "evaluations/cases.json": "242426ceac61c75e26dcf4a79db240df79ff045d28ce818ccb775ce0bb5aac33"
+      },
+      "entry_words": 546,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R14-F1",
+            "status": "resolved",
+            "note": "The FFI reference now requires `Db: Send` when successive exclusive calls can move between threads and gives thread confinement as the fallback. The case requires `Send` for the customer's two-thread use. A Rust 1.99.1 type check confirmed that `&mut Db` fails the `Send` bound when `Db` contains `Rc<RefCell<u32>>`."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R15-F1",
+            "dimension": "sufficiency",
+            "severity": "blocker",
+            "location": "skills/rust-idioms/references/ffi.md:65 and evaluations/rust-idioms/cases.json:105",
+            "evidence": "The reference requires the caller to \u201ckeep every other call on that handle out until it returns\u201d and adds that \u201cthe handle must also be `Send`.\u201d The case uses the same conditions. The installed Rust 1.99.1 `core::sync::atomic` documentation defines a data race by the absence of a happens-before relationship between conflicting accesses and explains that relaxed operations synchronize only the atomic itself.",
+            "effect": "A C caller could wait for a relaxed atomic flag indicating that the first `next_key` returned before starting the second. An agent could approve that handoff for a `Send` handle under the stated conditions. The flag leaves the two threads' ordinary cursor writes unordered, so those writes constitute a data race even if the calls occur at different times.",
+            "proposed_change": "Replace the cross-thread exclusion clause in both files with a requirement that the caller synchronize exclusive access across threads, for example by holding the same caller-side mutex around each call, so one call's cursor accesses happen before the next's. Keep the `Db: Send` check and thread-confinement alternative. The existing case can check this condition."
+          }
+        ],
+        "all_ten": false,
+        "summary": "R14-F1 is resolved. One blocker remains in the caller contract for handing exclusive access between threads. The review used local compiler diagnostics and standard-library documentation. The evaluation cases were assessed as specifications. All files remained unchanged."
+      },
+      "reviewer_seconds": 71.6,
+      "author_responses": [
+        {
+          "id": "R15-F1",
+          "response": "fixed",
+          "note": "The exclusion clause now requires synchronization that orders each call before the next, such as one caller-side mutex held around every call, and notes that waiting on a relaxed flag does not. The Send check and the thread-confinement alternative are kept. The case requires the same."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 16,
+      "skill_hashes": {
+        "SKILL.md": "6d13a56411cd09724460adc930445bed047681868ecbea76112d73e8a353af63",
+        "references/canonical-notes.md": "57c2079a7b2612db0eba038498683852cbe36e8e6a9ada423fd9c4e9fdef6571",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "b27eb09432c8432ee8855e44fb07728efd8feeed51e22d2e37e4882042627018",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "87af0f20ecbecafb2e223cf131fdaf746ec08ebdcea58061e65ab7e90fa7cd58",
+        "evaluations/cases.json": "996182a80ea1a1e1a9eb691c22f4344fb324f2593579718d477588856db25bbb"
+      },
+      "entry_words": 546,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R15-F1",
+            "status": "resolved",
+            "note": "The FFI reference and the overlapping-handle-calls case both require a happens-before relationship between successive exclusive calls from different threads. Holding the same caller-side mutex around each call satisfies that requirement. The reference explicitly rules out a relaxed flag alone, consistent with the installed Rust atomic-ordering documentation. It also retains the `Db: Send` requirement and the thread-confinement alternative."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Round 16 closes the remaining finding. I found no regression from the edit or previously missed blocker. I reviewed all 12 evaluation cases as specifications and did not run a behavioral trial."
+      },
+      "reviewer_seconds": 59.3
     }
   ]
 }
