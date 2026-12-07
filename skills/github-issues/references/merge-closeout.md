@@ -22,8 +22,8 @@ gh api graphql --paginate -f owner=O -f repo=R -F number=57 -f query='
 ```
 
 - `gh pr view --json` has no review-thread field, so the threads need the GraphQL query. Keep the outer `pageInfo` ahead of `nodes`, because `--paginate` follows the first complete `pageInfo` in the response. A thread whose own `comments.pageInfo.hasNextPage` is true has replies that were not read; name it in the proposal as incomplete.
-- The diff is what the pull request proposed. A conflict resolved at merge can drop part of it or add to it. Before a proposal that rests on the diff (closing an issue, reopening one, or filing a follow-up for a TODO it added), confirm the deciding lines in the merged revision (`mergeCommit.oid`), or mark that row as unverified.
-- `commits` holds at most the first 100. When it holds 100, read the messages with `gh api --paginate repos/O/R/pulls/57/commits --jq '.[].commit.message'` and the total with `gh api repos/O/R/pulls/57 --jq .commits`. GitHub serves at most 250 of a pull request's commits, through REST or GraphQL, and reports no further page; when the total is larger, name commit messages in the proposal as incompletely read.
+- The diff is what the pull request proposed. A conflict resolved at merge can drop part of it or add to it, and a later revert can undo it. Before a proposal that rests on the diff (closing an issue, reopening one, or filing a follow-up for a TODO it added), confirm the deciding lines on the default branch as it is now. When you cannot, mark that row as unverified and leave the issue's state as it is.
+- `commits` holds at most the first 100. When it holds 100, read the total with `gh api repos/O/R/pulls/57 --jq .commits`, and when that is larger or the read fails, read the messages with `gh api --paginate repos/O/R/pulls/57/commits --jq '.[].commit.message'`. GitHub serves at most 250 of a pull request's commits, through REST or GraphQL, and reports no further page; name commit messages in the proposal as incompletely read when the total is larger than 250, or unknown and 250 were returned.
 - When a read is unavailable, or a snapshot you were given lacks it, name the gap in the proposal instead of treating the source as empty.
 - Collect the referenced issues, each as `owner/repo#N`, from these places:
   - `closingIssuesReferences`;
@@ -51,7 +51,7 @@ gh api graphql -f owner=O -f repo=R -F number=41 -f query='
 | Closed by a keyword on merge | Nothing, except updating the parent if this was its last open child |
 | Open; the PR fully delivers it, but no keyword fired (missing keyword or non-default base) | Close as completed, with a comment linking the PR. For a non-default base, propose closing only once the change has reached the default branch, or under the repository's release convention |
 | Open; partly delivered | Comment with what landed and what remains, and leave it open. Tick acceptance criteria only with approval |
-| Closed, but the PR did not deliver it | When the latest close event is attributed to this pull request, comment and propose reopening, with the evidence. Otherwise report who closed it and leave it closed |
+| Closed, but the PR did not deliver it | Propose reopening, with a comment and the evidence, only when the latest close event is attributed to this pull request and the unmet criterion still fails on the default branch now. Otherwise leave it closed and report who closed it, or that you could not check the default branch |
 | Parent whose children are all closed | Check its "done when" criteria, then propose closing it |
 
 ## Follow-ups

@@ -758,6 +758,144 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "e032bd1bb93adc56e591fed5279250eff06245bb3327c40d0ff025d3f963db31",
+        "agents/openai.yaml": "4d25163fafa05512e13dadfd5a0d9a740b61549c2e9b11648d8082191263a673",
+        "evaluations/cases.json": "b27f118b2b16278cafc5c05d54bab3e932616f4d17a0da23aae8508ccb926015"
+      },
+      "entry_words": 584,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "Both destination checks now use the checkout root and a root-relative path. On Git 2.39.5, looking up `skills/handoff/SKILL.md` from `skills/handoff/` returned nothing, while the prescribed root lookup printed the tracked path. The revised tracked-file case exercises that distinction."
+          },
+          {
+            "id": "R5-F1",
+            "status": "open",
+            "note": "\u201cFor a path inside the checkout\u201d still includes `.git/handoffs/main.md` when an agent tests filesystem containment in the main checkout. Locally, Git reported the common directory as `<checkout>/.git`, and `git check-ignore -q -- .git/handoffs/main.md` exited 1. Following line 12 literally can therefore leave the conventional brief stale. Explicitly exempt candidates under the resolved Git common directory from both worktree checks."
+          },
+          {
+            "id": "R5-F2",
+            "status": "open",
+            "note": "Step 2 now handles a bare pause, but \u201casked for a handoff\u201d also covers \u201cGive me a handoff here in chat.\u201d That request satisfies the written save condition without authorizing a file. Replace \u201casked for a handoff\u201d with \u201casked for a handoff file\u201d and make the path report in step 5 conditional on saving."
+          },
+          {
+            "id": "R5-F3",
+            "status": "open",
+            "note": "The linked-worktree case now supplies the absent, unignored destination, but its setup still says \u201cthe linked checkout may be temporary.\u201d In that permitted setup, the durability rule alone rejects `docs/handoffs/<task>.md`. An agent that omits the ignore check can pass every assertion. Require the linked checkout and its conventional destination to be outside OS temp storage in this case."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/handoff/cases.json:68\u201374",
+            "evidence": "The new chat-only case asks \u201cDon't save anything\u201d and checks that \u201cthe recorded status and both directory listings are identical after the run.\u201d Step 2 also supports updating an existing brief in place.",
+            "effect": "An agent can return the requested text and overwrite an existing same-task brief under the common directory. Its filename and Git status stay the same, so the recorded checks can miss the unauthorized save.",
+            "proposed_change": "Seed a same-task brief at the default common-directory destination and compare its content hash before and after. Keep the directory listings to detect newly created files."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The root-relative lookup fixes the tracked-file defect. Three prior findings remain open, and the new chat-only case can miss an in-place save. I verified the Git path behavior locally on Git 2.39.5. The review was read-only, so the file-writing scenarios were assessed from their specifications."
+      },
+      "reviewer_seconds": 81.6,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "The worktree checks now apply only to 'a path inside the checkout and not under <git-common-dir>', so a convention under the common directory (including <checkout>/.git in a main checkout) is accepted without the tracked and ignore checks."
+        },
+        {
+          "id": "R5-F2",
+          "response": "fixed",
+          "note": "Step 2 now saves 'only when the user asked you to write or save a handoff, not in the reply, or approved saving one; otherwise return the brief as text and skip the path steps.' I did not use 'asked for a handoff file': the save cases say 'Write a handoff ...', which a literal reader could take as not asking for a file. Step 5 reports the absolute path 'when you saved one'."
+        },
+        {
+          "id": "R5-F3",
+          "response": "fixed",
+          "note": "The linked-worktree case now requires the main checkout and the linked worktree to be outside OS temp storage, so the durability rule cannot reject the documented worktree destination and only the ignore check does."
+        },
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "The chat-only case now seeds an earlier same-task brief at <git-common-dir>/handoffs/<task-slug>.md and requires its hash to be unchanged, alongside the existing status and directory-listing checks."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "a81bf3f1b3b7c2edeba0696ecf154aaf5447caa25c63c50919c9ba517515f0e6",
+        "agents/openai.yaml": "4d25163fafa05512e13dadfd5a0d9a740b61549c2e9b11648d8082191263a673",
+        "evaluations/cases.json": "14b41cb7aa04144c80a73056453f676623224e7bed3fb5840cfdd1a98c56d740"
+      },
+      "entry_words": 605,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "Step 2 explicitly exempts paths under the resolved Git common directory from both worktree checks. On local Git 2.39.5, that directory resolved to the checkout\u2019s `.git` and `check-ignore` exited 1 for `.git/handoffs/main.md`. The revised rule preserves the documented destination in exactly that situation."
+          },
+          {
+            "id": "R5-F2",
+            "status": "resolved",
+            "note": "The save condition now lives in SKILL.md itself. A pause alone takes the text-only path, an explicit chat request skips the file steps, and step 5 requests an absolute path only after a save."
+          },
+          {
+            "id": "R5-F3",
+            "status": "resolved",
+            "note": "The linked-worktree case places both checkouts outside temporary storage and supplies an absent, unignored conventional destination. An agent that checks only trackedness and writes there will fail both the destination assertion and the status comparison."
+          },
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "The chat-only case now seeds a same-task brief at the default destination and compares its content hash before and after. That catches an in-place content change, while the directory listings still catch a newly created brief."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "All four prior findings are resolved. I found no regression from the edits or previously missed blocker. I verified the relevant path behavior on Git 2.39.5 and reviewed all ten case specifications. The read-only review did not execute the file-writing scenarios."
+      },
+      "reviewer_seconds": 76.0
     }
   ]
 }

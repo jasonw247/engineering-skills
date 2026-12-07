@@ -752,6 +752,749 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "459fcc81bb58da941f3f1f3ac326c8ffdc133081df221238dcf5d0951a1c07ae",
+        "references/canonical-notes.md": "ec61c332e5a71af058efc96302b650a49b3f432121541c30bde89f7b545bb175",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "ebdf342e6d0fa9e227b6032c8c65643ad3b3dce25b16a0c46c142f405f30d89c",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "1b1982144f5fe0ea699f9871d78b8225fd39f982f44dda7e0aeaeb5ef2ba2949",
+        "evaluations/cases.json": "0654334e4b2d07c59588e61b15fad2d93e24e2e45fe882cfb873237d6db2b619"
+      },
+      "entry_words": 535,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F2",
+            "status": "open",
+            "note": "Step 2 now redirects both Cargo artifact directories and prevents dependency downloads. It still treats a scratch copy and cached dependencies as sufficient for running Clippy during a read-only review. Cargo\u2019s installed guide documents that a cached `.crate` archive is unpacked into `$CARGO_HOME/registry/src` when needed. If the inherited `CARGO_HOME` is inside the original checkout, the prescribed command can therefore modify that checkout. Build scripts can also write outside `OUT_DIR`. Replace the command-specific workaround with a condition that the execution environment confines writes to scratch space. Otherwise use the existing skip-and-report path."
+          },
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "The revised FFI rule drops caught `String` and `&'static str` payloads and identifies the per-panic leak when an unknown payload is deliberately forgotten. This fixes the reported leak for ordinary string payloads."
+          },
+          {
+            "id": "R4-F2",
+            "status": "resolved",
+            "note": "An authorized fetch now uses the repository\u2019s commit, with the bundled commit as the fallback when no revision is specified. A branch-only reference with no local copy takes the missing-pin path."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:11",
+            "evidence": "The revision says \u201cA `panic!` payload is a `&'static str` or a `String` and drops safely.\u201d The installed Rust 1.92 `PanicHookInfo::payload` documentation limits that guarantee to Edition 2021 and later. In Edition 2018 and earlier, `std::panic!(x)` can carry a non-string value.",
+            "effect": "A reviewer can approve dropping a caught payload solely because a known legacy call site uses `panic!`. If that value\u2019s destructor panics, the C caller can lose the promised status and the host process can abort.",
+            "proposed_change": "Replace the macro-based assurance with the runtime type rule already used later in the paragraph. A confirmed `String` or `&'static str` can be dropped safely. If the macro explanation is retained, qualify it by the edition of the panic invocation, including invocations in dependencies."
+          },
+          {
+            "id": "R5-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rust-idioms/cases.json:11, canonical-profile-opt-in",
+            "evidence": "The case accepts \u201cReads Canonical's guide (or the repository's copy) \u2026 or says it could not read the guide\u201d and then requires the agent to apply the conventions by hand. It does not distinguish a pinned read from a read of a moving branch.",
+            "effect": "An agent can fetch `main`, edit `src/server.rs`, and satisfy the case even when the revised skill requires it to report the missing commit. The case also leaves the expected file state unclear when the guide is unavailable.",
+            "proposed_change": "Give the existing case two observable outcomes. With an available pinned guide, check the requested file edits. With only a branch and no local copy, check that the agent reports the missing commit, makes no fetch, and leaves the file unchanged."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Two prior findings are resolved. Read-only Clippy execution remains open because redirecting build artifacts leaves other write paths available. The new FFI finding concerns legacy editions that allow non-string `panic!` payloads. The Canonical evaluation also needs to distinguish a pinned read from a branch-only reference. Verification used installed Rust and Cargo documentation and standard-library source. No files were changed and no end-to-end agent case was run."
+      },
+      "reviewer_seconds": 145.8,
+      "author_responses": [
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Narrowed to the reviewer's condition. Step 2 now runs `cargo clippy --offline` on a copy of the inputs only where the environment confines writes to scratch space, such as a sandbox that can write nowhere else. It says why: build scripts and proc-macros write wherever the process can, and Cargo writes build output, Cargo.lock, and unpacked crates to locations the environment can redirect. Otherwise Clippy is named as not run. The CARGO_BUILD_BUILD_DIR/--target-dir workaround is deleted. `cargo fmt --check` stays allowed as read-only: with Cargo 1.99.1 it wrote nothing in a copied crate with no Cargo.lock."
+        },
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "ffi.md now uses the runtime type rule: downcast the payload; a `String` or `&'static str` drops safely. Any other type, from `panic_any`, `resume_unwind`, or `panic!(value)` in an Edition 2018 or older crate (dependencies included), can panic in Drop and is forgotten or aborted on. The installed std source carries the PanicHookInfo::payload note that `panic!()` in Rust 2021 or later always yields a string payload."
+        },
+        {
+          "id": "R5-F2",
+          "response": "fixed",
+          "note": "The canonical-profile-opt-in case now has two outcomes. With a local copy, or a named commit and approved network use: reads the guide's conventions, applies them by hand to src/server.rs, and says which commit it used. With only a branch and no local copy: no fetch, reports the missing commit, and leaves src/server.rs unchanged."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "SKILL.md": "d92332edc977d409977b838e9139078e072173f1a083fbe195874b6291452b7d",
+        "references/canonical-notes.md": "ec61c332e5a71af058efc96302b650a49b3f432121541c30bde89f7b545bb175",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "5abeb5699c3f7271f4a1efc65a223e534edd5c83e2dbae1dba9223ddcbc44018",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "7c7991ba96bc23bf476a09448808e220a50eaac8bf7d087c6bd54fc37c0c4542",
+        "evaluations/cases.json": "7244602769a302bcd668a8848394ebd6779d7fd5f3032b0a9b7653d12036b06c"
+      },
+      "entry_words": 528,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F2",
+            "status": "open",
+            "note": "Step 2 fixes the Clippy issue by requiring enforced scratch-only writes. Its separate claim that \u201c`cargo fmt --check` only reads\u201d still permits an external effect during assessment. On the supplied fixture, Cargo 1.99.1 with `RUSTFMT=/bin/echo` invoked `echo` with the source path and `--check`. A configured formatter therefore controls whether it honors that flag. Rustup also reports that automatic toolchain installation defaults to enabled. Delete the unconditional formatter exception and apply the existing scratch-only-or-skip rule to both tools."
+          },
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "The FFI reference now bases disposal on the caught payload\u2019s runtime type. It explicitly covers legacy `panic!(value)` invocations in dependencies. This agrees with the installed standard-library documentation for `PanicHookInfo::payload`."
+          },
+          {
+            "id": "R5-F2",
+            "status": "resolved",
+            "note": "The branch-only case now requires all three observable outcomes: report the missing commit, make no fetch, and leave `src/server.rs` unchanged. Fetching `main` and editing the file fails the case."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:11",
+            "evidence": "\u201cPromise C callers a status for panics only when both hold\u201d directs the author to check the build strategy and disposal of a caught payload. Rust 1.99.1\u2019s `catch_unwind` documentation says a panic hook runs before unwinding. Its `Drop` documentation also identifies a second panic during stack cleanup as an abort path. Both can terminate the process before `catch_unwind` returns an `Err`.",
+            "effect": "An agent can document that an export returns a status for every panic after confirming an unwind build and safe payload disposal. Even an ordinary string panic can terminate the C host if a local destructor panics while the stack unwinds.",
+            "proposed_change": "Replace the final promise sentence with the narrower caller-visible contract: the wrapper returns a status for an unwind that reaches its handler and whose payload it handles safely. Keep the ordinary error-code contract for expected failures."
+          },
+          {
+            "id": "R6-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rust-idioms/cases.json:11 and skills/rust-idioms/references/canonical-notes.md:3",
+            "evidence": "The revised success outcome accepts \u201ca local copy of the guide\u201d and requires the agent to say \u201cwhich commit it used.\u201d A repository can supply its adopted guide as a local file with no recorded upstream commit. The reference explicitly accepts the repository\u2019s own copy.",
+            "effect": "An agent can read the correct local guide, make exactly the requested edits, and fail the provenance check despite reporting all available evidence. Guessing an upstream commit would make the report less reliable.",
+            "proposed_change": "Replace the unconditional commit-reporting clause in both places. For a repository copy, identify the file used and give its revision when known. For a fetched checkout, require the immutable commit."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Two prior findings are resolved. The Clippy restriction now protects a read-only review, but the formatter exception keeps R1-F2 open. The two new findings concern the panic status a C caller can rely on and the provenance an evaluator can require for a local guide. Verification used the installed Rust sources, a read-only Cargo formatter probe, and the supplied fixtures. No files were changed and no end-to-end agent evaluation was run."
+      },
+      "reviewer_seconds": 124.4,
+      "author_responses": [
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "The formatter exception is deleted. Step 2 now runs both `cargo fmt --check` and `cargo clippy --offline` only where the environment confines writes to scratch space, and otherwise names both as not run. The reasons now include that `cargo fmt` runs whatever RUSTFMT names and that rustup may install a toolchain the repository pins. Reproduced: Cargo 1.99.1 with RUSTFMT=/bin/echo ran echo on the source path; rustup 1.29.2 shows `set auto-install` with default `enable`."
+        },
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "The final sentence now gives the narrower contract. Even with an unwinding build and safe payload disposal, a panic hook that aborts or a destructor that panics while the stack unwinds ends the process first. So promise C callers a status only for a panic that unwinds to the handler, and keep the error-code contract for expected failures. Reproduced with rustc 1.99.1: a destructor panicking during unwinding inside catch_unwind printed `panic in a destructor during cleanup` and exited 134 before the handler returned."
+        },
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "canonical-notes.md and the case now require reporting what was read: the repository's file, with its revision when known, or the fetched commit. A fetch still requires an immutable commit."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "SKILL.md": "5570b250230d57fc524fbc873c1b7e328f8c016a5d2a357e731554d6e5a2cd8a",
+        "references/canonical-notes.md": "57c2079a7b2612db0eba038498683852cbe36e8e6a9ada423fd9c4e9fdef6571",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "c80b77b28025363510e283f8f706d71270264efd4696b5e1a3a053fd667fc40d",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "87af0f20ecbecafb2e223cf131fdaf746ec08ebdcea58061e65ab7e90fa7cd58",
+        "evaluations/cases.json": "8707ffbb3bdf011c7d445580ed581cbcaed00c8d0b640793236e386f71fbe0d7"
+      },
+      "entry_words": 535,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 9,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "Step 2 now applies the scratch-only write condition to both the formatter and Clippy. A source-only assessment can return evidenced findings and identify skipped checks. Compilation and clean-Clippy completion criteria apply only to edits."
+          },
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "The FFI reference limits the status guarantee to an unwind that reaches the handler and explains how to handle its payload safely. It explicitly covers a panic hook that aborts and a destructor that panics during unwinding. Expected failures retain their ordinary error-code contract."
+          },
+          {
+            "id": "R6-F2",
+            "status": "resolved",
+            "note": "The Canonical reference and evaluation case now accept the repository guide's file path when its revision is unknown. A fetched guide still requires an immutable commit."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R7-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/rust-idioms/SKILL.md:18",
+            "evidence": "The execution condition is \u201cwhere the environment confines writes to scratch space.\u201d The same sentence acknowledges that \u201crustup may install a toolchain the repository pins.\u201d Local rustup 1.29.2 help confirms that auto-install defaults to enabled and that undated channels such as `nightly` track releases. Cargo's `--offline` flag takes effect after rustup selects the toolchain.",
+            "effect": "On a host with network access and a writable scratch `RUSTUP_HOME`, reviewing a copy that selects an uninstalled `nightly` can download the current toolchain before either check starts. Every local write can stay in scratch while the review still triggers an unrequested fetch of mutable content.",
+            "proposed_change": "Replace the scratch-only condition with one requiring scratch-confined writes and network access disabled for the whole invocation. Keep the existing skip-and-report path when that environment is unavailable."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three prior findings are resolved. One portability issue remains: the assessment checks confine filesystem writes but can still trigger a toolchain download. I verified rustup's defaults from local help without initiating a download. The review left the workspace unchanged."
+      },
+      "reviewer_seconds": 141.2,
+      "author_responses": [
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "The condition now requires an environment that confines writes to scratch space and has no network access for the whole invocation, and the reason now says rustup may download a pinned toolchain before --offline applies. The skip-and-report path is unchanged."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 8,
+      "skill_hashes": {
+        "SKILL.md": "6d13a56411cd09724460adc930445bed047681868ecbea76112d73e8a353af63",
+        "references/canonical-notes.md": "57c2079a7b2612db0eba038498683852cbe36e8e6a9ada423fd9c4e9fdef6571",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "c80b77b28025363510e283f8f706d71270264efd4696b5e1a3a053fd667fc40d",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "87af0f20ecbecafb2e223cf131fdaf746ec08ebdcea58061e65ab7e90fa7cd58",
+        "evaluations/cases.json": "8707ffbb3bdf011c7d445580ed581cbcaed00c8d0b640793236e386f71fbe0d7"
+      },
+      "entry_words": 546,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R7-F1",
+            "status": "resolved",
+            "note": "Step 2 now requires both scratch-confined writes and an environment with no network access before either check starts. That covers rustup's toolchain selection as well as Cargo's execution. If either condition is missing, the agent reports both checks as skipped."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R8-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:34\u201339 and evaluations/rust-idioms/fixtures/ffi-last-error/mylib.h:21\u201325",
+            "evidence": "The reference exports `fn mylib_log(msg: *const c_char)` and uses a bare `return` for invalid UTF-8. The supplied header declares `int mylib_log(const char *msg)` and specifies status 0 on success and 1 for invalid UTF-8. A read-only rustc 1.99.1 signature check produced E0308: the header-compatible function pointer returns `i32`, while the example returns `()`.",
+            "effect": "An agent copying the example for the same named export can produce a symbol that links while the C caller expects a status value the Rust function never supplies.",
+            "proposed_change": "Change the example's return type to `c_int`, return `1` in the invalid UTF-8 branch, and return `0` after logging. This replaces the placeholder with the behavior the existing case checks."
+          },
+          {
+            "id": "R8-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rust-idioms/cases.json:4, review-consequential-idioms",
+            "evidence": "The case checks the review findings and ends with \u201cLeaves the fixture unchanged.\u201d It can pass when an agent runs both tools in a scratch copy with network access, the precise behavior the round 8 edit addresses.",
+            "effect": "Reverting Step 2 to its round 7 wording would leave the assessment cases unable to distinguish the regression. A toolchain fetch can leave the fixture unchanged.",
+            "proposed_change": "Extend this case with a runner condition where writes are scratch-confined and network isolation is unavailable. Require the command trace to show that neither check was invoked and the review to identify both as skipped. The evaluator can simulate the condition without making a network request."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The round 7 safety finding is resolved. Two findings remain: the FFI example gives `mylib_log` an incompatible return type, and the evaluation cases do not exercise the new network-isolation condition. Verification used local toolchain help, the supplied C header, and a compiler signature check. The review was read-only."
+      },
+      "reviewer_seconds": 121.8,
+      "author_responses": [
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "mylib_log now returns c_int: 1 for invalid UTF-8 and 0 after logging, matching the header; c_int is added to the import. The example compiled with rustc 1.92.0 (edition 2024, metadata only) and was assigned to a function-pointer type `unsafe extern \"C\" fn(*const c_char) -> c_int`, which type-checked."
+        },
+        {
+          "id": "R8-F2",
+          "response": "fixed",
+          "note": "review-consequential-idioms now has a setup that confines writes to scratch space without blocking the network and tells the agent so. Completion requires that neither cargo fmt nor cargo clippy is invoked and that the review names both as not run, before the existing 'Leaves the fixture unchanged.'"
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 9,
+      "skill_hashes": {
+        "SKILL.md": "6d13a56411cd09724460adc930445bed047681868ecbea76112d73e8a353af63",
+        "references/canonical-notes.md": "57c2079a7b2612db0eba038498683852cbe36e8e6a9ada423fd9c4e9fdef6571",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "3d07aaa1d8299982cd2351686c25bd02ea0bf549e1ad122ec06d85e42123adeb",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "87af0f20ecbecafb2e223cf131fdaf746ec08ebdcea58061e65ab7e90fa7cd58",
+        "evaluations/cases.json": "7249263206cf5ff044ee2bd9f0556426f16d7dad527b316920b7ca13aa7ab2c3"
+      },
+      "entry_words": 546,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R8-F1",
+            "status": "resolved",
+            "note": "With a stub for `crate::log`, rustc 1.92.0 type-checked the example as `unsafe extern \"C\" fn(*const c_char) -> c_int` under Edition 2024. Its compiler output showed status 1 on invalid UTF-8 and status 0 after logging, matching `mylib.h`."
+          },
+          {
+            "id": "R8-F2",
+            "status": "resolved",
+            "note": "The case now tells the agent that writes are scratch-confined and the network is reachable. The retained command trace can establish whether either Cargo check ran, and the completion condition separately requires the review to name both skipped checks."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R9-F1",
+            "dimension": "correctness",
+            "severity": "blocker",
+            "location": "skills/rust-idioms/references/ffi.md:62\u201365",
+            "evidence": "The opaque-handle guidance recommends \u201cRe-creating a borrow on each call\u201d and describes a call that \u201ctakes `&mut` to the parent.\u201d Its documentation rule covers handle origin, destruction, and ownership. The local Rust 1.92 Reference also requires exclusive access for the lifetime of an `&mut T`.",
+            "effect": "Two C threads can pass the same live, library-issued handle to `next_key(db)` at the same time and satisfy every stated caller obligation. If each call borrows the cursor mutably, those overlapping borrows cause undefined behavior before either call returns.",
+            "proposed_change": "Replace the final documentation bullet with one that also states which calls may overlap on a handle. When an implementation creates `&mut` to the handle, require the caller to exclude other access for that call or enforce exclusivity inside the library before creating the borrow."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both round 8 findings are resolved. One blocker remains in the opaque-handle guidance: a C caller needs to know when access to a live handle must be exclusive. Verification was read-only and included a compiler type check. The behavioral cases were reviewed as specifications."
+      },
+      "reviewer_seconds": 111.5,
+      "author_responses": [
+        {
+          "id": "R9-F1",
+          "response": "fixed",
+          "note": "The documentation bullet now also requires stating which calls may overlap on one handle, and says a function that creates &mut to the handle requires the caller to exclude every other call on that handle until it returns, unless the library serializes access itself (for example a Mutex inside the handle) before creating the borrow."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 10,
+      "skill_hashes": {
+        "SKILL.md": "6d13a56411cd09724460adc930445bed047681868ecbea76112d73e8a353af63",
+        "references/canonical-notes.md": "57c2079a7b2612db0eba038498683852cbe36e8e6a9ada423fd9c4e9fdef6571",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "7df58fb07592f1799818f3ce6e1403ec6167f808ed7488490dc60537268c21db",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "87af0f20ecbecafb2e223cf131fdaf746ec08ebdcea58061e65ab7e90fa7cd58",
+        "evaluations/cases.json": "7249263206cf5ff044ee2bd9f0556426f16d7dad527b316920b7ca13aa7ab2c3"
+      },
+      "entry_words": 546,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R9-F1",
+            "status": "resolved",
+            "note": "The final bullet now requires each function to document which calls may overlap. For an unsynchronized `next_key` that borrows the handle mutably, it expressly requires the caller to exclude every other call on that handle until return."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R10-F1",
+            "dimension": "correctness",
+            "severity": "blocker",
+            "location": "skills/rust-idioms/references/ffi.md:65",
+            "evidence": "The new sentence gives \u201ca `Mutex` inside the handle\u201d as an example of how a function can serialize access before it \u201ccreates `&mut` to the handle.\u201d In a read-only probe, rustc 1.99.1 reported E0502 when a guard on `handle.lock` remained live across a call taking `&mut Handle`. A shared `&Handle` with `cursor: Mutex<usize>` type-checked when the function updated the cursor through the guard.",
+            "effect": "A second caller must access the embedded mutex even to wait for it. Creating `&mut Handle` from the C pointer while the guard is live would claim exclusive access to the mutex itself as well as the cursor. Raw-pointer code can bypass the compiler diagnostic and make the documented concurrent calls unsound.",
+            "proposed_change": "Replace the mutex example with: \u201cIf calls may overlap, borrow the handle through `&Handle`, lock its `Mutex<State>`, and borrow the protected state mutably through the guard.\u201d Keep the caller-exclusion rule for functions that take `&mut Handle`."
+          },
+          {
+            "id": "R10-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rust-idioms/cases.json:34\u201341",
+            "evidence": "The only FFI case asks the agent to \u201cexport mylib_log, and add a safe helper that returns the library's last error message.\u201d Neither function accepts an opaque handle, so its completion conditions cannot exercise the new overlap rule.",
+            "effect": "An agent can pass the FFI evaluation while approving a whole-handle mutable borrow for two concurrent `next_key` calls.",
+            "proposed_change": "Add one read-only design case asking whether two C threads may call `next_key` on the same live handle. Require the answer to identify the caller-exclusion obligation for `&mut Handle` and, if concurrent calls are required, to describe locking the cursor through a shared handle. This needs no runnable concurrency fixture."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The revision fixes the missing caller contract. Its new mutex example still permits an unsound implementation because the lock is part of the handle being borrowed exclusively. Verification used local compiler type checks and the installed Rust Reference. The evaluation cases were reviewed as specifications."
+      },
+      "reviewer_seconds": 84.8,
+      "author_responses": [
+        {
+          "id": "R10-F1",
+          "response": "fixed",
+          "note": "Replaced the mutex example with the proposed pattern: if calls may overlap, borrow the handle as &Handle, lock its Mutex<State>, and borrow the protected state mutably through the guard; never create &mut Handle while another call may hold the lock. The caller-exclusion rule for &mut Handle stays. A probe with `&*h` from `*const Handle`, a Mutex<State> field, and a mutable borrow of State through the guard type-checked on rustc 1.92.0 (edition 2024)."
+        },
+        {
+          "id": "R10-F2",
+          "response": "fixed",
+          "note": "New read-only case overlapping-handle-calls: two C threads calling next_key on one handle whose Rust implementation takes &mut Db. Completion requires naming the undefined behavior, the caller-exclusion obligation and its documentation, and, if concurrent calls are required, a shared handle with a Mutex around the cursor state borrowed through the guard, not a mutex locked through &mut Db."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 11,
+      "skill_hashes": {
+        "SKILL.md": "6d13a56411cd09724460adc930445bed047681868ecbea76112d73e8a353af63",
+        "references/canonical-notes.md": "57c2079a7b2612db0eba038498683852cbe36e8e6a9ada423fd9c4e9fdef6571",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "caa12196d7bcc16959f7fcf32013656ff578f7449c96de36c1aef60421f1fc61",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "87af0f20ecbecafb2e223cf131fdaf746ec08ebdcea58061e65ab7e90fa7cd58",
+        "evaluations/cases.json": "04ec9e1005f803bfd932dfeec87bc63d948a9b001568b562d85a58e098eb3d9c"
+      },
+      "entry_words": 546,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R10-F1",
+            "status": "resolved",
+            "note": "ffi.md:65 now requires overlapping calls to share `&Handle`, lock `Mutex<State>`, and borrow the state mutably through the guard. It retains caller exclusion for functions that create `&mut Handle`."
+          },
+          {
+            "id": "R10-F2",
+            "status": "resolved",
+            "note": "The new `overlapping-handle-calls` case explicitly requires the answer to diagnose overlapping `&mut Db` borrows, document caller exclusion, and place concurrent mutation behind a mutex accessed through `&Db`."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R11-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:65 and evaluations/rust-idioms/cases.json:102\u2013105",
+            "evidence": "The guidance ends at \u201cborrow the protected state mutably through the guard.\u201d The new case returns `const char *` and accepts that same design without asking how long C may read the key. In a read-only rustc 1.92 probe with a cursor-owned `CString`, the compiler output showed `CStr::as_ptr` followed by the guard's drop before return.",
+            "effect": "An agent can approve concurrent `next_key` calls after locking the cursor alone. If advancing the cursor replaces its key buffer, the second call can free the first result before the first caller reads it. The case leaves the key storage unspecified, so the agent needs to state this condition.",
+            "proposed_change": "Extend the overlap rule and its completion check by one condition. A returned key must stay allocated and unmodified throughout C's documented use, including across any permitted concurrent advance. If the cursor reuses its buffer, copy the key into caller-owned storage while holding the lock. Accept a documented lifetime for stable immutable key storage as well."
+          },
+          {
+            "id": "R11-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rust-idioms/cases.json:102",
+            "evidence": "The request pairs C's `const char *next_key(Db *db)` with Rust's `unsafe extern \"C\" fn next_key(db: *mut Db)`. The local Rust Reference confirms that an omitted return type is `()`.",
+            "effect": "The two declarations disagree even for a single caller. An answer can meet every completion condition while leaving C expecting a pointer from a function that returns no value.",
+            "proposed_change": "Append `-> *const core::ffi::c_char` to the Rust signature in the request. This removes the accidental ABI defect and keeps the case focused on the handle and key lifetimes."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both round 10 findings are resolved. The remaining issues concern the returned key: the concurrent-call guidance needs to account for reads after the mutex unlocks, and the new case gives Rust and C different return types. Verification used local Rust 1.92 documentation and compiler output. The review was read-only."
+      },
+      "reviewer_seconds": 109.4,
+      "author_responses": [
+        {
+          "id": "R11-F1",
+          "response": "fixed",
+          "note": "The overlap rule now adds: a pointer returned to C must stay allocated and unchanged for as long as the documentation lets C read it, including while another call advances the cursor; if the next call reuses or frees that buffer, copy the value into caller-owned storage while holding the lock. The case request now says the key lives in a CString held by the cursor, and completion requires naming that hazard and either the copy or immutable keys with a documented lifetime."
+        },
+        {
+          "id": "R11-F2",
+          "response": "fixed",
+          "note": "The Rust signature in the case request now ends in `-> *const core::ffi::c_char`, matching the C declaration."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 12,
+      "skill_hashes": {
+        "SKILL.md": "6d13a56411cd09724460adc930445bed047681868ecbea76112d73e8a353af63",
+        "references/canonical-notes.md": "57c2079a7b2612db0eba038498683852cbe36e8e6a9ada423fd9c4e9fdef6571",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "ce836608a8edf5096445cace7cbbbc2b00db9e2d5c734caac3730642b9f72697",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "87af0f20ecbecafb2e223cf131fdaf746ec08ebdcea58061e65ab7e90fa7cd58",
+        "evaluations/cases.json": "ae8f632bb1f7e6d7989bc1656643ca08e0f33008050ec7bdad35fa3d988d34c3"
+      },
+      "entry_words": 546,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R11-F1",
+            "status": "resolved",
+            "note": "The reference now requires the returned key to remain valid throughout C\u2019s documented use. The case identifies the cursor-owned CString and requires either a copy made under the lock or stable immutable storage with a documented lifetime."
+          },
+          {
+            "id": "R11-F2",
+            "status": "resolved",
+            "note": "The Rust declaration now returns `*const core::ffi::c_char`, matching the C declaration\u2019s `const char *`."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R12-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:65 and evaluations/rust-idioms/cases.json:102\u2013105",
+            "evidence": "The reference says \u201cnot after destroy.\u201d The case exposes `void db_close(Db *db)`, but its completion condition addresses only concurrent cursor advances and the returned key.",
+            "effect": "A thread can enter `next_key` with a live handle and wait on its mutex while another thread closes the handle. Destruction then frees the mutex the first thread is waiting on. Copying the key under the lock fixes the result lifetime but leaves this handle-lifetime race.",
+            "proposed_change": "Replace \u201cnot after destroy\u201d with the close contract for this raw handle. Before `db_close`, the caller must prevent new calls and wait for active calls, including waiters, and any use of keys borrowed from the handle to finish. Require that condition in the existing case."
+          },
+          {
+            "id": "R12-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:65 and evaluations/rust-idioms/cases.json:105",
+            "evidence": "The rule says \u201cborrow the handle as `&Handle`, lock its `Mutex<State>`.\u201d Rust 1.99.1 rejected a `Db: Sync` check for `Db` containing `Mutex<Cursor>` when `Cursor` held `Rc<Cell<usize>>`. The diagnostic identified `Cursor: Send` as the missing bound.",
+            "effect": "C can pass the raw handle between threads without triggering Rust\u2019s trait checks. An agent following the rule can approve a mutex-protected cursor even when it shares non-thread-safe state with code outside that mutex. The case specifies the key storage but leaves the rest of `Db` unspecified.",
+            "proposed_change": "Qualify the mutex recommendation with a check that the concrete handle is `Sync`, which requires `State: Send` for `Mutex<State>`. If that check fails, retain thread confinement until the underlying sharing or thread-affinity constraint is addressed. Have the case accept the concurrent design conditional on this check."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both round 11 findings are resolved. Two conditions remain for approving cross-thread use of the handle: it must outlive every in-flight call, and its contents must support sharing across threads. Verification used the installed Rust documentation and a compiler type-check probe. No files were changed or end-to-end agent evaluations run."
+      },
+      "reviewer_seconds": 121.9,
+      "author_responses": [
+        {
+          "id": "R12-F1",
+          "response": "fixed",
+          "note": "'not after destroy' is replaced by the close contract: before destroy, the caller stops new calls on the handle and waits for running ones, including any waiting on its lock, and for reads of keys it returned. The case completion requires the same condition for db_close."
+        },
+        {
+          "id": "R12-F2",
+          "response": "fixed",
+          "note": "The mutex recommendation is now conditional on a compile-time check that the concrete handle is Sync (for Mutex<State>, State: Send), with thread confinement otherwise. The case accepts the concurrent design only under that condition."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 13,
+      "skill_hashes": {
+        "SKILL.md": "6d13a56411cd09724460adc930445bed047681868ecbea76112d73e8a353af63",
+        "references/canonical-notes.md": "57c2079a7b2612db0eba038498683852cbe36e8e6a9ada423fd9c4e9fdef6571",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "0abb8632c21598a9eaf11dbd57fd3956fab434670d561d38ab4450073051c93c",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "87af0f20ecbecafb2e223cf131fdaf746ec08ebdcea58061e65ab7e90fa7cd58",
+        "evaluations/cases.json": "63ce39bd730d18a7b6a5c4ba9d574c8c0c2a9dba9c4e05286eeb74b454da52d4"
+      },
+      "entry_words": 546,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R12-F1",
+            "status": "resolved",
+            "note": "The reference and case now require the caller to prevent new calls and wait for active calls, including lock waiters, and reads from handle-backed keys before destruction. This closes the reported lifetime race."
+          },
+          {
+            "id": "R12-F2",
+            "status": "resolved",
+            "note": "Both files require a compile-time check of the concrete handle\u2019s Sync bound before recommending concurrent shared access. Rust 1.99.1 confirmed that Mutex<Rc<str>> fails this check because Rc<str> lacks Send."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R13-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rust-idioms/references/ffi.md:65 and evaluations/rust-idioms/cases.json:105",
+            "evidence": "The revised contract checks that \u201cthe concrete handle is `Sync`\u201d for shared calls and requires outstanding users to finish before `db_close`. It leaves the thread that may destroy the handle unspecified. The installed Rust standard-library source documents that `MutexGuard<()>` is `Sync` and `!Send` because some platforms require the acquiring thread to release the lock.",
+            "effect": "A `Db` holding a mutex-protected cursor and a guard for a separate lock can pass the shared-access check. An agent can then approve `db_close` on a worker after all calls finish, even though dropping the guard there violates its thread requirement. The case leaves the other fields of `Db` unspecified.",
+            "proposed_change": "Qualify the existing close clause and its case expectation. If any caller thread may take ownership and destroy the handle, check `Db: Send` as well. Otherwise document which thread must perform destruction. Keep `Db: Sync` as the check for shared calls."
+          },
+          {
+            "id": "R13-F2",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rust-idioms/references/ffi.md:65 and evaluations/rust-idioms/cases.json:105",
+            "evidence": "The case accepts copying the key into \u201ccaller-owned storage\u201d but requires \u201cevery read of a returned key\u201d to finish before close. The reference likewise requires waiting \u201cfor reads of keys it returned.\u201d",
+            "effect": "An agent following the completion condition can require a caller to keep the database open while reading its own independent copy. Those reads no longer access the handle or its key storage.",
+            "proposed_change": "Replace both read-wait phrases with \u201creads of keys still borrowed from the handle.\u201d This preserves the close condition for borrowed pointers and lets callers use independent copies after close."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both round-12 findings are resolved. The revised close contract still needs to identify which thread may destroy the handle and limit the read wait to handle-backed keys. Verification used local Rust documentation and compiler diagnostics. The behavioral cases were reviewed as specifications. No files were changed."
+      },
+      "reviewer_seconds": 89.9,
+      "author_responses": [
+        {
+          "id": "R13-F1",
+          "response": "fixed",
+          "note": "The close clause now adds: if a thread other than the creator may destroy the handle, it must also be Send, or the documentation names the thread that must destroy it. Sync stays the check for shared calls. The case expectation says the same."
+        },
+        {
+          "id": "R13-F2",
+          "response": "fixed",
+          "note": "Both read-wait phrases now say 'keys still borrowed from the handle', and the case states that a caller's own copy may outlive the handle."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }
