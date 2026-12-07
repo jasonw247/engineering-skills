@@ -1,4 +1,7 @@
-"""Run astra reviews of skill packages against the rubric and keep per-skill round records.
+"""Run independent reviews of skill packages against the rubric and keep per-skill round records.
+
+The reviewer is astra (Codex gpt-6.2-astra) by default; REVIEWER=neon runs Gemini 4 Neon through the
+Antigravity CLI instead. Each round records which reviewer read it.
 
 usage:
   review.py run <repo> <skill> [<skill> ...]     run the next review round for each skill (parallel)
@@ -11,8 +14,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from codex_session import codex
+from agy_session import agy
+import os
 
 MODEL, EFFORT = "gpt-6.2-astra", "high"
+NEON = "gemini-4-neon-high"
 DIMS = ["mechanism", "discovery", "non_obvious_value", "correctness", "sufficiency", "economy",
         "safety_portability", "evaluation_cases"]
 SCHEMA = {
@@ -110,14 +116,19 @@ def run_one(repo, skill):
         print(skill, "skipped: latest round has findings without author responses", flush=True)
         return
     with tempfile.TemporaryDirectory(prefix="review-") as temp:
-        rec = codex(prompt_for(repo, skill, record), repo, temp, MODEL, EFFORT, sandbox="read-only", schema=SCHEMA, timeout=1500)
+        reviewer = os.environ.get("REVIEWER", "astra")
+        if reviewer == "neon":
+            rec = agy(prompt_for(repo, skill, record), repo, temp, NEON, SCHEMA, timeout=1500)
+        else:
+            rec = codex(prompt_for(repo, skill, record), repo, temp, MODEL, EFFORT, sandbox="read-only", schema=SCHEMA, timeout=1500)
         final = Path(temp) / "final.md"
         try:
             review = json.loads(final.read_text())
         except Exception as error:
             print(skill, "FAILED", rec["execution"], rec["exit_code"], repr(error)[:200], flush=True)
             return
-    record["rounds"].append({"round": n, "skill_hashes": hashes(repo, skill), "entry_words": words(repo, skill),
+    record["rounds"].append({"round": n, "reviewer": NEON if reviewer == "neon" else MODEL,
+                             "skill_hashes": hashes(repo, skill), "entry_words": words(repo, skill),
                              "review": review, "reviewer_seconds": rec["elapsed_seconds"]})
     path = record_path(repo, skill); path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=2) + "\n")
