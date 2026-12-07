@@ -1108,6 +1108,53 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 10,
+      "reviewer": "gemini-4-neon-high",
+      "skill_hashes": {
+        "SKILL.md": "6035e9eea5a8365a8db390c38d178055cb21871a280a6a085d9ae5592ba7b617",
+        "references/agent-verification.md": "60257755170927cf2f97f6f0025164eee694f6e7b4d47fee9d5f381a4e9c641f",
+        "references/ci-and-commands.md": "9daa5169cd721b64dac91601501e922a904b6edc936a9a9dc702e443a6bcade2",
+        "references/dependencies-and-tests.md": "ce715966d932a8a3d83c922f377267bbb9b06f17e03061ef76c2ed5b23559da8",
+        "references/lint-policy.md": "b8c8e09aee4c04e60636f09df22e67da0439c084aa56432a9d2a0fbaf31b9ec9",
+        "references/sources.md": "92f7fd76f33d2c10c6fec0f15fa21363465208e7abec794bc0588526c7386dec",
+        "evaluations/cases.json": "c2dc1603d11bccf1b906ce69c94d22b721472cd41d5f55f87c1a8e99313fc62a"
+      },
+      "entry_words": 732,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R8-F1",
+            "note": "Resolved. agent-verification.md now strips $(pwd -P)/ from .manifest_path and explains running Cargo from the checkout root without --manifest-path so physical paths match across worktrees and symlinked spellings, and lint-policy.md references that normalized checkout-relative manifest path. Verified locally on macOS with Cargo 1.92.0 and jq 1.7.1: from a /tmp/... directory Cargo reports /private/tmp/.../Cargo.toml (stripped cleanly by $(pwd -P)/), while --manifest-path /tmp/.../Cargo.toml reports the /tmp spelling.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F2",
+            "note": "Resolved. ratchet-existing-lints in evaluations/rust-project-setup/cases.json now checks the passing control across two distinct checkout paths and adds a fourth pair with a same-named library and binary (lib:ratchet_fixture and bin:ratchet_fixture) compiling src/shared.rs and swapping aliases between roots. Verified locally on the ratchet fixture with Clippy 0.1.92: default-target forced output reports lib:ratchet_fixture at column 5 and bin:ratchet_fixture at column 18 for the base and swaps them in the candidate while ordinary Clippy exits 0.",
+            "status": "resolved"
+          },
+          {
+            "id": "R9-F1",
+            "note": "Resolved. lint-policy.md now scopes cleanup plus deny to removing the same-key matching risk and explicitly notes that calls Clippy does not diagnose (such as an .unwrap() inside a local macro_rules! expansion) still require review, aligning with cases.json. Verified locally with Clippy 0.1.92 under both -D clippy::unwrap_used and --force-warn clippy::unwrap_used: an .unwrap() inside a local macro_rules! expansion produces no diagnostic.",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 10 review complete for skills/rust-project-setup. All three prior findings (R8-F1, R8-F2, R9-F1) are resolved and locally verified with Cargo/Clippy 1.92.0 and jq 1.7.1 on macOS (Cargo 1.97/1.100 feature gates remain explicitly version-scoped and documented as such in sources.md). No new problems were introduced by the edits and no open findings remain; all eight rubric dimensions score 10/10."
+      },
+      "reviewer_seconds": 214.1
     }
   ]
 }

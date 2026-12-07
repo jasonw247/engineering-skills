@@ -893,6 +893,55 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 7,
+      "reviewer": "gemini-4-neon-high",
+      "skill_hashes": {
+        "SKILL.md": "2ae1efbbe6b72183531acb875b0c827da6af1030b730d529d48398b0b138424f",
+        "references/lifecycle-and-concurrency.md": "eba354f8450962584083768659fc1225edfcba473abbc9206ed73ad50ca16e69",
+        "references/sources.md": "406862cf9f85ef174924babf9ca38f1bba79759d1270170792cccd3abd4a4c25",
+        "evaluations/cases.json": "5902c15f4b3b875b4040f76845441dd615af587dd2670029fbde08e5162efd57"
+      },
+      "entry_words": 714,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R6-F1",
+            "note": "The done-callback cancellation broadcast is removed. lifecycle-and-concurrency.md:18 now instructs pipeline tasks awaiting independently cancellable sources/futures to catch CancelledError, re-raise when asyncio.current_task().cancelling() is nonzero, and otherwise raise an ordinary exception so TaskGroup cancels siblings once and reports the failure. Verified on CPython 3.12.11 and 3.13.6: a source raising CancelledError triggers an ExceptionGroup with siblings cancelled once and completing async finally cleanup, while external cancellation of the owner still propagates CancelledError.",
+            "status": "resolved"
+          },
+          {
+            "id": "R6-F2",
+            "note": "lifecycle-and-concurrency.md:44 now scopes synchronous executor.shutdown(wait=True) to an executor whose workers never wait on the event loop, notes that outside that case the recipe provides no drain because a synchronous join deadlocks loop-waiting workers, and preserves the shutdown invariant (stop admission and close the client only after every accepted call has returned). Verified deadlock timeout behavior on CPython 3.12.11 and 3.13.6.",
+            "status": "resolved"
+          },
+          {
+            "id": "R6-F3",
+            "note": "lifecycle-and-concurrency.md:44 now restricts the synchronous executor.shutdown drain to an executor only this service uses, explicitly warns that shutting down the loop's default executor disables asyncio.to_thread for every component, and sources.md removes the earlier default-executor drain claim. Verified on CPython 3.12.11 and 3.13.6 that shutting down a loop default executor causes asyncio.to_thread to raise RuntimeError.",
+            "status": "resolved"
+          },
+          {
+            "id": "R6-F4",
+            "note": "evaluations/python-service-engineering/cases.json:46 now requires that a distinct lookup made after the ambiguous submission error causes no further submission to the failed executor and is either rejected or completes through the service's recovery path, matching lifecycle-and-concurrency.md:44.",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 7 review of skills/python-service-engineering and evaluations/python-service-engineering/cases.json: all four prior findings (R6-F1 through R6-F4) are resolved, all technical claims in SKILL.md, lifecycle-and-concurrency.md, and sources.md were verified against CPython 3.12.11 and 3.13.6, no new issues were introduced by the edits, and all eight rubric dimensions score 10/10."
+      },
+      "reviewer_seconds": 259.6
     }
   ]
 }
