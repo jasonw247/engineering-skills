@@ -24,12 +24,14 @@ rustc and Clippy suggestions carry an applicability: `MachineApplicable`, `Maybe
 ```sh
 rc=0  # not `status`, which zsh reserves
 cargo clippy --frozen --workspace --all-targets $FEATURES --message-format=json > clippy.json || rc=$?  # FEATURES: the project's supported combination
-jq -c --arg root "$PWD/" 'select(.reason=="compiler-message")
+jq -c --arg root "$(pwd -P)/" 'select(.reason=="compiler-message")
   | {package: (.manifest_path | ltrimstr($root)), target: "\(.target.kind | join(",")):\(.target.name)"} + (.message
   | {code: .code.code, level, rendered,
      span: (.spans[] | select(.is_primary) | {file_name, line_start, line_end, column_start, column_end})})' clippy.json || rc=$?
 exit "$rc"  # Cargo can fail before emitting a diagnostic, and jq exits 0 on the empty file
 ```
+
+Run it from the checkout root without `--manifest-path`: Cargo then reports manifest paths under the physical working directory, which `pwd -P` matches, while `$PWD` can be a symlinked spelling (`/tmp` for `/private/tmp` on macOS) and `--manifest-path` makes Cargo repeat whatever spelling it was given.
 
 Clippy has no native baseline. On a tree with legacy warnings, run the same command on the base and report the candidate warnings the base does not account for, keyed and compared as in the ratchet audit in [lint policy](lint-policy.md), with the same stated limit. For a lint covered by ratchet expectations, take the diagnostics from that forced audit; the ordinary run reports nothing inside an expected scope.
 

@@ -1080,7 +1080,34 @@
         "all_ten": false,
         "summary": "The target-identity fix resolves R6-F1. Two prior findings remain open: checkout path normalization still depends on how the directory was entered, and the evaluation cannot detect removal of target kind from the key. One new finding narrows what `deny` can guarantee. Verification was read-only and offline, using Cargo metadata, saved Cargo diagnostics, jq, and direct Clippy probes. Full Cargo builds and hosted CI were not run."
       },
-      "reviewer_seconds": 130.8
+      "reviewer_seconds": 130.8,
+      "author_responses": [
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "The filter now strips `$(pwd -P)/`, and agent-verification.md says to run Cargo from the checkout root without `--manifest-path`, with the reason. Evidence, Cargo 1.99.1 and jq 1.7.1 on macOS: from a directory entered as `/tmp/...` (a symlink to `/private/tmp`), Cargo reported `/private/tmp/.../Cargo.toml`. Stripping `$(pwd -P)/` gave `Cargo.toml`; stripping `$PWD/` left the absolute path. Given `--manifest-path /tmp/.../Cargo.toml`, Cargo reported the `/tmp` spelling, which is why the text excludes that flag."
+        },
+        {
+          "id": "R8-F2",
+          "response": "fixed",
+          "note": "The ratchet case adds a fourth pair in which only the target kind differs. The base adds `[[bin]] name = \"ratchet_fixture\"` (the library target's name) at src/main.rs and a module src/shared.rs that both roots declare, holding `pick(a: super::A, b: super::B)` with body `a.unwrap() + b.unwrap()` under its own reasoned expect. The library root has A = Option<u8>, B = Always, and the binary root the reverse; the candidate swaps the aliases between roots. The gate must pass the unchanged base and fail the candidate. Evidence, Clippy 0.1.99: the base reported `lib:ratchet_fixture` at column 5 and `bin:ratchet_fixture` at column 18, and the candidate the reverse, both runs exiting 0, so removing kind from the key would pass the swap."
+        },
+        {
+          "id": "R9-F1",
+          "response": "fixed",
+          "note": "lint-policy.md now reads: finishing the cleanup and setting the lint to `deny` removes the same-key matching risk; calls Clippy does not diagnose, such as an `.unwrap()` inside a local `macro_rules!` expansion, still need review. Evidence, Clippy 0.1.99: under `--force-warn clippy::unwrap_used`, an `.unwrap()` inside a local macro expansion produced no diagnostic, only an unfulfilled-expectation warning for its scope."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

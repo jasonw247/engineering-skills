@@ -860,7 +860,39 @@
         "all_ten": false,
         "summary": "All five prior findings are resolved. Four findings remain in the current revision. The highest-priority changes are to prevent repeated cancellation from interrupting worker cleanup and to keep the event loop available during shutdown when a worker depends on it. Read-only probes reproduced the reported behaviors on CPython 3.12.11 and 3.13.6."
       },
-      "reviewer_seconds": 143.4
+      "reviewer_seconds": 143.4,
+      "author_responses": [
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "The done-callback rule is removed, not patched. The TaskGroup note now says not to let a pipeline task end cancelled unless it was cancelled. Where a task awaits something that can be cancelled independently (a shared future, a source that raises CancelledError), it catches CancelledError, re-raises when `asyncio.current_task().cancelling()` is nonzero, and otherwise raises an ordinary exception. TaskGroup then cancels the siblings once and reports the failure, so no repeated cancel() reaches a sibling's cleanup. Evidence, CPython 3.12.11 and 3.13.6: a producer whose source raised CancelledError hung the group without the rule; with it, the group raised an ExceptionGroup and both workers completed a `finally` that awaits. With the owner task cancelled externally, the same producer re-raised CancelledError and the owner saw CancelledError."
+        },
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "Narrowed. The synchronous `executor.shutdown(wait=True)` drain is now scoped to an executor only this service uses whose workers never wait on the event loop. Outside that case, the note says this recipe gives no drain, and why: a synchronous join deadlocks a worker that waits on the loop. The obligation stays: stop admission and close the client only after every accepted call has returned. Evidence, CPython 3.12.11 and 3.13.6: a worker blocked on `run_coroutine_threadsafe(...).result(timeout=0.5)` timed out while `shutdown(wait=True)` ran on the loop thread."
+        },
+        {
+          "id": "R6-F3",
+          "response": "fixed",
+          "note": "Same narrowing. The drain applies only to an executor only this service uses, and the note states that shutting down the loop's default executor disables `asyncio.to_thread` for every component. The earlier sources claim that the drain worked with the default executor is removed. Evidence, CPython 3.12.11 and 3.13.6: after shutting down an executor installed with `loop.set_default_executor`, `asyncio.to_thread` raised `RuntimeError: cannot schedule new futures after shutdown`."
+        },
+        {
+          "id": "R6-F4",
+          "response": "fixed",
+          "note": "The blocking-admission case now also requires that a distinct lookup made after the ambiguous submission error causes no further submission to the failed executor, and is either rejected or completes through the service's recovery path. This matches the reference, which says to stop admitting to that executor after a submit error."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }
