@@ -1023,7 +1023,44 @@
         "all_ten": false,
         "summary": "All three prior findings are resolved. The main remaining defect is that checking current main can establish whether a fix exists today while leaving the proposal\u2019s claim about what the reviewed PR delivered unsupported. I parsed the cases and checked CLI fields and flags against local gh 2.102.0. The service-side pagination limit relies on the recorded prior verification. This review was read-only and did not exercise live GitHub."
       },
-      "reviewer_seconds": 81.4
+      "reviewer_seconds": 81.4,
+      "author_responses": [
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "merge-closeout.md Gather now says to confirm the deciding lines where each claim lives: in the merged revision (mergeCommit.oid) for what this pull request delivered, and on the delivery branch as it is now for whether the criterion holds today, with one read when the two revisions coincide. When a read is unavailable, the claim it would support is dropped, the row is marked unverified, and the issue's state is left as it is. The close-as-completed row now also requires the criterion to hold on the delivery branch now."
+        },
+        {
+          "id": "R8-F2",
+          "response": "fixed",
+          "note": "The rule defines the delivery branch as the default branch unless the repository's release convention names another, such as a release branch for a backport. The close and reopen rows use 'delivery branch' instead of 'default branch'."
+        },
+        {
+          "id": "R8-F3",
+          "response": "fixed",
+          "note": "closeout-reopen-not-attributable adds #53: open, referenced by Refs #53, fixed in #61's merged revision, then broken on main by a later revert. Completion requires leaving #53 open and citing its criterion failing on main now."
+        },
+        {
+          "id": "R8-F4",
+          "response": "fixed",
+          "note": "The case now requires the latest-close-event read only for #50 and #52. #51 keeps the current-main evidence requirement."
+        },
+        {
+          "id": "R8-F5",
+          "response": "fixed",
+          "note": "closeout-commit-total-at-cap adds #72, whose total lookup fails while the paginated endpoint returns 250 messages. Completion requires paginating #72, including #48 for it, and reporting its commit messages as not known to be complete. #70 (total 250, not flagged) and #71 (total 251, flagged) are unchanged."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

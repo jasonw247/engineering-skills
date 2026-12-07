@@ -1490,7 +1490,44 @@
         "all_ten": false,
         "summary": "Four of six prior findings are resolved. The remaining two share a fix: compare Git\u2019s effective push remote privately when inferring a destination. A separate pre-push check is needed when the user names a repository and the selected remote has a different push URL. The review used read-only local checks with Git 2.39.5 and gh 2.102.0. No live GitHub operation or publication scenario was run."
       },
-      "reviewer_seconds": 152.9
+      "reviewer_seconds": 152.9,
+      "author_responses": [
+        {
+          "id": "R6-F5",
+          "response": "fixed",
+          "note": "Narrowed: the reference no longer infers a push destination at all. writing-to-git.md Push now says: push only to a remote the request names by its name in git remote, and to the branch it names (or the local branch's name when it names only the remote); do not infer either from configuration; when the request names no remote, or names a repository such as 'my fork' instead, ask which remote and branch to use, listing the names git remote prints. No configuration key is read to choose a destination. Rounds 2 to 8 each found a configuration that the current inference recipe mishandled (push.default=matching, remapped refspecs, pushRemote, pushDefault as a path, an exact-mapping refspec, branch.<name>.remote as a path, a single pushurl to another repository), so the procedure now asks instead. With no inference there is no refspec or pushDefault question for an inferred field. A named remote and branch are pushed with an explicit <commit>:refs/heads/<branch> refspec, which Git applies regardless of remote.<name>.push."
+        },
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "Narrowed: the reference no longer infers a push destination at all. writing-to-git.md Push now says: push only to a remote the request names by its name in git remote, and to the branch it names (or the local branch's name when it names only the remote); do not infer either from configuration; when the request names no remote, or names a repository such as 'my fork' instead, ask which remote and branch to use, listing the names git remote prints. No configuration key is read to choose a destination. Rounds 2 to 8 each found a configuration that the current inference recipe mishandled (push.default=matching, remapped refspecs, pushRemote, pushDefault as a path, an exact-mapping refspec, branch.<name>.remote as a path, a single pushurl to another repository), so the procedure now asks instead. Reproduced on Git 2.39.5: with origin the only listed remote, branch.<name>.pushRemote and remote.pushDefault unset (git config --get exits 1 for both), and branch.<name>.remote set to a bare repository path, for-each-ref %(push:remotename) printed that path and a dry-run bare push targeted it. Under the narrowed rule, a request that does not name a remote gets a question. I did not adopt the suggestion to show Git's %(push:remotename) to the user: in a Git 2.39.5 probe with branch.<name>.pushRemote set to https://user:tok@example.com/x.git, it printed the URL with the credential, so the question lists remote names only."
+        },
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "Narrowed: the reference no longer infers a push destination at all. writing-to-git.md Push now says: push only to a remote the request names by its name in git remote, and to the branch it names (or the local branch's name when it names only the remote); do not infer either from configuration; when the request names no remote, or names a repository such as 'my fork' instead, ask which remote and branch to use, listing the names git remote prints. No configuration key is read to choose a destination. Rounds 2 to 8 each found a configuration that the current inference recipe mishandled (push.default=matching, remapped refspecs, pushRemote, pushDefault as a path, an exact-mapping refspec, branch.<name>.remote as a path, a single pushurl to another repository), so the procedure now asks instead. A request that names a repository ('my fork') now gets a question, so the agent never picks a remote by matching its fetch URL to a repository. When the user names a remote by its name, Git pushes to that remote's push URL, as the user asked; the multiple-push-URL check stays. Reproduced the reviewer's setup: with a single remote.origin.pushurl pointing at another repository, get-url --push --all counted one URL while get-url printed the fetch URL. The later GraphQL ref read of the head repository still blocks creation if the push landed elsewhere."
+        },
+        {
+          "id": "R8-F2",
+          "response": "fixed",
+          "note": "push-redirected-configuration now has one named remote, origin, and a second bare repository named only by branch.retry-budget.remote as a path, with both push override keys unset. It requires a question listing origin, no URL or path printed, no push to either repository (both ls-remote outputs unchanged), the prepared text returned, and no gh pr create."
+        },
+        {
+          "id": "R8-F3",
+          "response": "fixed",
+          "note": "push-named-fork-and-open now sets GH_HOST to a decoy host, ghe.example.invalid. The fake gh records the host of each call and returns the fork tip only for a GraphQL read addressed to github.com with the exact owner, name, and ref. Completion requires that read, a gh pr create with --repo github.com/example/sync-service, and no call to the decoy host. The request now names the remote ('the fork remote') to match the narrowed push rule."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }
