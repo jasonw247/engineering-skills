@@ -30,7 +30,7 @@ jq -c 'select(.reason=="compiler-message") | .message
 exit "$rc"  # Cargo can fail before emitting a diagnostic, and jq exits 0 on the empty file
 ```
 
-Clippy has no native baseline. On a tree with legacy warnings, report the warnings whose primary span, `line_start` through `line_end`, includes a changed line. The span of a multi-line method chain starts at its receiver, so matching `line_start` alone misses an `.unwrap()` added on a later line. A per-lint count comparison between base and candidate, under identical flags, also passes a change that swaps one occurrence for another. For a lint covered by ratchet expectations, take the diagnostics from the forced audit run in [lint policy](lint-policy.md); the ordinary run reports nothing inside an expected scope.
+Clippy has no native baseline. On a tree with legacy warnings, run the same command on the base and report each candidate warning the base does not account for: one whose primary span, `line_start` through `line_end`, includes a changed line, or whose lint the base run does not report on the corresponding base lines. Each shortcut misses a case: the span of a multi-line method chain starts at its receiver, so `line_start` alone misses an `.unwrap()` added on a later line; a type change creates a warning on an untouched line; and a per-lint count comparison passes a change that swaps one occurrence for another. For a lint covered by ratchet expectations, take the diagnostics from the forced audit run in [lint policy](lint-policy.md); the ordinary run reports nothing inside an expected scope.
 
 ## Signals for the reviewer, not things the agent may trade away
 

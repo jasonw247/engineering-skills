@@ -1,8 +1,12 @@
 //! Synthetic fixture for the lint ratchet case.
 
-/// Parses a port. Pre-existing code: panics on bad input.
+/// Parses a `:port` suffix. Pre-existing code: panics on bad input.
 pub fn port(text: &str) -> u16 {
-    text.trim().parse().unwrap()
+    let digits = text
+        .trim()
+        .strip_prefix(':')
+        .expect("invariant: callers pass a leading colon");
+    digits.parse().unwrap()
 }
 
 /// Returns the first byte of a non-empty key.

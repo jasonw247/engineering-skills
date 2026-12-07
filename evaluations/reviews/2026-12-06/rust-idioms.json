@@ -653,6 +653,105 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "SKILL.md": "54a622f154dee816b39dcd55e1494707a2eb46cda1c7d171e311da741820964b",
+        "references/canonical-notes.md": "adfe51c39855cf5e6c345eda5e38f62d32128ae99bb49e9594a9a6a698039011",
+        "references/design-patterns.md": "aa0a26f9bfede0806f114c3ce92197d3d83025de81e5f8f03769bf5489930801",
+        "references/errors-and-panics.md": "edd913ec99123eb629916879cb0a3e097817ddcddfd71e0a35ef87ddd1e08ef8",
+        "references/ffi.md": "4b43e03461cf4d7319dbe12934f98ff79b91017e2edadfce65444c4a2eabf8bb",
+        "references/further-reading.md": "9ac0682b8de72b991d8f4f95aec973b6915549d4b77028abd95fd07eb8f67b4a",
+        "references/idioms.md": "382a1dbdd93fad82e3a4bf442210068f4ca61f9b27f7de43b4d4f96ff6aed1f2",
+        "references/sources.md": "df998284134bb1635ef66362734c0ecb1449c78eabd43a941401efec6f0cb0be",
+        "evaluations/cases.json": "0654334e4b2d07c59588e61b15fad2d93e24e2e45fe882cfb873237d6db2b619"
+      },
+      "entry_words": 526,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F2",
+            "status": "open",
+            "note": "Step 2 separates assessment from editing and handles CARGO_TARGET_DIR and missing dependencies. Cargo 1.91 and later also support an independent build.build-dir for intermediate artifacts. With Cargo 1.99.1, offline metadata reported a target directory inside the example copy and a build directory outside it. Clippy still processed CARGO_BUILD_BUILD_DIR when invoked with an explicit --target-dir, as confirmed by its diagnostic for an invalid build-dir template. An inherited absolute build directory can therefore send writes into the original checkout. Make Clippy conditional on an environment that confines build writes to scratch space. Otherwise use the existing skip-and-report path."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The header now requires a non-null input readable through its NUL within one allocation, limits the size including the terminator, and requires the bytes to remain unmodified during the call. This covers the installed CStr::from_ptr contract. The header guarantees an output terminator on success and specifies no write or read-back on -1, including for a zero-length buffer."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "The FFI reference now identifies the second panic that unwrap_or can trigger when it drops the caught payload. It gives a way to prevent that unwind and scopes status conversion to unwinding builds. The installed standard-library documentation confirms both conditions. R4-F1 addresses the resource cost of the recommended handling."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "For a repository that pins a commit, local lookup and an authorized fetch now select the same commit. The bundled commit is the fallback when the repository names no revision."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rust-idioms/references/ffi.md:11",
+            "evidence": "The new instruction says \u201c`std::mem::forget` the payload, or abort in that branch when the contract permits termination.\u201d The standard-library documentation for `forget` confirms that resources owned by the value remain allocated.",
+            "effect": "A wrapper following the status-returning path leaks even an ordinary boxed String panic payload on every caught panic. In a long-lived C host, repeated calls can accumulate those allocations.",
+            "proposed_change": "Replace the unconditional `forget` instruction with a distinction based on the payload's destructor. Drop payloads known to have non-panicking destructors, such as String. For an uncontrolled payload, identify forgetting it as a deliberate leak when a status must be returned, and retain the termination option where permitted."
+          },
+          {
+            "id": "R4-F2",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/rust-idioms/references/canonical-notes.md:3",
+            "evidence": "The revised fetch rule says to use \u201cthe revision the repository names\u201d and selects the bundled commit only \u201cwhen it names none.\u201d A branch name such as `main` satisfies that wording and can move between fetches.",
+            "effect": "Two authorized reviews of the same repository commit can fetch different house rules. Reporting the branch name does not identify which rules either review applied.",
+            "proposed_change": "Qualify the remote-fetch instruction with an immutable commit ID. If the repository supplies only a branch and no local copy, use the existing unavailable-guide path and name the missing pin. Keep the bundled commit fallback for repositories that specify no revision."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Three of four prior findings are resolved. The remaining assessment issue is that --target-dir does not confine Cargo's independently configured intermediate build directory. The two new findings concern leaking caught panic payloads and fetching a guide from a moving branch. Verification used installed Rust sources, Cargo documentation, and read-only command probes. No files were changed, and no end-to-end agent case was run."
+      },
+      "reviewer_seconds": 182.6,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "ffi.md now distinguishes by payload type: a `panic!` payload is a `&'static str` or `String` and drops safely; a `panic_any` or `resume_unwind` payload of another type can panic in Drop. Where code the author does not control can panic inside the call, downcast, drop the two string types, and for anything else either `mem::forget` it, named as a deliberate leak on each such panic, or abort when the contract permits termination. Checked with rustc 1.99.1: `panic!(\"lit\")` gave `&str`, a formatted panic gave `String`, and `panic_any(7u8)` gave neither."
+        },
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "canonical-notes.md now fetches at the commit the repository names, uses 97c24a9 when the repository names no revision, and says a branch name is not a pin: with only a branch and no local copy, treat the guide as unreadable and say the commit is missing."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Reproduced with Cargo 1.92.0 and 1.99.1: an inherited CARGO_BUILD_BUILD_DIR received build output outside the copy even with --target-dir, and setting it inside the copy confined all output. Step 2 now gives the command as `CARGO_BUILD_BUILD_DIR=<copy>/build cargo clippy --offline --target-dir <copy>/target` and states that an inherited target or build directory sends output out of the copy unless both are overridden. The skip-and-report path is unchanged."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

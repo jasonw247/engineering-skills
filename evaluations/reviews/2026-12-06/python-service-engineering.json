@@ -536,6 +536,119 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "SKILL.md": "2ae1efbbe6b72183531acb875b0c827da6af1030b730d529d48398b0b138424f",
+        "references/lifecycle-and-concurrency.md": "4e164a836145f5fe7a07c5f24b185e711fccb4a5ca80786748874cfc2e2a9383",
+        "references/sources.md": "bfcd76affeea92d23d2251c33a0d1f3a48495e231264aa888cfcde6486fbb09d",
+        "evaluations/cases.json": "ab4b95963c23a3cfd119242781fbf2c2ca3513a31e95c650bdd1a08f8bb3b460"
+      },
+      "entry_words": 714,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "The concurrent future now owns permit release. On CPython 3.12.11 and 3.13.6, two successive lookups both raised BrokenThreadPool and returned the permit. Shutting down the executor with cancel_futures=True also returned the queued call\u2019s permit while the running call kept its own."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "The cancellation branch retains the wrapped future and attaches the failure callback. On both interpreters, a ValueError raised after the awaiter exited reached that callback, and the loop exception handler received no diagnostic."
+          },
+          {
+            "id": "R3-F3",
+            "status": "resolved",
+            "note": "The fake now signals an asyncio.Event from its thread, so the heartbeat can run without acquiring an executor worker. With one worker on both interpreters, the offloaded fake\u2019s wait succeeded and the directly blocking fake\u2019s wait timed out."
+          },
+          {
+            "id": "R3-F4",
+            "status": "resolved",
+            "note": "The diagnostic row now measures submissions and peak client concurrency separately. One running call and one queued call count as two. R3-F5 covers the remaining ambiguity about when a queued item stops counting."
+          },
+          {
+            "id": "R3-F5",
+            "status": "open",
+            "note": "The case now cancels a queued lookup, but \u201chanded to the executor and not yet completed\u201d still permits counting unfinished futures. Removing only the shield produced 43 total submissions and 42 items still queued behind one held worker, with just two unfinished futures. The cancelled queued lookup never reached the client and later calls succeeded, so those assertions also passed on both interpreters. In cases.json:46 and the matching diagnostic row, count cumulative submissions during the held-worker phase. With one worker and two permits, that count must stay at two after replacements reach admission and until the worker is released."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:30-35",
+            "evidence": "The submit exception handler calls `permits.release()` with the explanation \u201cno future exists to release it.\u201d On both interpreters, ThreadPoolExecutor enqueues the item before starting a worker. With a limit of one and Thread.start made to raise RuntimeError three times, the recipe returned three errors and left three items queued with the permit available. Once thread startup succeeded, all three supposedly failed calls executed.",
+            "effect": "A service under thread exhaustion can exceed its queue bound and later dispatch operations whose callers already received submission errors. Retrying a mutation can duplicate it.",
+            "proposed_change": "Replace the unconditional recovery rule with a failure path for an executor owned by the service. On an ambiguous submit error, mark the call abandoned, close admission before returning capacity, and retire and drain that executor before resuming submissions. Treat a call that may already have entered the client as having an unknown outcome."
+          },
+          {
+            "id": "R4-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:39-46 and skills/python-service-engineering/SKILL.md:14",
+            "evidence": "The recipe says the worker \u201cmay already be past the check\u201d and attaches a late-failure callback. The lifespan guidance registers client cleanup without specifying who drains those workers first. On both interpreters, I cancelled an awaiter after worker entry, exited the client\u2019s AsyncExitStack, and released the worker. It resumed against the closed fake client.",
+            "effect": "Waiting for request tasks to exit can leave a thread using an already-closed client. A client timeout limits the duration of that race but does not establish teardown order.",
+            "proposed_change": "Add the shutdown order to the existing thread-admission note. The service owner stops admission, drains accepted calls while the event loop and client are available, then closes the client. With AsyncExitStack, register the drain after client cleanup so it runs first."
+          },
+          {
+            "id": "R4-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-service-engineering/references/lifecycle-and-concurrency.md:18",
+            "evidence": "For an independently cancelled child the note says \u201csiblings finish\u201d and directs the owner to \u201ccheck `task.cancelled()` on each child after the block.\u201d On both interpreters, with one worker and a size-one queue, the worker ended with CancelledError while the producer was blocked in `queue.put()`. The queue stayed full and the TaskGroup could never reach the post-block check without external cancellation.",
+            "effect": "Combining the skill\u2019s fixed-worker backpressure guidance with its post-group cancellation check can hang a request when the last consumer exits independently.",
+            "proposed_change": "Qualify the post-block check for siblings that can finish independently. For a bounded pipeline, have the owner observe premature worker exit while production is active, cancel and await the dependent producer and workers, and propagate the failure or cancellation required by the request."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Four prior findings are resolved. R3-F5 remains open because the revised case can pass with 42 queued items at a limit of two. Three additional findings cover calls dispatched after a submission error, client teardown before abandoned workers finish, and a bounded producer stranded by worker cancellation. Read-only probes reproduced all four issues on CPython 3.12.11 and 3.13.6."
+      },
+      "reviewer_seconds": 142.4,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed in part",
+          "note": "Reproduced on CPython 3.12.11 and 3.13.6: with Thread.start raising, submit raised three times and left three items queued, and they ran once a thread started. The submit error branch now sets `abandoned` before releasing the permit, and with that change none of the three reached the client. The note states that submit queues the item before starting a thread, that such items sit outside the permit count, and that after a submit error on a live executor the service stops admitting and replaces the executor. Not adopted: a prescribed retire-and-drain sequence in the recipe; the note gives the rule and leaves the mechanism to the service that owns the executor."
+        },
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "The thread-admission note now gives the shutdown order: stop admission and drain the executor (`await loop.run_in_executor(None, executor.shutdown)`) before closing the client its calls use, and on an AsyncExitStack register the drain after the client so it unwinds first. Reproduced on both interpreters: without the drain the released worker saw the client closed; with the drain registered after the client it saw it open."
+        },
+        {
+          "id": "R4-F3",
+          "response": "fixed",
+          "note": "The TaskGroup note now says the block waits for the siblings, and names the dependent case: a producer blocked in `queue.put()` after its last worker is gone never finishes and the block hangs. It directs a done callback on each worker that cancels the producer and remaining workers when it ends early, then a raise after the block. Reproduced on both interpreters: the unwatched group hung; with the callback the block exited with both tasks cancelled."
+        },
+        {
+          "id": "R3-F5",
+          "response": "fixed",
+          "note": "The case and the diagnostic row now count cumulative submissions to the executor during the held-worker phase (at most limit, two in the one-worker example) and say that a count of unfinished futures does not satisfy the check because cancelled items still in the queue are not counted by it."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

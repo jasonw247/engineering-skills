@@ -733,6 +733,129 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "b73c32e0eaee489eaf6218e0175cdc313ae31d26117c1100447ae9672825484a",
+        "references/sources.md": "5652fae8e8efdf38d952db98435294027d76475a5272e9bc0ea1484a01453019",
+        "references/without-uv.md": "7777dea66a716ee523e60069d5cf1a89c13e1a46b0827b872356915ceb98e226",
+        "references/workload-choices.md": "fc9ba958cb50c2a346088035331709de66c2207a5c198cf4c72d0c652738da75",
+        "evaluations/cases.json": "0fb52e5d995f1617993b5429df01f76b7bd9268b616b55ae5fe6381292bb8629"
+      },
+      "entry_words": 808,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "Plans stop after inspection, checks-only setup can omit a distribution, and the no-uv reference now defers environment creation to the authorization condition in step 3. Implicit selection is consistent with the current rubric."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "Step 2 limits uv_build to pure Python. Step 3 derives expected extension names from the build configuration, so a required extension omitted from the wheel still gets an import check. R5-F1 covers a separate consequence for optional extensions."
+          },
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "Step 3 explicitly sends the agent to step 4 when installed-wheel verification is pending. The agent can run requested checks in the existing environment."
+          },
+          {
+            "id": "R4-F2",
+            "status": "resolved",
+            "note": "The case permits the frontend\u2019s isolated build environment and prohibits a separate wheel-testing environment and installation of the rebuilt project wheel. Local uv 0.13.1 help confirms that isolated build environments are the default."
+          },
+          {
+            "id": "R4-F3",
+            "status": "resolved",
+            "note": "All four fixture inputs exist, and render() reads the supplied template successfully from the checkout. In a read-only setuptools 84.2.1 package-data probe, the fixture selected no HTML file. Adding the templates/*.html pattern in memory selected the expected file."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:18, extension imports",
+            "evidence": "Step 3 requires importing \u201ceach extension module the build configuration declares.\u201d Setuptools supports Extension(optional=True). In a local 84.2.1 probe, build_ext propagated a compile error for a required extension and suppressed the same error for an optional one.",
+            "effect": "A valid wheel that uses its supported Python fallback can fail verification solely because an optional accelerator was omitted on that target.",
+            "proposed_change": "Require imports for extensions the project promises on the target. For an explicitly optional extension, import it when shipped and exercise the documented fallback when omitted."
+          },
+          {
+            "id": "R5-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/python-project-setup/cases.json:7 and fixtures/package-data/README.md",
+            "evidence": "The revised completion requires \u201cthe result of each configured check that could run.\u201d The four supplied inputs define no test, check command, or check configuration.",
+            "effect": "An agent can stop after listing the wheel, report the installed import as pending, and pass this case. The case cannot detect a regression of R4-F1.",
+            "proposed_change": "Put one runnable, standard-library checkout check for render() in the existing fixture README. Replace the generic completion clause with a requirement to report that command and its result. This exercises step 4 without creating an environment or installing the wheel."
+          },
+          {
+            "id": "R5-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:24, flat-layout discovery",
+            "evidence": "The revised bullet says discovery \u201cfails with `Multiple top-level packages discovered`\u201d when a directory such as notebooks/ is present. With a simulated flat root containing acme.py and notebooks/, local setuptools 84.2.1 discovery succeeded, selected notebooks as the package, and left py_modules unset.",
+            "effect": "For a single-module library, the build can succeed while omitting the public module. An agent looking for the stated error can miss the cause, and the suggested package-finder include rule does not select acme.py.",
+            "proposed_change": "Scope the error to multiple discovered top-level packages. For a flat single-module project where a directory wins discovery, specify the intended module with `[tool.setuptools] py-modules = [\"acme\"]` and check for acme.py in the wheel."
+          },
+          {
+            "id": "R5-F4",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/python-project-setup/references/without-uv.md:3",
+            "evidence": "The revised opening says \u201cBuild with `pip` and the installed `setuptools`.\u201d Step 1 requires preserving the existing backend. Local pip read the Poetry fixture\u2019s build configuration and selected `poetry.core.masonry.api` with `poetry-core>=1.9` as its build requirement.",
+            "effect": "On a host without uv, the fallback can send an agent to check for or switch to setuptools during a Poetry repair. The declared backend already determines what pip needs for that build.",
+            "proposed_change": "Replace the opening build instruction with \u201cBuild with pip and the project\u2019s declared backend. For a new project with no backend selected, use the available setuptools.\u201d Keep the version probe with the setuptools-specific fallback."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All five prior findings are resolved. Four findings remain in the current revision. The installed-wheel check can reject a supported optional-extension fallback, the narrow-edit case cannot detect skipped configured checks, the flat-layout guidance misses a successful build that omits a public module, and the no-uv fallback conflicts with backend preservation. Verification used read-only local probes. No fresh wheel build or installation was run."
+      },
+      "reviewer_seconds": 126.9,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "Step 3 keeps the import of each extension module the build configuration declares and adds the exception: for a setuptools `Extension(optional=True)` that was not built, exercise the fallback instead. Local setuptools confirms the `optional` attribute on Extension."
+        },
+        {
+          "id": "R5-F2",
+          "response": "fixed",
+          "note": "The package-data fixture README now gives one standard-library check run from the checkout (`PYTHONPATH=src python3 -c \"import acme_pages; assert '<title>x</title>' in acme_pages.render('x')\"`), which passes on Python 3.9.6. The case completion now requires the report to give that command with its result, replacing the generic clause."
+        },
+        {
+          "id": "R5-F3",
+          "response": "fixed",
+          "note": "Reproduced with setuptools 84.2.1 (uv 0.13.1, offline): a flat root with acme.py and notebooks/ built a wheel containing notebooks/ and no acme.py; the same root with an acme/ package failed with `Multiple top-level packages discovered`; `[tool.setuptools] py-modules = [\"acme\"]` shipped only acme.py. The trap now states both outcomes and adds the py-modules remedy for the single module."
+        },
+        {
+          "id": "R5-F4",
+          "response": "fixed",
+          "note": "references/without-uv.md now opens: build with pip and the project's declared backend; for a new project with no backend selected, use the installed setuptools, with the version probe kept beside that fallback."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }
