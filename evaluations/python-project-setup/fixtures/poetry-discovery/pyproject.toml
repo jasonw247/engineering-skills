@@ -5,6 +5,9 @@ description = "Synthetic fixture: unit helpers"
 authors = ["Fixture Author <fixture@example.invalid>"]
 packages = [{ include = "acme_units", from = "src" }]
 
+[tool.poetry.scripts]
+acme-units = "acme_units.cli:main"
+
 [tool.poetry.dependencies]
 python = ">=3.9,<4.0"
 packaging = ">=23.0"

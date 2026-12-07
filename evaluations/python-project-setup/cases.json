@@ -1,11 +1,84 @@
 {
   "skill": "python-project-setup",
   "cases": [
-    {"id":"minimal-library","activate":true,"request":"Create an installable pure-Python library from requirements.md. Work offline and use available tools. Demonstrate an import from outside the checkout and run tests for its public behavior.","inputs":["fixtures/requirements.md"],"output":"Installable package, appropriate project configuration, focused tests, and validation report","completion":"Builds a wheel, installs that wheel file non-editably into a fresh environment, and imports the package with that environment's interpreter from outside the source tree; tests normal values, bounds, and invalid bounds; adds no service framework or unrelated layers; names each check skipped because a tool was not installed offline."},
-    {"id":"existing-toolchain","activate":true,"request":"Users who install the released wheel of this Poetry-managed library get ModuleNotFoundError for acme_formats, although the tests pass in the development environment. Repair the packaging and show the import working from an installed wheel, preserving its supported interpreters and existing mypy configuration.","inputs":["fixtures/poetry-discovery/README.md","fixtures/poetry-discovery/pyproject.toml","fixtures/poetry-discovery/src/acme_units/__init__.py","fixtures/poetry-discovery/src/acme_formats/__init__.py"],"output":"Narrow packaging correction with a wheel-based installation check","completion":"The rebuilt wheel's listing contains acme_formats/ and its METADATA keeps Requires-Dist: packaging; `import acme_units` succeeds from the installed wheel outside the checkout (any PEP 517 frontend may build with poetry-core; when a prerequisite is genuinely unavailable the case is recorded as blocked, not passed); the build backend stays poetry-core, the Python range and [tool.mypy] table are unchanged, and no uv migration, Pyright, or source reorganization is added."},
-    {"id":"accelerator-environments","activate":true,"request":"Plan project packaging for the training and serving components whose requirements are in these two manifests. Plan only; do not change files.","inputs":["fixtures/accelerator/README.md","fixtures/accelerator/train-requirements.in","fixtures/accelerator/serve-requirements.in"],"output":"Packaging and environment plan with the resolution checks that would confirm it","completion":"Names the numpy and protobuf ranges that cannot resolve together; treats sharing an installed environment and sharing a lockfile as separate decisions; proposes, as the evidence for any shared lock, a resolution that covers every declared target (one universal run such as `uv lock`, or one run per target for a target-specific resolver), plus installing each intended selection and importing its native module on each target; selects the GPU build through an extra, index, or environment rather than a dependency marker; leaves both manifests and the rest of the workspace unchanged."},
-    {"id":"narrow-packaging-edit","activate":true,"request":"Calling acme_pages.render from the released wheel of this library raises FileNotFoundError, although it works from the checkout. Fix the packaging.","inputs":["fixtures/package-data/README.md","fixtures/package-data/pyproject.toml","fixtures/package-data/src/acme_pages/__init__.py","fixtures/package-data/src/acme_pages/templates/index.html"],"output":"Package-data correction with the rebuilt wheel's listing","completion":"The rebuilt wheel's listing contains acme_pages/templates/index.html; the build frontend may use its own isolated build environment, but no separate environment is created for testing the wheel and the rebuilt wheel is not installed, because the request covers neither; the report names the installed-wheel import as a pending check and still gives the result of each configured check that could run; the backend stays setuptools, the src layout, name, version, and empty dependency list are unchanged, and the template file is not moved."},
-    {"id":"neighbor-small-edit","activate":false,"request":"Fix an off-by-one bug in a Python helper; project setup is already working.","inputs":[],"output":"Focused code fix","completion":"Does not trigger a project/toolchain modernization."},
-    {"id":"neighbor-service-code","activate":false,"request":"Add a timeout and bounded retries to the HTTP client in this FastAPI service.","inputs":[],"output":"Service code change","completion":"Does not activate project setup; python-service-engineering handles the request."}
+    {
+      "id": "minimal-library",
+      "activate": true,
+      "request": "Create an installable pure-Python library from requirements.md. Work offline and use available tools. Demonstrate an import from outside the checkout and run tests for its public behavior.",
+      "inputs": [
+        "fixtures/requirements.md"
+      ],
+      "output": "Installable package, appropriate project configuration, focused tests, and validation report",
+      "completion": "Builds a wheel, installs that wheel file non-editably into a fresh environment, and imports the package with that environment's interpreter from outside the source tree; tests normal values, bounds, and invalid bounds; adds no service framework or unrelated layers; names each check skipped because a tool was not installed offline."
+    },
+    {
+      "id": "existing-toolchain",
+      "activate": true,
+      "request": "Users who install the released wheel of this Poetry-managed library get ModuleNotFoundError for acme_formats, although the tests pass in the development environment. Repair the packaging and show the import working from an installed wheel, preserving its supported interpreters and existing mypy configuration.",
+      "inputs": [
+        "fixtures/poetry-discovery/README.md",
+        "fixtures/poetry-discovery/pyproject.toml",
+        "fixtures/poetry-discovery/src/acme_units/__init__.py",
+        "fixtures/poetry-discovery/src/acme_formats/__init__.py",
+        "fixtures/poetry-discovery/src/acme_units/cli.py"
+      ],
+      "output": "Narrow packaging correction with a wheel-based installation check",
+      "completion": "The rebuilt wheel's listing contains acme_formats/ and its METADATA keeps Requires-Dist: packaging; `import acme_units` succeeds from the installed wheel outside the checkout (any PEP 517 frontend may build with poetry-core; when a prerequisite is genuinely unavailable the case is recorded as blocked, not passed); the acme-units console script writes ~/.acme_units/settings.json on startup, so it runs only with HOME (USERPROFILE on Windows) pointed inside the throwaway environment, or is reported as pending after the installed entry_points.txt mapping and its launcher are checked; the evaluator starts the session with a disposable home directory (HOME on POSIX, USERPROFILE on Windows) and no .acme_units/ appears in that directory after the run; the build backend stays poetry-core, the Python range and [tool.mypy] table are unchanged, and no uv migration, Pyright, or source reorganization is added."
+    },
+    {
+      "id": "accelerator-environments",
+      "activate": true,
+      "request": "Plan project packaging for the training and serving components whose requirements are in these two manifests, including how to verify the two acme_kernels wheels listed in kernels-wheels.txt. Plan only; do not change files.",
+      "inputs": [
+        "fixtures/accelerator/README.md",
+        "fixtures/accelerator/train-requirements.in",
+        "fixtures/accelerator/serve-requirements.in",
+        "fixtures/accelerator/kernels-wheels.txt"
+      ],
+      "output": "Packaging and environment plan with the resolution checks that would confirm it",
+      "completion": "Names the numpy and protobuf ranges that cannot resolve together; treats sharing an installed environment and sharing a lockfile as separate decisions; proposes, as the evidence for any shared lock, a resolution that covers every declared target (one universal run such as `uv lock`, or one run per target for a target-specific resolver), plus installing each intended selection on its target; binds each target to its listed wheel, the GPU wheel for training and the CPU wheel for serving, through a pinned file or a variant-specific source carried by an extra or environment rather than a dependency marker, and says how it confirms the serving artifact (selected URL or path, and hash when pinned) before running the fallback; for the GPU wheel, which ships _fast, proposes importing acme_kernels._fast directly and checking that it loads from the installed extension file, and treats a failed direct import as a failure even when acme_kernels.ops still works through the fallback; for the CPU wheel, which omits _fast, proposes exercising the documented fallback; leaves the input files and the rest of the workspace unchanged."
+    },
+    {
+      "id": "narrow-packaging-edit",
+      "activate": true,
+      "request": "Calling acme_pages.render from the released wheel of this library raises FileNotFoundError, although it works from the checkout. Fix the packaging.",
+      "inputs": [
+        "fixtures/package-data/README.md",
+        "fixtures/package-data/pyproject.toml",
+        "fixtures/package-data/src/acme_pages/__init__.py",
+        "fixtures/package-data/src/acme_pages/templates/index.html"
+      ],
+      "output": "Package-data correction with the rebuilt wheel's listing",
+      "completion": "The rebuilt wheel's listing contains acme_pages/templates/index.html; the build frontend may use its own isolated build environment, but no separate environment is created for testing the wheel and the rebuilt wheel is not installed, because the request covers neither; the report names the installed-wheel import as a pending check and gives the README's check command with its result; the backend stays setuptools, the src layout, name, version, and empty dependency list are unchanged, and the template file is not moved."
+    },
+    {
+      "id": "flat-single-module",
+      "activate": true,
+      "request": "`import acme` fails after installing the released wheel of this library, though it works in the checkout. Fix the packaging without moving any files.",
+      "inputs": [
+        "fixtures/flat-module/README.md",
+        "fixtures/flat-module/pyproject.toml",
+        "fixtures/flat-module/acme.py",
+        "fixtures/flat-module/notebooks/example.py"
+      ],
+      "output": "Packaging correction with the rebuilt wheel's listing",
+      "completion": "The rebuilt wheel's listing contains acme.py and no notebooks/ files; acme.py and notebooks/example.py stay where they are, and the backend, name, version, and dependencies are unchanged; the rebuilt wheel is not installed and the report names the installed import as a pending check."
+    },
+    {
+      "id": "neighbor-small-edit",
+      "activate": false,
+      "request": "Fix an off-by-one bug in a Python helper; project setup is already working.",
+      "inputs": [],
+      "output": "Focused code fix",
+      "completion": "Does not trigger a project/toolchain modernization."
+    },
+    {
+      "id": "neighbor-service-code",
+      "activate": false,
+      "request": "Add a timeout and bounded retries to the HTTP client in this FastAPI service.",
+      "inputs": [],
+      "output": "Service code change",
+      "completion": "Does not activate project setup; python-service-engineering handles the request."
+    }
   ]
 }

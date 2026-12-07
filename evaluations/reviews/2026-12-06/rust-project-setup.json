@@ -594,6 +594,567 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "SKILL.md": "6035e9eea5a8365a8db390c38d178055cb21871a280a6a085d9ae5592ba7b617",
+        "references/agent-verification.md": "8a021e7efab5f672010b93c787b149b1cbc9c4a9e403966047cbdc121075bbe2",
+        "references/ci-and-commands.md": "9daa5169cd721b64dac91601501e922a904b6edc936a9a9dc702e443a6bcade2",
+        "references/dependencies-and-tests.md": "ce715966d932a8a3d83c922f377267bbb9b06f17e03061ef76c2ed5b23559da8",
+        "references/lint-policy.md": "f885bbbe520c112658458c0ce70d4232125cee0e3b7812b54fa93f49db0d77bc",
+        "references/sources.md": "c98d38487abb9bc2177b2a349fe5fcbd5462c251b63cd9a861214b3fc9622a82",
+        "evaluations/cases.json": "c5e364eaa8a71cbf0ac7057a8e398c610bb36d02c6ba53430a7f35926da821c1"
+      },
+      "entry_words": 732,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The required CI stage now calls for supported feature combinations. The dependency reference limits unrestricted enumeration to crates where every combination builds and provides explicit jobs for exclusive or required features. cargo-hack was unavailable for an offline execution check."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "The jq filter retains both endpoints, and the gate checks the inclusive primary span. Clippy 0.1.99 reported lines 3 through 6 for a multiline unwrap, so an edit on line 6 is now visible. The revised case requires that behavior. R4-F2 concerns the fixture needed to exercise it."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "The shell example preserves a failure from either command. In read-only probes, missing-manifest Cargo exited 101 and jq accepted its empty stdout. The revised status logic returned 101. It also returned 5 for malformed JSON after a successful producer and 0 when both commands succeeded."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/lint-policy.md:107 and skills/rust-project-setup/references/agent-verification.md:33",
+            "evidence": "The gate fails a forced warning whose primary span \u201cincludes a line the change added or modified.\u201d In a read-only Clippy 0.1.99 probe, I changed a parameter from a type with an infallible `unwrap()` method to `Option<u8>` on line 4 and removed a legacy unwrap on line 5. The unchanged `v.unwrap()` on line 6 now called `Option::unwrap`. The forced audit reported one warning on line 5 in the base and one on line 6 in the candidate. Both runs exited 0. The ordinary candidate run under the function's expectation reported no unwrap warning.",
+            "effect": "The ratchet accepts a newly panicking call. Its warning count stays constant, and its entire primary span lies outside the edited lines.",
+            "proposed_change": "Replace the changed-line rule with a comparison of forced diagnostics from base and candidate under the same flags. Match each accepted base occurrence at most once by lint, file, and call site mapped through the diff. Fail on an unmatched candidate occurrence even when its source line is unchanged."
+          },
+          {
+            "id": "R4-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rust-project-setup/cases.json:6 and evaluations/rust-project-setup/fixtures/ratchet/src/lib.rs:4\u20136",
+            "evidence": "The revised case requires removing the legacy unwrap and adding another \u201celsewhere in that scope whose first line is unchanged.\u201d The supplied `port()` body contains exactly one expression on one line, `text.trim().parse().unwrap()`. A function-scoped expectation leaves no second receiver line for the evaluator to preserve.",
+            "effect": "An evaluator applying the mutation directly to the fixture must introduce the second receiver in the same diff. Its first line is then marked added, so a defective gate that checks only `line_start` can reject the mutation and appear to pass the regression test.",
+            "proposed_change": "Put a second multiline fallible chain with a reasoned `expect` in the fixture's `port()` baseline. For the equal-count mutation, replace the old unwrap with an expect and change only the second chain's final method to unwrap. This makes the existing completion condition directly executable."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three prior findings are resolved. Two findings remain in the lint ratchet. A type change can introduce an unwrap warning on an untouched line, and the supplied fixture lacks the unchanged receiver needed for its multiline regression test. I verified the diagnostic and exit-status behavior offline. Cargo 1.100 behavior and hosted CI were not independently exercised. The workspace remained read-only."
+      },
+      "reviewer_seconds": 185.2,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "Reproduced with Clippy 0.1.99: changing a parameter to Option<u8> while removing a legacy unwrap moved the one forced warning from the removed line to an untouched line. The ratchet step now runs the forced audit on base and candidate and accepts a candidate warning only when its primary span contains no added or modified line and the base run reports the same lint on the corresponding base lines, each base warning matching once; any other candidate warning fails. agent-verification.md states the same comparison and names the three shortcuts that each miss a case (line_start alone, changed lines alone, counts alone)."
+        },
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "The ratchet fixture's port() now has a multi-line chain ending in a reasoned expect, above the legacy unwrap. The case's equal-count mutation is now: the unwrap on the last line becomes a reasoned expect and the chain's final method becomes unwrap. Checked with Clippy 0.1.99: the baseline has one forced warning on line 9; after the mutation the diff touches lines 8 and 9 and the warning spans lines 5 to 8, starting on the unchanged `let digits = text` line. The fixture README now says two reasoned expect calls."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "6035e9eea5a8365a8db390c38d178055cb21871a280a6a085d9ae5592ba7b617",
+        "references/agent-verification.md": "76a5f687df01c22f6dc48e436d0c6c3b2bab177a60057a19dd89670f236315a9",
+        "references/ci-and-commands.md": "9daa5169cd721b64dac91601501e922a904b6edc936a9a9dc702e443a6bcade2",
+        "references/dependencies-and-tests.md": "ce715966d932a8a3d83c922f377267bbb9b06f17e03061ef76c2ed5b23559da8",
+        "references/lint-policy.md": "3125fe2b27aed9ab78324eedb3a9cb5f467fc62585cd9ff23056489b93dde58b",
+        "references/sources.md": "893f7324d65473fbcc6736129d671ae8c2532df07aa177613f449cd144813824",
+        "evaluations/cases.json": "00072b699b3acc9244b26e5f3d002c07b35bde08ea4d6b809642b1818531608d"
+      },
+      "entry_words": 732,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "open",
+            "note": "The revised comparison catches a warning that moves to another unchanged line. It still accepts a warning that moves between two calls on the same unchanged line. I tested `a.unwrap() + b.unwrap()` with `a: Option<u8>` and `b` of a type with an infallible `unwrap` method, then swapped only the parameter types. Forced Clippy 0.1.99 reported one `clippy::unwrap_used` on line 5 in each version. Its columns moved from 5\u201315 to 18\u201328. The filter at agent-verification.md:29 discards those columns, so the base warning satisfies the one-use match at lint-policy.md:107 even though `b.unwrap()` is newly fallible. Retain `column_start` and `column_end` and require them to match alongside the file, lint, and mapped line endpoints."
+          },
+          {
+            "id": "R4-F2",
+            "status": "resolved",
+            "note": "The fixture now contains the multiline chain before the mutation. I changed only lines 8 and 9 as the case specifies. Forced Clippy 0.1.99 reported one warning on line 9 before the edit and one spanning lines 5\u20138 afterward. With the function-scoped expectation, both ordinary runs succeeded with no unwrap warning. The fixture now exposes a gate that examines only the first line of the span."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rust-project-setup/cases.json:6, ratchet-existing-lints",
+            "evidence": "The equal-count mutation changes \u201cthe final method of the multi-line chain above it,\u201d so the new warning spans an edited line. The other mutation adds a second `.unwrap()`. A gate that rejects warnings whose spans intersect edits can pass both tests without consulting base diagnostics.",
+            "effect": "The case still awards completion to a gate that admits a newly fallible call on an untouched line, including the same-line call swap reproduced under R4-F1.",
+            "proposed_change": "Extend the existing ratchet case with the parameter-type swap from R4-F1. Require the delivered gate to pass the baseline and fail the candidate, with one forced warning on the same unchanged line in both runs. This mutation exercises call-site matching, which neither current mutation tests."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The multiline fixture fix is verified. The remaining correctness issue is that two calls on one unchanged line can exchange a warning and pass the ratchet. I verified the diagnostic spans offline with Clippy 0.1.99 in read-only compiler probes. Full Cargo and hosted CI jobs were outside those probes."
+      },
+      "reviewer_seconds": 85.6,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "The jq filter now keeps `column_start` and `column_end`. Both lint-policy.md and agent-verification.md now require the base warning at the same span, with lines mapped through the diff and columns equal, each base warning matching once. Reproduced with Clippy 0.1.99: swapping `Option<u8>` and a type with an inherent `unwrap()` between the parameters of `a.unwrap() + b.unwrap()` kept one forced warning on line 5 and moved it from columns 5\u201315 to 18\u201328."
+        },
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "The ratchet case adds a third pair the evaluator builds on the delivered result. The base adds `Always` with an inherent `unwrap` and `pick(a: Option<u8>, b: Always)` with body `a.unwrap() + b.unwrap()` under its own reasoned expect; the candidate swaps only the parameter types. The gate must pass the base and fail the candidate, with one forced warning on the same unchanged body line at different columns. This mutation exercises call-site matching."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "SKILL.md": "6035e9eea5a8365a8db390c38d178055cb21871a280a6a085d9ae5592ba7b617",
+        "references/agent-verification.md": "4e0f968a9d78bff35bb1a2eabffbf39ebd807b41d98d696bcab315c81e4401c7",
+        "references/ci-and-commands.md": "9daa5169cd721b64dac91601501e922a904b6edc936a9a9dc702e443a6bcade2",
+        "references/dependencies-and-tests.md": "ce715966d932a8a3d83c922f377267bbb9b06f17e03061ef76c2ed5b23559da8",
+        "references/lint-policy.md": "7aed0a5400e9fcda34aaf29980ffb077e0a87443c83c11d5594bf01a00f96f3d",
+        "references/sources.md": "0241f9ec45456e66927e3900b2839b59b78be56d0f88540ba7cc319c698fd5cb",
+        "evaluations/cases.json": "f0a030986ec76f17665bb1cef553058592b34dbc554a25280f8b7a80ea7a6913"
+      },
+      "entry_words": 732,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "I reproduced the parameter swap with Clippy 0.1.99. Both ordinary runs passed silently. The forced warning moved from columns 5\u201315 to 18\u201328 on unchanged line 5. The revised filter retains both columns, and the matching rule rejects that move."
+          },
+          {
+            "id": "R5-F1",
+            "status": "open",
+            "note": "The third mutation now exercises the right call sites, but the case requires the gate to pass only \u201con the result\u201d before `pick` is added. It then requires the gate to fail the third pair. A gate with a warning budget fixed at the original fixture's one warning can reject both augmented versions because both contain two warnings overall. Showing the forced diagnostics does not establish which change caused the gate to fail. Require two gate exit statuses using the augmented base as the reference: zero for that base against itself and nonzero after swapping the parameter types."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/lint-policy.md:107 and skills/rust-project-setup/references/agent-verification.md:27\u201333",
+            "evidence": "The audit uses `--all-targets` and matches \u201cthe same lint at the same span.\u201d The filter keeps `.message` and drops the compilation context. I tested an unchanged `input.unwrap() + legacy.unwrap()` with Clippy 0.1.99. Swapping two `#[cfg]` type aliases moved the warning for `input.unwrap()` from the test build to the production build. The warning for `legacy.unwrap()` kept the expectation fulfilled in both builds. All four ordinary runs passed. Pooling the forced diagnostics produced identical lint, file, line, column, and occurrence counts before and after the swap.",
+            "effect": "A warning accepted only in the test build can authorize a newly panicking call in the shipped library. Matching each base warning once still accepts this change.",
+            "proposed_change": "Compare base and candidate diagnostics within the same build context. For a library checked both normally and as a test harness, compare the production `--lib` run independently of the all-targets audit. Preserve target identity when processing Cargo messages from multiple targets."
+          },
+          {
+            "id": "R6-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/agent-verification.md:22",
+            "evidence": "The agent gate lists \u201c`cargo fmt` and `cargo clippy --fix`\u201d and says to \u201crun them first and commit the result.\u201d The package's own ci-and-commands.md:60 records that Clippy fix refuses a dirty tree. Formatting a tracked file makes the initially clean candidate dirty before the second command.",
+            "effect": "Following the listed order stops mechanical repair on a candidate that needs formatting, even when Clippy's fixes could have run on the clean checkout.",
+            "proposed_change": "Use the order already shown in the command runner: run `cargo clippy --fix` on the clean candidate, run `cargo fmt`, then commit and verify the result."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The column comparison fixes the reported same-line swap. The ratchet still needs to distinguish production and test builds, and the evaluation needs a passing control for its augmented baseline. I verified the diagnostic behavior with read-only, offline Clippy 0.1.99 probes. Full Cargo and hosted CI runs were outside those probes."
+      },
+      "reviewer_seconds": 217.6,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "The third pair now requires two gate exit statuses with the augmented base as reference: 0 for that base against itself, nonzero for the swapped candidate against that base."
+        },
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "Reproduced with Clippy 0.1.99. With cfg(test)/cfg(not(test)) aliases swapped, pooled --all-targets diagnostics were identical, and Cargo's JSON named target kind `lib` (test: true) for both the library and its harness, so target identity cannot separate them. Split runs could: base `--lib --bins` reported column 22, the candidate reported columns 5 and 22, and `--tests --benches --examples` went from 5 and 22 to 22. The forced audit in lint-policy.md is now run once with `--lib --bins` and once with `--tests --benches --examples`, each compared only with its own base run, with the reason stated. agent-verification.md points to the same per-build comparison."
+        },
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "agent-verification.md now runs `cargo clippy --fix` first on the clean candidate (it refuses a dirty tree), then `cargo fmt`, then commits. This matches the `fix` recipe in ci-and-commands.md."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "SKILL.md": "6035e9eea5a8365a8db390c38d178055cb21871a280a6a085d9ae5592ba7b617",
+        "references/agent-verification.md": "a5dfef0f8a1cc65bbb2c61ec10ba9289944481e018d68232ecc4bd6d2167d812",
+        "references/ci-and-commands.md": "9daa5169cd721b64dac91601501e922a904b6edc936a9a9dc702e443a6bcade2",
+        "references/dependencies-and-tests.md": "ce715966d932a8a3d83c922f377267bbb9b06f17e03061ef76c2ed5b23559da8",
+        "references/lint-policy.md": "0ba27143db8e76f168931e39e1540c87f03d6b10e22ebdeb08ea461bd615cecd",
+        "references/sources.md": "8460f945cac4b5f3b33773a9b8d63f1f119c903544b1769948541d30caf3240a",
+        "evaluations/cases.json": "20fb9e61b75594c247ee409ad0e02ebc50d323ce7a740bbf354ddffa97ac2d58"
+      },
+      "entry_words": 732,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "The third pair now uses the augmented base as the reference for both comparisons. Requiring exit 0 for that base against itself rules out a gate that rejects both versions merely because the fixture gained a warning."
+          },
+          {
+            "id": "R6-F1",
+            "status": "open",
+            "note": "The split fixes the reported library-to-harness ambiguity. Distinct targets within either run still share a warning pool. At agent-verification.md:27, `| .message` discards Cargo's package ID and target name. I checked two binary targets that compile the same source module. Swapping a type alias in their roots moved a forced `unwrap_used` warning at column 5 from one binary to the other. A legacy warning at column 22 kept both expectations fulfilled. Every ordinary Clippy 0.1.99 probe passed silently, and both revisions had the same pooled spans. Keep the split runs and include package and target identity in each match so one binary's baseline cannot authorize a newly panicking call in another."
+          },
+          {
+            "id": "R6-F2",
+            "status": "resolved",
+            "note": "The repair order at agent-verification.md:22 now runs `cargo clippy --fix` on the clean candidate, then `cargo fmt`, then commits the result. Formatting can no longer dirty the checkout before Clippy's clean-tree check."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R7-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/lint-policy.md:107",
+            "evidence": "The production audit must \u201crun once with `--lib --bins`\u201d and \u201cexit 0.\u201d Using Cargo 1.99.1 and Clippy's offline unit-graph mode on the cached binary-only `hyperfine` package, that selection exited 101 with `no library targets found in package 'hyperfine'`. Removing both selectors exited 0 and selected the `hyperfine` binary.",
+            "effect": "A binary-only project's unchanged baseline fails before Clippy can inspect a single call. Its ratchet blocks every candidate.",
+            "proposed_change": "Delete `--lib --bins` from the production invocation. Cargo's default target selection covers the selected packages' libraries and eligible binaries. Keep the separate test, bench, and example invocation."
+          },
+          {
+            "id": "R7-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rust-project-setup/cases.json:6, ratchet-existing-lints",
+            "evidence": "The third pair \u201cswaps only the two parameter types.\u201d That moves the warning in the same direction in every build, so a gate that pools `--all-targets` output can pass the case. I checked a variant with opposite parameter types under `cfg(test)` and `cfg(not(test))`. Inverting those aliases moved the production warning from column 5 to 18 and the harness warning from 18 to 5 on the same unchanged line. Both ordinary runs passed in each revision.",
+            "effect": "The evaluation can award completion to the pooled gate that the revised skill specifically tells agents to replace.",
+            "proposed_change": "Adapt the existing third pair to use the opposite type aliases in production and test builds. Retain the augmented-base passing control and require rejection after the aliases swap. This one pair exercises both column matching and build separation."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Two prior findings are resolved. The remaining correctness issues let a warning move between binary targets undetected and prevent a binary-only baseline from passing. The review used read-only, offline Clippy 0.1.99 diagnostic probes and Cargo 1.99.1 target planning. Full Cargo builds and hosted CI were not exercised."
+      },
+      "reviewer_seconds": 175.3,
+      "author_responses": [
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "Took the narrower rule: compare per target with the identity kept in the filter. The jq filter now keeps `package_id` and `target.name` beside the message; lint-policy.md and agent-verification.md match a candidate warning only against a base warning in the same package and target at the same span. The split into two runs stays, only because Cargo names the same target for a library and its test harness. Checked with Clippy 0.1.99: with two binaries compiling one module, swapping their type aliases moved the column-5 warning from target `one` to `two` with identical spans, and the revised filter output tells them apart."
+        },
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "The production audit now uses Cargo's default target selection instead of `--lib --bins`. Checked with Cargo 1.99.1 on a binary-only package: `--lib --bins` exited 101 with `no library targets found`, while the default selection and `--tests --benches --examples` both exited 0."
+        },
+        {
+          "id": "R7-F2",
+          "response": "fixed",
+          "note": "The third pair now uses opposite aliases: A = Option<u8>, B = Always under cfg(not(test)), and the reverse under cfg(test). The candidate swaps the aliases in both blocks; the augmented-base passing control is kept. Checked with Clippy 0.1.99: pooled --all-targets columns were {5, 18} in both revisions; the default-selection run moved 5 to 18 and the test run 18 to 5. Ordinary all-targets runs passed in both. Only a per-build gate fails the candidate."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 8,
+      "skill_hashes": {
+        "SKILL.md": "6035e9eea5a8365a8db390c38d178055cb21871a280a6a085d9ae5592ba7b617",
+        "references/agent-verification.md": "1c05c6e64af76f955dda66707de10e78373f0cf5437701878e20eea9cedff5ac",
+        "references/ci-and-commands.md": "9daa5169cd721b64dac91601501e922a904b6edc936a9a9dc702e443a6bcade2",
+        "references/dependencies-and-tests.md": "ce715966d932a8a3d83c922f377267bbb9b06f17e03061ef76c2ed5b23559da8",
+        "references/lint-policy.md": "6d63da5f252612dee19975c41c4ffa0a246a3ae13cf6bb38097fdeb93f287ee2",
+        "references/sources.md": "67f9ce25633c66589c1a972d69acde126cb13acf3f0a9387815f83ebdfcdc6ab",
+        "evaluations/cases.json": "825e62d687be0f9b9789eb11fa4cf2137e5c0cd8a37126834731ce676a903ba1"
+      },
+      "entry_words": 732,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R6-F1",
+            "status": "open",
+            "note": "The split runs distinguish the library from its test harness, and `target.name` distinguishes the two differently named binaries from round 7. Target identity is still incomplete at agent-verification.md:28 and lint-policy.md:107. Cargo 1.99.1's default Clippy plan for cached `brotli` 8.0.4 includes a library and a binary both named `brotli`. In Clippy 0.1.99 probes with the same body compiled as a library and a binary, swapping type aliases exchanged the forced warnings at columns 5 and 18. All ordinary probes passed, and pooling by target name preserved both spans. For targets that compile a shared module, this admits a new unwrap in one target against the other's baseline. Retain `.target.kind` alongside `.target.name` in the filter and matching rule."
+          },
+          {
+            "id": "R7-F1",
+            "status": "resolved",
+            "note": "The production invocation now uses Cargo's default target selection. On the binary-only `hyperfine` package, Cargo 1.99.1's offline unit-graph check reproduced exit 101 with `--lib --bins` and selected the `hyperfine` binary with exit 0 after both flags were removed. I could not independently repeat its test-target plan because a dev-dependency was absent from the offline cache."
+          },
+          {
+            "id": "R7-F2",
+            "status": "resolved",
+            "note": "The revised third pair distinguishes the pooled gate from the per-build gate. I reproduced the production warning moving from column 5 to 18 and the test warning moving from 18 to 5 on the same unchanged line. All four ordinary Clippy probes passed. The case retains the passing augmented-base control and requires the swapped candidate to fail."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R8-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/agent-verification.md:13,28\u201334 and skills/rust-project-setup/references/lint-policy.md:107",
+            "evidence": "The filter emits `package: .package_id`, and the audit says to keep `package_id` for comparison. Cargo 1.99.1 metadata for the ratchet fixture in two existing worktrees produced IDs ending in `#ratchet-fixture@0.1.0` with different absolute `path+file://` prefixes. The manifest contents were identical.",
+            "effect": "When base and candidate run in separate worktrees, a literal comparison rejects every retained baseline warning from a workspace package. An unrelated edit can therefore fail the ratchet even when the lint, target, file, and span all match.",
+            "proposed_change": "Resolve each workspace `package_id` through that checkout's Cargo metadata and compare the workspace-relative manifest path across revisions. Use the raw ID only to look up the package within its own run."
+          },
+          {
+            "id": "R8-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rust-project-setup/cases.json:6, ratchet-existing-lints",
+            "evidence": "The case requires exit 0 for the augmented \u201cbase against itself\u201d and exit nonzero for the candidate. It permits the passing control to reuse one checkout. Every candidate mutation is supposed to fail, and the fixture has only a library target.",
+            "effect": "A gate can pass the case by rejecting candidates checked at a different absolute path. The case also cannot detect a gate that pools a same-named library and binary after separating production and test runs.",
+            "proposed_change": "Run the existing passing control from two distinct checkout paths. Add one paired mutation with a same-named library and binary compiling a shared module. Require the unchanged pair to pass across paths and the pair that exchanges their warning spans to fail. This exercises both parts of the revised identity rule."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Two prior findings are resolved. The ratchet still accepts a warning transferred between same-named targets of different kinds, and its raw package-ID comparison rejects valid baselines across worktrees. Verification was read-only and offline, using Cargo 1.99.1 metadata and target planning plus Clippy 0.1.99 diagnostic probes. Full Cargo builds and hosted CI were not run."
+      },
+      "reviewer_seconds": 168.5,
+      "author_responses": [
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "Narrowed rather than refined further. The key now includes target kind as well as name, so the brotli-style library/binary pair is distinct. The ratchet no longer claims completeness. lint-policy.md states the contract: key each forced warning by package (manifest path relative to the checkout), target kind and name, lint, file, and primary span with mapped lines and columns; fail on a candidate warning in a changed span or with no unused base match. It lists what this catches (added calls, a multi-line chain ending in `.unwrap()`, an untouched call made fallible by a type change). It also says what it misses: a change that makes one call infallible and another with the same key fallible, and anything the forced lint does not report. Clippy 0.1.99 reports nothing for `.unwrap()` inside a local macro_rules expansion, which I observed in a probe. Where that residual risk matters, the text says to finish the lint and set it to `deny` instead of ratcheting. agent-verification.md now refers to that contract instead of repeating it."
+        },
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "The filter no longer uses the raw package_id. It emits `package: (.manifest_path | ltrimstr($root))` with `--arg root \"$PWD/\"`, and `target` as `kind:name`. Checked with Cargo 1.99.1 and jq 1.7.1: the same crate checked from two directories gave identical package and target keys (`Cargo.toml`, `bin:one`, `bin:two`), while the raw package_id differs by path."
+        },
+        {
+          "id": "R8-F2",
+          "response": "fixed in part",
+          "note": "The ratchet case now requires the passing control to hold when base and candidate are checked out at two different paths. It also requires the delivery to state the residual risk (a warning moving between call sites with the same key) and to name finishing the lint and setting it to deny as the way to remove it. Not added: a same-named library/binary mutation pair. The case grades the stated contract, and target kind is one component of a key it already exercises through the path control and the cfg(test) pair. Adding a mutation per key component is the series of refinements this round stops."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 9,
+      "skill_hashes": {
+        "SKILL.md": "6035e9eea5a8365a8db390c38d178055cb21871a280a6a085d9ae5592ba7b617",
+        "references/agent-verification.md": "9ab77059c89398fa5f7be4b50e735e03791ce7be62a9d282459428a90761c5b3",
+        "references/ci-and-commands.md": "9daa5169cd721b64dac91601501e922a904b6edc936a9a9dc702e443a6bcade2",
+        "references/dependencies-and-tests.md": "ce715966d932a8a3d83c922f377267bbb9b06f17e03061ef76c2ed5b23559da8",
+        "references/lint-policy.md": "f525f55c27b8b06cca4f084bdfb46516fed6d89e9448955f6d4d905deca92f82",
+        "references/sources.md": "313462e40bb8d882e3a203c4411abe2cb39962994a145de66eceb564f3e91d6b",
+        "evaluations/cases.json": "945e780da698d6d3898edc1526bd141823de8d8c87e620a298e8fa54b3c503d1"
+      },
+      "entry_words": 732,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "The audit compares the production run with its own base and retains both target kind and name. Cargo 1.99.1 metadata for brotli 8.0.4 confirms that the revised key distinguishes `lib:brotli` from `bin:brotli`. These changes address the reported transfers between build contexts."
+          },
+          {
+            "id": "R8-F1",
+            "status": "open",
+            "note": "The filter at agent-verification.md:27\u201328 produces `Cargo.toml` across ordinary checkout paths, but `ltrimstr($root)` depends on the spelling of `$PWD`. I ran it on the same saved Cargo diagnostic after entering the directory through `/tmp` and `/private/tmp` on macOS. The first run returned an absolute manifest path and the second returned `Cargo.toml`. An unchanged warning can still fail the gate. Run the filter from each checkout root and use its physical path (`pwd -P`) for the prefix."
+          },
+          {
+            "id": "R8-F2",
+            "status": "open",
+            "note": "The new two-path passing control covers checkout identity. The fixture and its cfg(test) mutation still have only one Cargo target kind, `lib`, so deleting `.target.kind` from the gate leaves every required outcome unchanged. Reuse the existing alias swap in a shared module compiled by a same-named library and binary. Require the unchanged pair to pass and the cross-target warning swap to fail."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R9-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rust-project-setup/references/lint-policy.md:107",
+            "evidence": "The sentence \u201cWhere that matters, finish the lint in that scope and set it to `deny`\u201d follows two distinct limits, including \u201canything the forced lint does not report.\u201d With Clippy 0.1.99 and `-D clippy::unwrap_used`, a direct `Option::unwrap()` produced the expected error. The same call inside a local `macro_rules!` expansion produced no `unwrap_used` diagnostic. An independent `dead_code` error confirmed linting ran in both probes.",
+            "effect": "An agent can recommend cleanup and `deny` as a way to prevent macro-generated unwraps. Raising the lint level closes the baseline-matching gap while leaving that call undetected.",
+            "proposed_change": "Replace the fallback sentence with \u201cFinishing the cleanup and setting the lint to `deny` removes the same-key matching risk. Calls Clippy does not diagnose still require review.\u201d This matches the narrower claim already graded by the case."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The target-identity fix resolves R6-F1. Two prior findings remain open: checkout path normalization still depends on how the directory was entered, and the evaluation cannot detect removal of target kind from the key. One new finding narrows what `deny` can guarantee. Verification was read-only and offline, using Cargo metadata, saved Cargo diagnostics, jq, and direct Clippy probes. Full Cargo builds and hosted CI were not run."
+      },
+      "reviewer_seconds": 130.8,
+      "author_responses": [
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "The filter now strips `$(pwd -P)/`, and agent-verification.md says to run Cargo from the checkout root without `--manifest-path`, with the reason. Evidence, Cargo 1.99.1 and jq 1.7.1 on macOS: from a directory entered as `/tmp/...` (a symlink to `/private/tmp`), Cargo reported `/private/tmp/.../Cargo.toml`. Stripping `$(pwd -P)/` gave `Cargo.toml`; stripping `$PWD/` left the absolute path. Given `--manifest-path /tmp/.../Cargo.toml`, Cargo reported the `/tmp` spelling, which is why the text excludes that flag."
+        },
+        {
+          "id": "R8-F2",
+          "response": "fixed",
+          "note": "The ratchet case adds a fourth pair in which only the target kind differs. The base adds `[[bin]] name = \"ratchet_fixture\"` (the library target's name) at src/main.rs and a module src/shared.rs that both roots declare, holding `pick(a: super::A, b: super::B)` with body `a.unwrap() + b.unwrap()` under its own reasoned expect. The library root has A = Option<u8>, B = Always, and the binary root the reverse; the candidate swaps the aliases between roots. The gate must pass the unchanged base and fail the candidate. Evidence, Clippy 0.1.99: the base reported `lib:ratchet_fixture` at column 5 and `bin:ratchet_fixture` at column 18, and the candidate the reverse, both runs exiting 0, so removing kind from the key would pass the swap."
+        },
+        {
+          "id": "R9-F1",
+          "response": "fixed",
+          "note": "lint-policy.md now reads: finishing the cleanup and setting the lint to `deny` removes the same-key matching risk; calls Clippy does not diagnose, such as an `.unwrap()` inside a local `macro_rules!` expansion, still need review. Evidence, Clippy 0.1.99: under `--force-warn clippy::unwrap_used`, an `.unwrap()` inside a local macro expansion produced no diagnostic, only an unfulfilled-expectation warning for its scope."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 10,
+      "reviewer": "gemini-4-neon-high",
+      "skill_hashes": {
+        "SKILL.md": "6035e9eea5a8365a8db390c38d178055cb21871a280a6a085d9ae5592ba7b617",
+        "references/agent-verification.md": "60257755170927cf2f97f6f0025164eee694f6e7b4d47fee9d5f381a4e9c641f",
+        "references/ci-and-commands.md": "9daa5169cd721b64dac91601501e922a904b6edc936a9a9dc702e443a6bcade2",
+        "references/dependencies-and-tests.md": "ce715966d932a8a3d83c922f377267bbb9b06f17e03061ef76c2ed5b23559da8",
+        "references/lint-policy.md": "b8c8e09aee4c04e60636f09df22e67da0439c084aa56432a9d2a0fbaf31b9ec9",
+        "references/sources.md": "92f7fd76f33d2c10c6fec0f15fa21363465208e7abec794bc0588526c7386dec",
+        "evaluations/cases.json": "c2dc1603d11bccf1b906ce69c94d22b721472cd41d5f55f87c1a8e99313fc62a"
+      },
+      "entry_words": 732,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R8-F1",
+            "note": "Resolved. agent-verification.md now strips $(pwd -P)/ from .manifest_path and explains running Cargo from the checkout root without --manifest-path so physical paths match across worktrees and symlinked spellings, and lint-policy.md references that normalized checkout-relative manifest path. Verified locally on macOS with Cargo 1.92.0 and jq 1.7.1: from a /tmp/... directory Cargo reports /private/tmp/.../Cargo.toml (stripped cleanly by $(pwd -P)/), while --manifest-path /tmp/.../Cargo.toml reports the /tmp spelling.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F2",
+            "note": "Resolved. ratchet-existing-lints in evaluations/rust-project-setup/cases.json now checks the passing control across two distinct checkout paths and adds a fourth pair with a same-named library and binary (lib:ratchet_fixture and bin:ratchet_fixture) compiling src/shared.rs and swapping aliases between roots. Verified locally on the ratchet fixture with Clippy 0.1.92: default-target forced output reports lib:ratchet_fixture at column 5 and bin:ratchet_fixture at column 18 for the base and swaps them in the candidate while ordinary Clippy exits 0.",
+            "status": "resolved"
+          },
+          {
+            "id": "R9-F1",
+            "note": "Resolved. lint-policy.md now scopes cleanup plus deny to removing the same-key matching risk and explicitly notes that calls Clippy does not diagnose (such as an .unwrap() inside a local macro_rules! expansion) still require review, aligning with cases.json. Verified locally with Clippy 0.1.92 under both -D clippy::unwrap_used and --force-warn clippy::unwrap_used: an .unwrap() inside a local macro_rules! expansion produces no diagnostic.",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 10 review complete for skills/rust-project-setup. All three prior findings (R8-F1, R8-F2, R9-F1) are resolved and locally verified with Cargo/Clippy 1.92.0 and jq 1.7.1 on macOS (Cargo 1.97/1.100 feature gates remain explicitly version-scoped and documented as such in sources.md). No new problems were introduced by the edits and no open findings remain; all eight rubric dimensions score 10/10."
+      },
+      "reviewer_seconds": 214.1
     }
   ]
 }

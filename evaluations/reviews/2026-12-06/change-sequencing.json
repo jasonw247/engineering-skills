@@ -441,6 +441,175 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "0d4a56e260d13c3bf3c94a8d94e5b9eac765fc89df9f8e37f7ad6dab7c5a5342",
+        "references/sources.md": "ae434da3f01980120d281653c53c6c1cc33bc6f3c220f508fb824e68915bd174",
+        "evaluations/cases.json": "6d397ca6cdea2908698e84d5fa3461aeb5555229a01ab5f05781300af506bdf0"
+      },
+      "entry_words": 775,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "Line 31 and the billing case now require a write accepted by a restored account writer to be visible to billing. The round-four example, where the writer accepts `pro` and billing still reads `basic`, fails that condition."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/change-sequencing/SKILL.md:31 and evaluations/change-sequencing/cases.json:4",
+            "evidence": "\u201cA restored reader sees every write accepted up to the switch back\u201d ends the freshness check at the switch. The next condition covers \u201ca restored writer's writes.\u201d A reader-only flag flip leaves the workspace writer active, and the billing case checks the account reader only through the flip.",
+            "effect": "In an in-memory SQLite check with one workspace, both plans were `basic` when billing switched back to the account reader. The active workspace writer then committed `pro`, and billing still read `basic`. The plan satisfies the stated rollback conditions even though the next billing run uses a stale plan.",
+            "proposed_change": "Replace the two direction-specific checks with one rule covering the switch and the resulting configuration. Each active reader must start current and continue to see applicable writes from every writer that remains enabled. Replace the billing case's two rollback clauses with the same test, including a plan change accepted after a reader-only flag flip. Keep the existing gate for values the account column cannot represent."
+          },
+          {
+            "id": "R5-F2",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/change-sequencing/SKILL.md:27,31 and evaluations/change-sequencing/cases.json:4",
+            "evidence": "Step 2 permits \u201ca trigger,\u201d but line 31 says to \u201croll back only to a version that still carries step 2's capture, or move those readers back with it.\u201d The billing case likewise attributes capture to \u201cthe restored version.\u201d",
+            "effect": "A database trigger can survive application rollback. In SQLite, an account-only update to `pro` fired the retained trigger and the workspace reader returned `pro`. The version requirement can rule out that working rollback or prompt an unnecessary billing-reader switch.",
+            "proposed_change": "Delete the restriction on which application version carries capture. In the billing case, grade whether the accepted write reaches billing with the proposed rollback in place. This admits the database-trigger option already listed in step 2."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Round four's restored-writer issue is resolved. A reader-only rollback can still pass the billing case and serve stale data on the next write. The revision also excludes a working rollback when the database owns write capture. I checked both behaviors with in-memory SQLite. The scores assess the package and its cases without a behavioral agent trial."
+      },
+      "reviewer_seconds": 56.7,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "The two direction-specific conditions are replaced by one rule about the configuration a rollback leaves: every active reader starts with every write accepted so far and goes on seeing the writes of every writer still enabled, with the two partial rollbacks named (a reader-only flip leaves the new writers running; a writer-only rollback leaves the new readers). The remedy is to keep each representation current from the other while such a rollback is available, or pause writes while reconciling. The billing case's two rollback clauses are replaced by the same test, naming a reader-only flag flip and a writer-only rollback. The gate for values the account column cannot hold is unchanged. Entry file 777 words (775 before)."
+        },
+        {
+          "id": "R5-F2",
+          "response": "fixed",
+          "note": "The restriction to 'a version that still carries step 2's capture' is deleted from SKILL.md and from the billing case, which now grades whether the accepted write reaches the reader left active, whatever carries the capture. A retained database trigger satisfies it."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "SKILL.md": "976800f5c58790d0ba16c9e743b6b592c2ffaeab4d53c31a507bf96bf3dac0dc",
+        "references/sources.md": "ae434da3f01980120d281653c53c6c1cc33bc6f3c220f508fb824e68915bd174",
+        "evaluations/cases.json": "67eab8ddf9e5a43c5ed9bf066749b6f1a9ba50bf006d4154c5a87b2b6c8f0e72"
+      },
+      "entry_words": 777,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "SKILL.md:31 now requires each active reader to start current and continue seeing writes from every enabled writer. The billing case explicitly tests a plan change accepted after a reader-only flag flip. A separate exception introduced in the case is covered by R6-F1."
+          },
+          {
+            "id": "R5-F2",
+            "status": "resolved",
+            "note": "Both the skill and the billing case now judge whether an accepted write reaches the active reader. I verified in SQLite that a retained database trigger propagated an update from the restored account writer to the workspace reader. That configuration satisfies the revised rule."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/change-sequencing/cases.json:4, billing-plan-migration completion",
+            "evidence": "The clause \u201cor writes are paused while the two are reconciled\u201d makes the pause an alternative to the post-rollback visibility test. SKILL.md:31 requires that visibility in the configuration the rollback leaves.",
+            "effect": "A plan can satisfy the pause clause, reconcile both plans to `pro`, switch billing to the account reader, then resume the workspace writer without propagation. I reproduced this in memory with one workspace. The next accepted write set its plan to `team`, while billing still read `pro`. Both values fit the account column, so the separate representability gate does not catch this failure.",
+            "proposed_change": "Replace the quoted alternative with \u201cIf writes are paused, reconcile before activating the reader and apply the same visibility test to the first write accepted after resumption.\u201d This preserves a valid pause while making the stale billing result fail the case."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both round-five findings are resolved in the skill. One new evaluation finding remains open because the billing case can accept a rollback that loses visibility after writes resume. The SQLite checks verified the database behavior. No agent behavioral trial was run."
+      },
+      "reviewer_seconds": 60.7,
+      "author_responses": [
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "The pause is no longer an alternative to the visibility test. The completion now reads: if writes are paused, both are reconciled before the reader is activated, and the same visibility test applies to the first write accepted after writes resume."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "SKILL.md": "976800f5c58790d0ba16c9e743b6b592c2ffaeab4d53c31a507bf96bf3dac0dc",
+        "references/sources.md": "ae434da3f01980120d281653c53c6c1cc33bc6f3c220f508fb824e68915bd174",
+        "evaluations/cases.json": "580a54269d2e7a1c36c60ae509248c3a8c50262e6999a23b8b3cd7405ff269f0"
+      },
+      "entry_words": 777,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "The billing case now requires reconciliation before reader activation and tests the first accepted write after resumption. In an in-memory SQLite check, both plans started at `pro`. When the workspace writer resumed and accepted `team`, billing still read `pro` without propagation and read `team` with propagation enabled. The revised criterion rejects the stale result and accepts the synchronized result."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "All eight dimensions score 10. The revised billing case closes the sole round-six finding, and I found no new blocker. This read-only review assessed the package and its cases. No agent behavioral trial was run."
+      },
+      "reviewer_seconds": 41.6
     }
   ]
 }

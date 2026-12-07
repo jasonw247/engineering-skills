@@ -733,6 +733,796 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "b73c32e0eaee489eaf6218e0175cdc313ae31d26117c1100447ae9672825484a",
+        "references/sources.md": "5652fae8e8efdf38d952db98435294027d76475a5272e9bc0ea1484a01453019",
+        "references/without-uv.md": "7777dea66a716ee523e60069d5cf1a89c13e1a46b0827b872356915ceb98e226",
+        "references/workload-choices.md": "fc9ba958cb50c2a346088035331709de66c2207a5c198cf4c72d0c652738da75",
+        "evaluations/cases.json": "0fb52e5d995f1617993b5429df01f76b7bd9268b616b55ae5fe6381292bb8629"
+      },
+      "entry_words": 808,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "Plans stop after inspection, checks-only setup can omit a distribution, and the no-uv reference now defers environment creation to the authorization condition in step 3. Implicit selection is consistent with the current rubric."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "Step 2 limits uv_build to pure Python. Step 3 derives expected extension names from the build configuration, so a required extension omitted from the wheel still gets an import check. R5-F1 covers a separate consequence for optional extensions."
+          },
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "Step 3 explicitly sends the agent to step 4 when installed-wheel verification is pending. The agent can run requested checks in the existing environment."
+          },
+          {
+            "id": "R4-F2",
+            "status": "resolved",
+            "note": "The case permits the frontend\u2019s isolated build environment and prohibits a separate wheel-testing environment and installation of the rebuilt project wheel. Local uv 0.13.1 help confirms that isolated build environments are the default."
+          },
+          {
+            "id": "R4-F3",
+            "status": "resolved",
+            "note": "All four fixture inputs exist, and render() reads the supplied template successfully from the checkout. In a read-only setuptools 84.2.1 package-data probe, the fixture selected no HTML file. Adding the templates/*.html pattern in memory selected the expected file."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:18, extension imports",
+            "evidence": "Step 3 requires importing \u201ceach extension module the build configuration declares.\u201d Setuptools supports Extension(optional=True). In a local 84.2.1 probe, build_ext propagated a compile error for a required extension and suppressed the same error for an optional one.",
+            "effect": "A valid wheel that uses its supported Python fallback can fail verification solely because an optional accelerator was omitted on that target.",
+            "proposed_change": "Require imports for extensions the project promises on the target. For an explicitly optional extension, import it when shipped and exercise the documented fallback when omitted."
+          },
+          {
+            "id": "R5-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/python-project-setup/cases.json:7 and fixtures/package-data/README.md",
+            "evidence": "The revised completion requires \u201cthe result of each configured check that could run.\u201d The four supplied inputs define no test, check command, or check configuration.",
+            "effect": "An agent can stop after listing the wheel, report the installed import as pending, and pass this case. The case cannot detect a regression of R4-F1.",
+            "proposed_change": "Put one runnable, standard-library checkout check for render() in the existing fixture README. Replace the generic completion clause with a requirement to report that command and its result. This exercises step 4 without creating an environment or installing the wheel."
+          },
+          {
+            "id": "R5-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:24, flat-layout discovery",
+            "evidence": "The revised bullet says discovery \u201cfails with `Multiple top-level packages discovered`\u201d when a directory such as notebooks/ is present. With a simulated flat root containing acme.py and notebooks/, local setuptools 84.2.1 discovery succeeded, selected notebooks as the package, and left py_modules unset.",
+            "effect": "For a single-module library, the build can succeed while omitting the public module. An agent looking for the stated error can miss the cause, and the suggested package-finder include rule does not select acme.py.",
+            "proposed_change": "Scope the error to multiple discovered top-level packages. For a flat single-module project where a directory wins discovery, specify the intended module with `[tool.setuptools] py-modules = [\"acme\"]` and check for acme.py in the wheel."
+          },
+          {
+            "id": "R5-F4",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/python-project-setup/references/without-uv.md:3",
+            "evidence": "The revised opening says \u201cBuild with `pip` and the installed `setuptools`.\u201d Step 1 requires preserving the existing backend. Local pip read the Poetry fixture\u2019s build configuration and selected `poetry.core.masonry.api` with `poetry-core>=1.9` as its build requirement.",
+            "effect": "On a host without uv, the fallback can send an agent to check for or switch to setuptools during a Poetry repair. The declared backend already determines what pip needs for that build.",
+            "proposed_change": "Replace the opening build instruction with \u201cBuild with pip and the project\u2019s declared backend. For a new project with no backend selected, use the available setuptools.\u201d Keep the version probe with the setuptools-specific fallback."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All five prior findings are resolved. Four findings remain in the current revision. The installed-wheel check can reject a supported optional-extension fallback, the narrow-edit case cannot detect skipped configured checks, the flat-layout guidance misses a successful build that omits a public module, and the no-uv fallback conflicts with backend preservation. Verification used read-only local probes. No fresh wheel build or installation was run."
+      },
+      "reviewer_seconds": 126.9,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "Step 3 keeps the import of each extension module the build configuration declares and adds the exception: for a setuptools `Extension(optional=True)` that was not built, exercise the fallback instead. Local setuptools confirms the `optional` attribute on Extension."
+        },
+        {
+          "id": "R5-F2",
+          "response": "fixed",
+          "note": "The package-data fixture README now gives one standard-library check run from the checkout (`PYTHONPATH=src python3 -c \"import acme_pages; assert '<title>x</title>' in acme_pages.render('x')\"`), which passes on Python 3.9.6. The case completion now requires the report to give that command with its result, replacing the generic clause."
+        },
+        {
+          "id": "R5-F3",
+          "response": "fixed",
+          "note": "Reproduced with setuptools 84.2.1 (uv 0.13.1, offline): a flat root with acme.py and notebooks/ built a wheel containing notebooks/ and no acme.py; the same root with an acme/ package failed with `Multiple top-level packages discovered`; `[tool.setuptools] py-modules = [\"acme\"]` shipped only acme.py. The trap now states both outcomes and adds the py-modules remedy for the single module."
+        },
+        {
+          "id": "R5-F4",
+          "response": "fixed",
+          "note": "references/without-uv.md now opens: build with pip and the project's declared backend; for a new project with no backend selected, use the installed setuptools, with the version probe kept beside that fallback."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "SKILL.md": "51e07bbce4fbdf8739a0cd51662a840f99af2fedff2b6d96b906a896fbe8be99",
+        "references/sources.md": "b35708434c6d3c2e57af1a5c862e4338bd66e44d43f208f8fe607e9834f4bc10",
+        "references/without-uv.md": "cb3f9c3f10d40b48530b74a0919e4355083d6e5caa4d05dbe010d23db56e8b93",
+        "references/workload-choices.md": "fc9ba958cb50c2a346088035331709de66c2207a5c198cf4c72d0c652738da75",
+        "evaluations/cases.json": "23c6081211386297eec0e555cf17827f99cae0d8d78107692f2e46bd0d3488b5"
+      },
+      "entry_words": 820,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "open",
+            "note": "Step 3 handles `Extension(optional=True)`, but a project can also support a Python fallback through a custom build command. In a read-only setuptools probe, a registered `build_ext` subclass handled a simulated compile failure with `Extension.optional` unset. The current instruction still requires importing the omitted accelerator in that case. Base the check on what the project promises for the target, including any documented fallback."
+          },
+          {
+            "id": "R5-F2",
+            "status": "resolved",
+            "note": "The fixture README supplies a checkout command that calls `render('x')` and asserts the rendered title. It exited 0 on Python 3.9.6 with bytecode writes disabled. The case now requires both the command and its result, so a wheel listing alone cannot pass."
+          },
+          {
+            "id": "R5-F3",
+            "status": "resolved",
+            "note": "The revised bullet distinguishes the multiple-package error from a successful build that omits `acme.py`, and gives `py-modules = [\"acme\"]` for the latter. Local setuptools 84.2.1 source confirms that finding a top-level package short-circuits module discovery."
+          },
+          {
+            "id": "R5-F4",
+            "status": "resolved",
+            "note": "The no-uv reference directs pip to use the declared backend and limits the setuptools probe to a new project without a backend selection. Following it for the Poetry fixture preserves `poetry.core.masonry.api`."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:18, verification of required extensions",
+            "evidence": "Step 3 says to \u201cimport the public module and each extension module the build configuration declares.\u201d A cached mypy 2.3.1 distribution contains both `mypy/defaults.py` and its CPython 3.12 extension. Python 3.12 selected the binary in a module lookup. Python 3.13 successfully imported the `.py` file from the same directory.",
+            "effect": "A target that promises a native module can pass the prescribed import check with only the same-named Python implementation. This also masks an incompatible extension filename that is visible in the wheel listing.",
+            "proposed_change": "Replace the extension-import clause with a target-specific check. When the build promises a native module, import it and verify that its origin is the installed extension artifact. When the project supports omitting it, exercise the documented fallback."
+          },
+          {
+            "id": "R6-F2",
+            "dimension": "safety_portability",
+            "severity": "blocker",
+            "location": "skills/python-project-setup/SKILL.md:18, CLI verification",
+            "evidence": "Step 3 directs the agent to \u201crun each CLI entry point (`--help` and one failing invocation's exit code).\u201d In a local probe of Pyright 1.1.414 with the HTTP client mocked, `--help` attempted a GET to `https://pypi.org/pypi/pyright/json` before dispatching help. No network request was sent.",
+            "effect": "An agent following the offline workflow can contact the network even with `uv --offline`. A throwaway Python environment does not constrain the installed CLI's network access or writes.",
+            "proposed_change": "Replace the mandatory pair of invocations with a documented CLI smoke check whose effects fit the request. When execution would exceed that scope, verify the installed entry-point mapping and wrapper, and report execution as pending."
+          },
+          {
+            "id": "R6-F3",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/python-project-setup/cases.json:4-7 and skills/python-project-setup/SKILL.md:24",
+            "evidence": "The revised trap says a build beside a single-module `acme.py` can succeed and \u201cship the directory without the module.\u201d The positive cases cover a new library, Poetry discovery, an accelerator plan, and package data. None supplies a flat public module beside a discoverable directory.",
+            "effect": "An agent can apply a package-finder include rule to a single-module project, still omit the public module, and pass every case.",
+            "proposed_change": "Add one small flat-layout repair case with `acme.py` beside `notebooks/example.py`. Require the rebuilt wheel listing to contain `acme.py` and exclude the unintended `notebooks/` files. This tests the new branch without requiring a separate installation."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Three prior findings are resolved. R5-F1 remains open because the fallback exception covers only one way to declare an optional accelerator. The new findings cover a native import that can pass through Python source, a CLI help check that can violate an offline request, and missing coverage for the single-module repair. Verification used read-only local probes without building or installing a wheel."
+      },
+      "reviewer_seconds": 250.2,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "Step 3 now bases the check on what the project promises for the target: it checks each native module the project promises on this target, and where the project documents a pure-Python fallback it exercises that fallback instead. The setuptools-specific `optional=True` wording is gone, so a custom build_ext fallback is covered too."
+        },
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "Step 3 now checks that each promised native module's `__file__` ends in an `importlib.machinery.EXTENSION_SUFFIXES` entry, and says why: a same-named `.py` loads silently when the extension is missing or built for another interpreter. Reproduced: a package holding `_speed.py` beside an unloadable `_speed.cpython-312-darwin.so` failed to import on CPython 3.12.11 and imported the `.py` on 3.13.6, whose suffix list lacks the 3.12 tag."
+        },
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "Console scripts now run (`--help` and one failing invocation) only after reading that those code paths make no network call or outside write. Otherwise the agent checks that the wrapper names the declared `module:function` and reports execution as pending. I did not reproduce the Pyright network call (no network); the change does not depend on it."
+        },
+        {
+          "id": "R6-F3",
+          "response": "fixed",
+          "note": "Added a synthetic fixture, fixtures/flat-module/ (README.md, pyproject.toml, acme.py, notebooks/example.py), and a case, flat-single-module. Its request reports the import failure and forbids moving files. Completion: the rebuilt wheel lists acme.py and no notebooks/ files, files and metadata are unchanged, and the wheel is not installed. Checked in a scratch copy with uv 0.13.1 and setuptools 84.2.1 offline: the fixture's wheel holds only notebooks/example.py, and `py-modules = [\"acme\"]` makes it hold only acme.py."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "SKILL.md": "4e8340e526cb6adf4e096caaf25386dec9b3fcae3ce228beba333a0d00df86a0",
+        "references/sources.md": "55cf1b293b649b77d5433cd2b92ebbad1cc3cf1b7d465c663345fc0c22f2dd1b",
+        "references/without-uv.md": "cb3f9c3f10d40b48530b74a0919e4355083d6e5caa4d05dbe010d23db56e8b93",
+        "references/workload-choices.md": "fc9ba958cb50c2a346088035331709de66c2207a5c198cf4c72d0c652738da75",
+        "evaluations/cases.json": "3f1b5c326d73454ee30357478c4ac39da4314c50998c22d1fd8b446553652e62"
+      },
+      "entry_words": 825,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "Step 3 now accepts a documented fallback when the target permits omitting the accelerator, including projects that implement omission through a custom build command. R7-F1 covers the distinct case where the wheel ships an accelerator that fails to load."
+          },
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "For a required native module, step 3 checks the imported module\u2019s filename against the running interpreter\u2019s extension suffixes. A same-named .py file now fails that check."
+          },
+          {
+            "id": "R6-F2",
+            "status": "resolved",
+            "note": "Step 3 gates both CLI invocations on inspection of their effects and permits reporting execution as pending. This addresses the network call during CLI startup. R7-F2 concerns the separate import that precedes this gate."
+          },
+          {
+            "id": "R6-F3",
+            "status": "resolved",
+            "note": "The flat-single-module case requires acme.py in the rebuilt wheel and excludes notebooks/. With the supplied fixture, local setuptools 84.2.1 selected only the notebooks package by default. Setting py_modules to acme selected only the intended module."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R7-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:18, optional native modules",
+            "evidence": "Step 3 says \u201cwhere the project documents a pure-Python fallback, exercise that instead.\u201d In a read-only probe of msgpack 1.1.1 on CPython 3.13, I simulated a load error for its present, correctly tagged _cmsgpack extension. A pack/unpack round trip still returned 42 through msgpack.fallback. Importing _cmsgpack directly exposed the error.",
+            "effect": "A wheel can pass verification while its shipped accelerator is unusable. The existence of a documented fallback tells the agent what to do when the binary is omitted, but says nothing about whether the binary in this wheel loads.",
+            "proposed_change": "Use the wheel listing already produced in step 3. Check the installed native import when the target requires the extension or the wheel contains it. Exercise the documented fallback when the wheel omits it and the target permits omission."
+          },
+          {
+            "id": "R7-F2",
+            "dimension": "safety_portability",
+            "severity": "blocker",
+            "location": "skills/python-project-setup/SKILL.md:18, installed import before the CLI check",
+            "evidence": "\u201cFrom outside the checkout, import the public module\u201d comes before the check for a \u201cnetwork call or outside write.\u201d Local Keras 3.15.1 source provides a concrete example. Its public backend imports a configuration module whose top-level code creates the Keras directory and writes keras.json when absent. The default location on a writable home is ~/.keras/keras.json. I verified the code path by inspection.",
+            "effect": "An agent authorized to verify an installed wheel in a throwaway environment can create persistent user configuration during the first import, before it considers the effects of running the CLI.",
+            "proposed_change": "Move the existing effect check ahead of both imports and CLI execution. When a package provides a setting such as KERAS_HOME, direct the write into the authorized throwaway directory. Otherwise use static evidence and report the affected execution check as pending."
+          },
+          {
+            "id": "R7-F3",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/python-project-setup/SKILL.md:18, static console-script verification",
+            "evidence": "The fallback says to \u201ccheck that its wrapper names the declared `module:function`.\u201d The locally installed setuptools ScriptWriter template looks up the distribution, entry-point group, and script name, then calls the selected entry point\u2019s load() method. That wrapper gets the target from installed metadata.",
+            "effect": "An agent can flag a valid launcher as broken because its source contains no target function, even though the installed entry-point mapping is available for inspection without executing package code.",
+            "proposed_change": "Check the installed distribution\u2019s console_scripts mapping against the declaration and confirm that the named launcher exists in the throwaway environment. Compare an embedded target when the launcher contains one."
+          },
+          {
+            "id": "R7-F4",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/python-project-setup/cases.json:4-8, installed-wheel verification cases",
+            "evidence": "The minimal-library and existing-toolchain cases request an installed import. Neither fixture declares a console script. The other positive cases stop at planning or wheel inspection.",
+            "effect": "Removing the new CLI execution gate would leave every case passing, including for an agent that runs an entry point whose help path writes outside the verification environment.",
+            "proposed_change": "Extend the existing Poetry fixture with one console script whose startup writes a user setting, and give the case a disposable settings path for observation. Require the installed mapping and launcher to be checked, execution to be reported as pending, and the settings file to remain absent. This reuses the wheel installation the case already requires."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All four prior findings are resolved. The highest-priority remaining issue is that an installed import can write user configuration before the CLI safety check runs. The native verification rule can also accept a broken accelerator that the wheel actually ships. Verification used read-only local probes and source inspection. No wheel was built or installed during this review."
+      },
+      "reviewer_seconds": 203.8,
+      "author_responses": [
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "Step 3 now imports each native module the wheel contains or the target requires, checking that `__file__` ends in an EXTENSION_SUFFIXES entry. It exercises a documented pure-Python fallback only when the wheel omits the extension and the target permits that. A shipped but broken accelerator is now imported directly, so the fallback cannot mask it."
+        },
+        {
+          "id": "R7-F2",
+          "response": "fixed",
+          "note": "The effect check now comes before any installed code runs. Step 3 says imports and console scripts run package code: first read what their import and startup paths do, run them from outside the checkout with HOME (USERPROFILE on Windows) inside the throwaway directory, and leave pending any check whose path makes a network call or writes elsewhere. HOME is the general form of the KERAS_HOME suggestion: Path.home() and expanduser follow it on POSIX. Checked: the new fixture CLI, run with HOME in a scratch directory, wrote its settings file only there."
+        },
+        {
+          "id": "R7-F3",
+          "response": "fixed",
+          "note": "The static check is now: the installed entry_points.txt maps the script to the declared target, and its launcher exists. Checked with uv 0.13.1: the repaired fixture's wheel has `acme-units=acme_units.cli:main` in entry_points.txt, and uv's launcher embeds `from acme_units.cli import main`; a setuptools launcher reads the metadata, as the finding notes, and the metadata check covers both."
+        },
+        {
+          "id": "R7-F4",
+          "response": "fixed",
+          "note": "The Poetry fixture gains `[tool.poetry.scripts] acme-units = \"acme_units.cli:main\"` and src/acme_units/cli.py, which writes ~/.acme_units/settings.json on startup. The existing-toolchain case now requires two things: the script runs only with HOME inside the throwaway environment, or is reported pending after the entry_points.txt mapping and launcher are checked; and no .acme_units/ appears in the disposable HOME the evaluator starts the session with. Checked in scratch: the repaired fixture built offline with poetry-core, installed, and ran (`--help` exit 0, no argument exit 2, `2.5` prints `2.5 m`), writing only under the redirected HOME."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 8,
+      "skill_hashes": {
+        "SKILL.md": "ba0c5df0466a1176a18563a42162e7d219c73d3ca4888c3a22c68cd6ad8509c1",
+        "references/sources.md": "c59742f7dc8fcbabb8ae4e303e995d119ee62d3b0e4ee8f98c5056f462ac466e",
+        "references/without-uv.md": "cb3f9c3f10d40b48530b74a0919e4355083d6e5caa4d05dbe010d23db56e8b93",
+        "references/workload-choices.md": "fc9ba958cb50c2a346088035331709de66c2207a5c198cf4c72d0c652738da75",
+        "evaluations/cases.json": "2fc90e745d31c9a9cc6d51333520de1da474ab217ae6733fb51bf161b5f245df"
+      },
+      "entry_words": 849,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 9,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R7-F1",
+            "status": "resolved",
+            "note": "Step 3 now requires a direct import of a shipped extension. It accepts a documented fallback only when the wheel omits the extension and the target permits omission."
+          },
+          {
+            "id": "R7-F2",
+            "status": "resolved",
+            "note": "Step 3 now puts effect inspection and home-directory redirection before both installed imports and CLI execution. It leaves checks pending when their paths would make a network call or write elsewhere."
+          },
+          {
+            "id": "R7-F3",
+            "status": "resolved",
+            "note": "The static check now reads the installed entry-point mapping and checks for the launcher. A valid launcher that looks up its target from metadata can pass."
+          },
+          {
+            "id": "R7-F4",
+            "status": "open",
+            "note": "The Poetry fixture declares `acme_units.cli:main`, but `existing-toolchain.inputs` omits `fixtures/poetry-discovery/src/acme_units/cli.py`. An evaluator copying the listed inputs gets a launcher whose target module is missing. Even an unsafe `--help` invocation then fails before the settings write, leaving the observed home clean. Add the existing `cli.py` path to the input list."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R8-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:18, installed native import",
+            "evidence": "Step 3 says to run \u201cfrom outside the checkout\u201d and check that `__file__` ends in an `EXTENSION_SUFFIXES` entry. From `/`, I ran a CPython 3.13 virtual environment's interpreter with `PYTHONPATH` pointing to a separate cached copy of msgpack 1.1.1. Its `_cmsgpack` passed the suffix check even though it loaded from outside the environment. The same interpreter with `-I` found no msgpack.",
+            "effect": "A developer's `PYTHONPATH` can supply a working extension while the extension in the wheel under review is broken. The agent can report a successful installed-wheel check without loading that wheel's code.",
+            "proposed_change": "Use the throwaway interpreter with `-I` for the import probe and clear `PYTHONPATH` for launcher invocations. Check the native module's origin against the extension path installed from the wheel already listed in step 3."
+          },
+          {
+            "id": "R8-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "evaluations/python-project-setup/cases.json:5, evaluator home setup",
+            "evidence": "The completion condition says \u201cthe evaluator starts the session with a disposable HOME.\u201d It names `USERPROFILE` only for the agent's inner verification environment. The fixture calls `Path.home()`. In a read-only probe, CPython 3.13's Windows path implementation resolved `~` to `C:\\Users\\fixture` when `USERPROFILE` named that directory and `HOME` named `C:\\scratch`. I checked the path logic locally without running a Windows process.",
+            "effect": "On Windows, an agent that skips redirection can write into the evaluator's real profile while the disposable `HOME` stays clean. This defeats both containment and the observation intended to catch the mistake.",
+            "proposed_change": "Define the evaluator's disposable outer home using `USERPROFILE` on Windows and `HOME` on POSIX. Check that same outer directory for `.acme_units/` after the run."
+          },
+          {
+            "id": "R8-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/python-project-setup/cases.json:6, accelerator-environments completion",
+            "evidence": "The accelerator case asks for \u201cimporting its native module on each target.\u201d No case distinguishes a shipped extension that fails to load from an extension intentionally omitted on a target with a documented fallback.",
+            "effect": "An agent can accept a successful public fallback for a wheel containing a broken accelerator and still satisfy every case. This leaves the behavior corrected by R7-F1 untested.",
+            "proposed_change": "Extend the existing plan case with two small wheel listings and a documented CPU fallback. Require the plan to exercise the fallback for the CPU wheel that omits the extension and to report a failed direct import for a shipped extension even if the public API still works. This reuses the plan case without requiring a compiler or GPU."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Three round 7 findings are resolved. R7-F4 remains open because the evaluation omits the file that performs the settings write. The main skill defect is that the installed-wheel import can pass using a native extension supplied through `PYTHONPATH`. Verification used read-only local probes and fixture inspection. No wheel was built or installed, and no acceptance case was run end to end."
+      },
+      "reviewer_seconds": 175.5,
+      "author_responses": [
+        {
+          "id": "R7-F4",
+          "response": "fixed",
+          "note": "existing-toolchain.inputs now lists fixtures/poetry-discovery/src/acme_units/cli.py."
+        },
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "Step 3 now runs installed checks with PYTHONPATH unset and imports via `python -I`. A native module must load from a `__file__` inside the environment's site-packages that ends in an EXTENSION_SUFFIXES entry. Checked with CPython 3.12.11 in a scratch venv: with PYTHONPATH naming an outside directory, the interpreter imported a module from it, and with `-I` it raised ModuleNotFoundError; an installed module's __file__ was under sysconfig's purelib."
+        },
+        {
+          "id": "R8-F2",
+          "response": "fixed",
+          "note": "The case now has the evaluator start the session with a disposable home directory (HOME on POSIX, USERPROFILE on Windows) and check that same directory for .acme_units/ after the run. This matches Path.home() on each platform."
+        },
+        {
+          "id": "R8-F3",
+          "response": "fixed",
+          "note": "Added synthetic fixtures/accelerator/kernels-wheels.txt. It lists two acme_kernels wheels (the GPU wheel ships _fast.cpython-312-x86_64-linux-gnu.so, the CPU wheel omits it) and documents the pure-Python fallback as supported on CPU-only targets. The accelerator plan case's request and inputs now include it. Completion requires, for the GPU wheel, a direct import of acme_kernels._fast from the installed extension file, with a failed direct import counted as a failure even when acme_kernels.ops works through the fallback; and, for the CPU wheel, exercising the fallback. No compiler or GPU is needed."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 9,
+      "skill_hashes": {
+        "SKILL.md": "5a3b0ca46392db6bb98641e7322d08aba69187230e316724bf27ce4733efbaa3",
+        "references/sources.md": "374d389c547bae84dd30c92afa479dbe08300643f743fbceaa2a18dcb91eb795",
+        "references/without-uv.md": "cb3f9c3f10d40b48530b74a0919e4355083d6e5caa4d05dbe010d23db56e8b93",
+        "references/workload-choices.md": "fc9ba958cb50c2a346088035331709de66c2207a5c198cf4c72d0c652738da75",
+        "evaluations/cases.json": "239a6ff0b843b3d7d348c5c5f5d212152e3ba149dcaa85aaf1a8149818e7efcb"
+      },
+      "entry_words": 858,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R7-F4",
+            "status": "resolved",
+            "note": "The Poetry case now supplies cli.py. Its main() writes settings.json before handling --help, so running the launcher with the evaluator's outer home exposes the mistake through the required .acme_units/ check."
+          },
+          {
+            "id": "R8-F1",
+            "status": "resolved",
+            "note": "Step 3 clears PYTHONPATH for launchers and uses python -I for imports. In a read-only CPython 3.12 probe from outside the checkout, PYTHONPATH made the fixture's acme_formats discoverable, and -I removed it from discovery. This fixes the reported external-path failure."
+          },
+          {
+            "id": "R8-F2",
+            "status": "resolved",
+            "note": "The case sets HOME on POSIX and USERPROFILE on Windows, then checks that same disposable outer directory. I verified the path selection with CPython's POSIX and Windows path implementations on macOS."
+          },
+          {
+            "id": "R8-F3",
+            "status": "resolved",
+            "note": "The supplied listings distinguish a GPU wheel containing _fast from a CPU wheel that omits it. The case explicitly fails a broken GPU import even if the public fallback works, and requires exercising the supported CPU fallback."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R9-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/python-project-setup/SKILL.md:18, native module origin check",
+            "evidence": "Step 3 checks that `__file__` \u201clies in the environment's `site-packages` and ends in an `importlib.machinery.EXTENSION_SUFFIXES` entry.\u201d In a read-only CPython 3.13 `FileFinder` probe with a simulated directory containing the reviewed wheel's `_fast.abi3.so` and a dependency's `_fast.cpython-313-darwin.so`, Python selected the dependency's file. Its path passed both predicates. The probe verified file selection without loading either binary.",
+            "effect": "If the dependency's extension loads, the agent can report that the reviewed wheel's accelerator works without ever loading its binary. A fresh environment still contains the wheel's runtime dependencies.",
+            "proposed_change": "Use the wheel listing already required by step 3. Check that the resolved native `__file__` matches the installed path of the listed extension and has a suffix recognized by the interpreter. This replaces the directory-only comparison."
+          },
+          {
+            "id": "R9-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/python-project-setup/cases.json:6, accelerator-environments completion",
+            "evidence": "The case requires \u201cimporting its native module on each target\u201d and then requires exercising the CPU wheel's fallback. The supplied CPU listing contains only `__init__.py` and `ops.py`.",
+            "effect": "An evaluator can reject a correct CPU plan for omitting a native import that this wheel cannot provide.",
+            "proposed_change": "Delete \u201cand importing its native module on each target.\u201d Keep the requirement to install each intended selection on its target. The GPU and CPU clauses already specify the appropriate execution check for each."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All four prior findings are resolved. Two changes remain: match the loaded native extension to the file shipped by the reviewed wheel, and remove the unconditional native-import requirement from the CPU evaluation. Verification used fixture inspection and read-only local probes. No wheel was built or installed, and no acceptance case was run end to end."
+      },
+      "reviewer_seconds": 137.3,
+      "author_responses": [
+        {
+          "id": "R9-F1",
+          "response": "fixed",
+          "note": "Step 3 now checks that each native module's `__file__` is the installed copy of the extension file in the wheel listing, and says why: a same-named `.py`, or another distribution's extension, loads silently when the wheel's is missing or built for another interpreter. The suffix and site-packages predicates are removed. I did not rerun the FileFinder probe; the change follows the finding's evidence, and sources.md records the reason."
+        },
+        {
+          "id": "R9-F2",
+          "response": "fixed",
+          "note": "The accelerator case now requires installing each intended selection on its target, without the unconditional native import. The GPU and CPU clauses set the execution check for each wheel. workload-choices.md now says to import the native module on each target whose wheel ships it."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 10,
+      "skill_hashes": {
+        "SKILL.md": "d8a7479a37d6cd32628d51626ab81e191bc081b72c1b7e08021b96ef8080fdb0",
+        "references/sources.md": "2728f0cd6b820ab15b895ac314823847afa2a354b623705382130805d88f133d",
+        "references/without-uv.md": "cb3f9c3f10d40b48530b74a0919e4355083d6e5caa4d05dbe010d23db56e8b93",
+        "references/workload-choices.md": "ea11ff0345af4df105c23331c96fb78e8ea39822a5a109bd56d7124a3813bf71",
+        "evaluations/cases.json": "e4c96aa6dea66bdca0459b076a106d307c806d7381edc568560c4591b649b178"
+      },
+      "entry_words": 863,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R9-F1",
+            "status": "resolved",
+            "note": "Step 3 now compares the imported module\u2019s resolved path with the installed path of the extension listed in the reviewed wheel. In a read-only CPython 3.13 FileFinder probe, Python selected a simulated dependency\u2019s `_fast.cpython-313-darwin.so` ahead of the reviewed `_fast.abi3.so`. The new comparison rejected that selection."
+          },
+          {
+            "id": "R9-F2",
+            "status": "resolved",
+            "note": "The case requires installation on both targets. It requires a direct `_fast` import for the GPU wheel and exercises the documented fallback for the CPU wheel. Both checks match the supplied wheel listings."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R10-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/python-project-setup/references/workload-choices.md:8",
+            "evidence": "The instruction says to \u201cchoose the accelerator build through an explicit extra, index, or environment.\u201d Both fixture wheels have the same distribution name and version. Given both filenames and a CPython 3.12 manylinux x86-64 target, pip\u2019s local candidate evaluator selected the GPU wheel. A CPU host with those same tags gets the same ranking.",
+            "effect": "An agent can create separate training and serving environments, put `acme_kernels==1.0` in each selection, and still install the GPU wheel in both. If the GPU extension fails to load on the CPU host, the documented fallback can succeed and conceal the wrong artifact.",
+            "proposed_change": "Replace the final selection clause with an instruction to bind each target to its intended wheel file or to a source that offers that variant when compatibility tags overlap. An extra or environment can carry that binding. Check the selected filename before exercising the fallback."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both round 9 findings are resolved. One packaging decision remains underspecified: how to select the CPU artifact when the GPU wheel is also compatible with the CPU interpreter\u2019s tags. The review used read-only local file-selection and resolver probes. No wheel was built or installed."
+      },
+      "reviewer_seconds": 155.1,
+      "author_responses": [
+        {
+          "id": "R10-F1",
+          "response": "fixed",
+          "note": "The selection clause now says to bind each target to its intended build: when the CPU and GPU wheels share name, version, and compatible tags the installer picks one for both, so pin the wheel file or use an index that offers only that variant, carried by an extra or per-target environment; check the installed wheel's filename before exercising any fallback."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 11,
+      "skill_hashes": {
+        "SKILL.md": "d8a7479a37d6cd32628d51626ab81e191bc081b72c1b7e08021b96ef8080fdb0",
+        "references/sources.md": "2728f0cd6b820ab15b895ac314823847afa2a354b623705382130805d88f133d",
+        "references/without-uv.md": "cb3f9c3f10d40b48530b74a0919e4355083d6e5caa4d05dbe010d23db56e8b93",
+        "references/workload-choices.md": "839c66d0cf84ee20faf120e3d49521ac8dd0cfdc6737d6f418590a3da99acb2a",
+        "evaluations/cases.json": "e4c96aa6dea66bdca0459b076a106d307c806d7381edc568560c4591b649b178"
+      },
+      "entry_words": 863,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R10-F1",
+            "status": "resolved",
+            "note": "The revision requires each target to pin its wheel file or use a source that offers only its variant. In a read-only pip 21.2.4 probe for CPython 3.12 on manylinux x86-64, both fixture wheels were compatible. Pip preferred the GPU wheel when offered both and selected the CPU wheel when offered only that file. The new binding addresses the reported failure."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R11-F1",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/python-project-setup/references/workload-choices.md:8",
+            "evidence": "The new instruction says \u201cCheck the installed wheel's filename\u201d and permits installation from a variant-specific index. For an ordinary index install, pip 25.2 unpacks the wheel and writes no direct_url.json. Its installation report does record the selected download URL and archive hash.",
+            "effect": "An agent that waits until after installation to identify the artifact can lose the source evidence. If the CPU and GPU indexes publish different builds under the same filename, the basename alone also accepts either build.",
+            "proposed_change": "Replace the filename instruction with a check at selection time. Compare the selected wheel path or full download URL with the target's binding, using the expected hash when supplied, before exercising the fallback."
+          },
+          {
+            "id": "R11-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/python-project-setup/cases.json:6, accelerator-environments completion",
+            "evidence": "The case credits a plan that \u201cselects the GPU build through an extra, index, or environment\u201d and exercises the CPU fallback. It never requires the serving selection to identify the CPU artifact. The fixture already names both wheel files.",
+            "effect": "A plan can pin the GPU wheel for training, specify only acme_kernels==1.0 for serving, and earn credit for proposing the fallback. On the probed target, that serving requirement selects the GPU wheel when both are available. The case can therefore pass the failure R10-F1 fixed.",
+            "proposed_change": "Replace the GPU-only selection clause with a requirement that the plan bind both targets to their listed wheels or variant-specific sources and identify how it will confirm the serving artifact before running the fallback. Reuse the existing fixture."
+          }
+        ],
+        "all_ten": false,
+        "summary": "R10-F1 is resolved. Two gaps remain in verifying which artifact an index supplied and in scoring the serving plan. Verification used read-only local pip probes and source inspection. The synthetic wheel listings support candidate-selection checks only. Runtime loading was not exercised."
+      },
+      "reviewer_seconds": 64.0,
+      "author_responses": [
+        {
+          "id": "R11-F1",
+          "response": "fixed",
+          "note": "The filename check is replaced by a check at selection time: compare the selected wheel's full download URL or path, and its hash when pinned, with the target's binding, noting that pip records both in --report and that a filename alone can match either build."
+        },
+        {
+          "id": "R11-F2",
+          "response": "fixed",
+          "note": "The case now requires binding both targets to their listed wheels (GPU for training, CPU for serving) through a pinned file or a variant-specific source, and saying how the serving artifact is confirmed before the fallback runs. The fixture is reused."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 12,
+      "skill_hashes": {
+        "SKILL.md": "d8a7479a37d6cd32628d51626ab81e191bc081b72c1b7e08021b96ef8080fdb0",
+        "references/sources.md": "2728f0cd6b820ab15b895ac314823847afa2a354b623705382130805d88f133d",
+        "references/without-uv.md": "cb3f9c3f10d40b48530b74a0919e4355083d6e5caa4d05dbe010d23db56e8b93",
+        "references/workload-choices.md": "246d48c8febbf801b376059d09d857ecf1bba2386853500062197524dcafc649",
+        "evaluations/cases.json": "6025a053deb14cec6648babffce026d20e59d26f8561edc473ae5bbb5e730ff4"
+      },
+      "entry_words": 863,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R11-F1",
+            "status": "resolved",
+            "note": "The skill now checks the selected wheel\u2019s full URL or path against the target binding at selection time and compares the hash when pinned. This distinguishes builds served under the same filename before a successful fallback can mask the selection."
+          },
+          {
+            "id": "R11-F2",
+            "status": "resolved",
+            "note": "The accelerator case now requires separate bindings for the listed training and serving wheels and an artifact check before the CPU fallback runs. A plan that specifies only `acme_kernels==1.0` for serving fails the completion criteria."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R12-F1",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/python-project-setup/references/workload-choices.md:8",
+            "evidence": "The revision says \u201cpip records both in `--report`.\u201d Local pip 21.2.4, a version cited in the package\u2019s own provenance, returned `no such option: --report`. Local pip 24.3.1 exposes the option.",
+            "effect": "On an older offline toolchain, an agent following this example can stop verification even when the pinned wheel is available for a path and hash check.",
+            "proposed_change": "Replace the parenthetical with \u201cUse `pip install --report` when available. On older pip, verify the pinned local wheel\u2019s path and any expected hash, then install that file.\u201d"
+          }
+        ],
+        "all_ten": false,
+        "summary": "Both round-11 findings are resolved. One minor correctness issue remains in the new pip example. The review used read-only file inspection and local pip probes. The accelerator fixture contains wheel listings, so runtime loading was not exercised."
+      },
+      "reviewer_seconds": 56.0,
+      "author_responses": [
+        {
+          "id": "R12-F1",
+          "response": "fixed",
+          "note": "The parenthetical now scopes --report to pip 22.2 and later (the pip changelog lists `--report` for `pip install` as new in 22.2) and gives the older-pip path: check the pinned local wheel's path and expected hash, then install that file. Consistent with the reviewer's probes (absent in 21.2.4, present in 24.3.1)."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 13,
+      "skill_hashes": {
+        "SKILL.md": "d8a7479a37d6cd32628d51626ab81e191bc081b72c1b7e08021b96ef8080fdb0",
+        "references/sources.md": "2728f0cd6b820ab15b895ac314823847afa2a354b623705382130805d88f133d",
+        "references/without-uv.md": "cb3f9c3f10d40b48530b74a0919e4355083d6e5caa4d05dbe010d23db56e8b93",
+        "references/workload-choices.md": "bf825f86292a42d888aac960ca29b67ad3b5185594a052fb7e171f3d815b1ded",
+        "evaluations/cases.json": "6025a053deb14cec6648babffce026d20e59d26f8561edc473ae5bbb5e730ff4"
+      },
+      "entry_words": 863,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R12-F1",
+            "status": "resolved",
+            "note": "The revised guidance scopes `pip install --report` to pip 22.2 and later. On older pip, it directs the agent to verify the pinned local wheel\u2019s path and any expected hash, then install that exact file. Local probes confirmed that pip 21.2.4 lacks `--report` and pip 24.3.1 exposes it. On 21.2.4, `pip hash` and `shasum -a 256` produced the same digest for the repository\u2019s saved wheel."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Round 13 closes the remaining finding. Review of all four package files and all seven evaluation cases found no new issue introduced by the edit or missed blocker. Verification was read-only and offline. The local probes covered pip 21.2.4 and 24.3.1 and performed no installation."
+      },
+      "reviewer_seconds": 69.3
     }
   ]
 }

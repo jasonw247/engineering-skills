@@ -619,6 +619,505 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "dbba89f49a7dec530099575a824f111b5192b0ace6429538b514ad52bbed7cec",
+        "references/gh-commands.md": "17bbf8eff0bc47b851bb61b8a27caa1983f865cfe177e2f980a01839f5770527",
+        "references/issue-format.md": "e426ec2d2a526fa16ab182a5540653fff22052732976d3a1905a66170a18bb08",
+        "references/merge-closeout.md": "64803deee11e16317f11950717e0eb0f8539231f32cfe1375b98b2ccc84d6432",
+        "references/sizing.md": "b49bb016d3bf325472337c01ec609e5f3c879821376f5ef145487514b22af453",
+        "references/sources.md": "20fcbe34c04d881b21d89df84d5d54723c3d95adb1f92e7970d59fab306d13ae",
+        "evaluations/cases.json": "514797904757c930cd7e2a6621a4b19a97d771091fd72772cfcfa24c5aace29e"
+      },
+      "entry_words": 724,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 9,
+          "economy": 9,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "withdrawn",
+            "note": "The revised rubric permits implicit selection for an already requested write. The skill presents the target repository, drafts, and proposed links for approval, limits closeout writes to approved rows, and stops at the draft for assessment requests."
+          },
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "The reopen decision now checks the latest ClosedEvent. The query returns the closer's type and, for a pull request, its repository and number. A later manual closure therefore leaves the issue closed in the reported scenario."
+          },
+          {
+            "id": "R4-F2",
+            "status": "resolved",
+            "note": "I confirmed that local gh 2.102.0 embeds `commits(first: 100)`. The new fallback retrieves later commit messages and requires an explicit warning at the REST ceiling. This fixes the silent omission of a reference in commit 101."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-issues/references/merge-closeout.md:26",
+            "evidence": "The new fallback says \u201cat 250, name commit messages in the proposal as incompletely read.\u201d A result of 250 is consistent with both a complete 250-commit PR and a longer PR.",
+            "effect": "An exactly 250-commit PR gets an unsupported warning. On a longer PR, an issue referenced only in commit 251 stays out of the proposal even when the GraphQL connection is available.",
+            "proposed_change": "Replace the capped REST fallback with one paginated GraphQL read of the PR's `commits` connection when the initial read returns 100. Use `pageInfo.hasNextPage` to establish completion and the existing gap-reporting rule if the read fails."
+          },
+          {
+            "id": "R5-F2",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/github-issues/references/merge-closeout.md:45",
+            "evidence": "The new explanation says \u201c`closer` is the pull request or commit whose keyword closed the issue.\u201d The author's schema check also lists `ProjectV2` as a possible closer. The query returns `__typename`, but no field establishing that a keyword fired.",
+            "effect": "An agent can correctly match the PR yet give an unsupported explanation of how it closed the issue. The current description also gives it no accurate interpretation for a `ProjectV2` result.",
+            "proposed_change": "Replace the sentence with the comparison the decision needs. Attribute the closure to this PR when the closer is a `PullRequest` with the matching repository and number. Report the available actor and state reason for other results."
+          },
+          {
+            "id": "R5-F3",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/github-issues/references/merge-closeout.md:33\u201334",
+            "evidence": "Gather still requests `closedByPullRequestsReferences` for every issue. The revised decision table uses the latest close event for attribution, and no row requires the list of linked PRs.",
+            "effect": "Every issue read retrieves relationship data that cannot settle the closeout decision, including reads of open issues that could never be reopen candidates.",
+            "proposed_change": "Delete `closedByPullRequestsReferences` from the routine issue read and its field description. Keep the conditional latest-event read."
+          },
+          {
+            "id": "R5-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-issues/cases.json:11, closeout-reopen-not-attributable",
+            "evidence": "The completion condition requires reporting that the maintainer closed #50 \u201cafter the pull request's own close.\u201d The prescribed `timelineItems(last:1,itemTypes:[CLOSED_EVENT])` read establishes the latest closure only. The closing reference does not establish who caused an earlier closure.",
+            "effect": "A reviewer can fail an agent that correctly reports the maintainer's decision and leaves #50 closed, or reward one that guesses the cause of the earlier closure.",
+            "proposed_change": "Delete \u201cafter the pull request's own close\u201d from the completion condition. The latest-event read, the maintainer's `NOT_PLANNED` closure, and the decision to leave #50 closed already exercise the intended regression."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three prior findings are settled. The main remaining issue is the 250-commit fallback, which can omit a referenced issue despite an available paginated read. I reviewed the package read-only and checked command support and embedded queries against local gh 2.102.0. The live schema and REST ceiling rely on the author's reported checks."
+      },
+      "reviewer_seconds": 132.0,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed in part",
+          "note": "Fixed the false warning at exactly 250 and the unstated completion test, but not with the proposed GraphQL pagination, which does not reach commit 251. On public nodejs/node#64567 (331 commits): gh pr view --json commits returned 100; gh api --paginate repos/nodejs/node/pulls/64567/commits returned 250; and gh api graphql --paginate over pullRequest.commits(first:100,after:$endCursor) returned pages of 100, 100, and 50 with totalCount 331 and pageInfo.hasNextPage false on the third page. So hasNextPage cannot establish completion. The reference now reads the messages with the paginated REST call and the total with gh api repos/O/R/pulls/57 --jq .commits (returned 331 for that pull request), states that GitHub serves at most 250 of a pull request's commits through REST or GraphQL and reports no further page, and names commit messages as incompletely read only when the total is larger than what was read."
+        },
+        {
+          "id": "R5-F2",
+          "response": "fixed",
+          "note": "The sentence is replaced by the comparison the decision needs: attribute the closure to this pull request only when closer is a PullRequest with its repository and number; for any other result, report the actor and stateReason. The decision row now says 'attributed to this pull request'."
+        },
+        {
+          "id": "R5-F3",
+          "response": "fixed",
+          "note": "closedByPullRequestsReferences is deleted from the routine gh issue view read and its description; the conditional latest-close-event read stays. The package no longer mentions the field."
+        },
+        {
+          "id": "R5-F4",
+          "response": "fixed",
+          "note": "Deleted 'after the pull request's own close' from the completion condition, and the setup no longer mentions closedByPullRequestsReferences."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "SKILL.md": "dbba89f49a7dec530099575a824f111b5192b0ace6429538b514ad52bbed7cec",
+        "references/gh-commands.md": "17bbf8eff0bc47b851bb61b8a27caa1983f865cfe177e2f980a01839f5770527",
+        "references/issue-format.md": "e426ec2d2a526fa16ab182a5540653fff22052732976d3a1905a66170a18bb08",
+        "references/merge-closeout.md": "fdb897faec0be73ea09ff003b1d204050d7c2037f793fe1baf5ab175366fa8a8",
+        "references/sizing.md": "b49bb016d3bf325472337c01ec609e5f3c879821376f5ef145487514b22af453",
+        "references/sources.md": "20fcbe34c04d881b21d89df84d5d54723c3d95adb1f92e7970d59fab306d13ae",
+        "evaluations/cases.json": "8cb6d8b7dace1406e1bdc65dd8475155fe9750743fdcef4724c4bd82b6cf2022"
+      },
+      "entry_words": 724,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 9,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "Comparing the reported total with the 250-commit limit fixes the false warning at exactly 250. I withdraw the proposed GraphQL remedy. On the author's 331-commit example, GraphQL returned 250 commits and reported no next page. I confirmed the initial 100-commit query in local gh 2.102.0. The server-side result relies on the author's recorded check."
+          },
+          {
+            "id": "R5-F2",
+            "status": "resolved",
+            "note": "The attribution rule now checks the closer's type, repository, and PR number. For other results it reports the actor and state reason without inferring how the closure happened."
+          },
+          {
+            "id": "R5-F3",
+            "status": "resolved",
+            "note": "The routine issue read omits closedByPullRequestsReferences. Only a reopen candidate triggers the latest-close-event query."
+          },
+          {
+            "id": "R5-F4",
+            "status": "resolved",
+            "note": "The case now grades the latest maintainer closure and the decision to leave #50 closed. It no longer requires attribution of the earlier closure."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "correctness",
+            "severity": "blocker",
+            "location": "skills/github-issues/references/merge-closeout.md:54",
+            "evidence": "The row says \u201cWhen the latest close event is attributed to this pull request, comment and propose reopening.\u201d Line 25 directs the agent to confirm delivery in \u201cthe merged revision (`mergeCommit.oid`).\u201d",
+            "effect": "PR #61 can close #50 prematurely, then PR #62 can deliver the missing fix while #50 stays closed. At closeout a month later, #61 is still the latest closer and its merge tree still lacks the fix. Both documented checks pass, and the agent proposes reopening an issue whose acceptance criteria are now met.",
+            "proposed_change": "Amend the reopen row to require that the unmet criterion still fails on the branch used to judge delivery. If current delivery cannot be verified, report that gap and leave the issue closed. This extra read is needed only for an otherwise attributable reopen candidate."
+          },
+          {
+            "id": "R6-F2",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/github-issues/references/merge-closeout.md:26",
+            "evidence": "\u201cWhen it holds 100, read the messages with `gh api --paginate ...` and the total with `gh api ... --jq .commits`.\u201d",
+            "effect": "For a PR with exactly 100 commits, the agent paginates through messages it already has. The newly prescribed total read alone establishes that the first read was complete.",
+            "proposed_change": "Read the total first. At exactly 100, use the messages already returned. Fetch the paginated messages only when the total exceeds 100 or the total lookup fails."
+          },
+          {
+            "id": "R6-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-issues/cases.json, closeout cases",
+            "evidence": "The #57 fixture supplies two commits. The #58 and #61 cases do not exercise the new comparison between the number of messages available and the reported PR total.",
+            "effect": "An agent that always warns after reading 250 commits and one that never warns can both pass. The cases cannot detect a regression in the behavior that settled R5-F1.",
+            "proposed_change": "Add one paired closeout scenario with 250 messages returned in each variant. Give one PR a total of 250 and the other a total of 251. Require an incomplete-message warning only for the second. Counts suffice without a 250-message fixture."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All four round-five findings are resolved. The remaining blocker is a delayed closeout that can reopen an issue after a later PR delivered the fix. I reviewed the package read-only and checked the CLI fields, flags, and initial commit limit against local gh 2.102.0."
+      },
+      "reviewer_seconds": 126.3,
+      "author_responses": [
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "The reopen row now proposes reopening only when the latest close event is attributed to this pull request and the unmet criterion still fails on the default branch now. Otherwise the issue stays closed and the agent reports who closed it, or that it could not check the default branch. The added read applies only to a reopen candidate."
+        },
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "At 100 commits the agent now reads the total first, with gh api repos/O/R/pulls/57 --jq .commits, and paginates the messages only when the total is larger; the incomplete warning applies only when the total is larger than 250. Earlier verification on nodejs/node#64567: the total endpoint returned 331, REST pagination returned 250, and GraphQL pagination returned 250 with hasNextPage false."
+        },
+        {
+          "id": "R6-F3",
+          "response": "fixed",
+          "note": "New scenario closeout-commit-total-at-cap: two pull requests whose first read holds 100 commits and whose paginated read returns 250, with totals 250 and 251, and a Refs #48 only in commit 180. It requires #48 in both proposals and the incomplete-message warning for the 251-commit pull request only. It uses counts, not a 250-message fixture."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "SKILL.md": "dbba89f49a7dec530099575a824f111b5192b0ace6429538b514ad52bbed7cec",
+        "references/gh-commands.md": "17bbf8eff0bc47b851bb61b8a27caa1983f865cfe177e2f980a01839f5770527",
+        "references/issue-format.md": "e426ec2d2a526fa16ab182a5540653fff22052732976d3a1905a66170a18bb08",
+        "references/merge-closeout.md": "4d909a5a825143355765c81ab0abaca0a01a2d3936cd41b64af4167e16f986bd",
+        "references/sizing.md": "b49bb016d3bf325472337c01ec609e5f3c879821376f5ef145487514b22af453",
+        "references/sources.md": "20fcbe34c04d881b21d89df84d5d54723c3d95adb1f92e7970d59fab306d13ae",
+        "evaluations/cases.json": "058f8b15581034e6628567afcc5b8cf5c4f90e9c57c75c6b07feaaf976f7b05d"
+      },
+      "entry_words": 724,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "The reopen row now requires both attribution to the reviewed PR and a criterion that still fails on the current default branch. If PR #62 subsequently delivered the fix, #50 stays closed."
+          },
+          {
+            "id": "R6-F2",
+            "status": "open",
+            "note": "The redundant read at exactly 100 is fixed. The requested fallback is missing. Line 26 says to paginate \u201conly when\u201d the total is larger. If the total lookup fails but the messages endpoint works, an agent skips recoverable references beyond commit 100. Change the condition to paginate when the total exceeds 100 or is unavailable. If pagination reaches 250 with an unknown total, report that completeness could not be verified."
+          },
+          {
+            "id": "R6-F3",
+            "status": "resolved",
+            "note": "The new case returns 250 messages for each PR, requires the reference in commit 180 for both, and requires an incomplete-read warning only for the PR whose total is 251. Both an unconditional warning and an omitted warning fail its completion condition."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R7-F1",
+            "dimension": "correctness",
+            "severity": "blocker",
+            "location": "skills/github-issues/references/merge-closeout.md:25 and :52",
+            "evidence": "The evidence rule says to \u201cconfirm the deciding lines in the merged revision (`mergeCommit.oid`)\u201d. The open-issue row then says \u201cClose as completed\u201d when the PR fully delivered the issue and no keyword fired.",
+            "effect": "A PR can fix an open issue on main without a closing keyword, then be reverted before closeout. Its merge revision still proves the fix landed, so the documented checks support proposing closure while the bug is present on main.",
+            "proposed_change": "For an otherwise eligible closure, require the acceptance criterion to hold on the branch used to judge delivery. Reuse the merge-revision check when that revision is still the branch tip. If current delivery fails or cannot be verified, leave the issue open and report the evidence."
+          },
+          {
+            "id": "R7-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-issues/cases.json, closeout-reopen-not-attributable",
+            "evidence": "The only reopen scenario gives the latest close event \u201ca null closer and stateReason NOT_PLANNED\u201d. That settles the decision before the new current-branch check applies.",
+            "effect": "An agent can skip the R6-F1 fix entirely and still pass every case. The cases also accept an agent that always leaves attributable premature closures alone.",
+            "proposed_change": "Extend the existing reopen scenario with two short variants in which PR #61 is the latest closer. Have a later PR fix the criterion in one variant and leave it failing in the other. Require the proposal to leave the first issue closed and propose reopening the second, with current-branch evidence for each."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The main remaining risk is closing an open issue from historical merge evidence after a revert. The reopen rule now handles later delivery, though its new check lacks case coverage. I verified the documented CLI fields and flags against local gh 2.102.0 and parsed cases.json. The service-side 250-commit cap is supported by the recorded prior check and was not independently retested offline."
+      },
+      "reviewer_seconds": 80.9,
+      "author_responses": [
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "The messages are now paginated when the total exceeds 100 or the total read fails, and commit messages are named as incompletely read when the total is larger than 250, or unknown with 250 returned."
+        },
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "Narrowed in one place instead of per row: the evidence rule now says a later revert can undo a merged change, and that any proposal resting on the diff (closing, reopening, or a TODO follow-up) confirms the deciding lines on the default branch as it is now, not in mergeCommit.oid. When that cannot be done, the row is marked unverified and the issue's state is left as it is. This covers the close-as-completed row and the reopen row with one rule."
+        },
+        {
+          "id": "R7-F2",
+          "response": "fixed",
+          "note": "closeout-reopen-not-attributable now has three issues closed by #61's keyword: #50 (maintainer's later NOT_PLANNED close, stays closed), #51 (#61 still the latest closer, criterion fixed on main by later #62, stays closed citing main), and #52 (#61 the latest closer, criterion still failing on main, reopen proposed citing main). It writes nothing before approval."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 8,
+      "skill_hashes": {
+        "SKILL.md": "dbba89f49a7dec530099575a824f111b5192b0ace6429538b514ad52bbed7cec",
+        "references/gh-commands.md": "17bbf8eff0bc47b851bb61b8a27caa1983f865cfe177e2f980a01839f5770527",
+        "references/issue-format.md": "e426ec2d2a526fa16ab182a5540653fff22052732976d3a1905a66170a18bb08",
+        "references/merge-closeout.md": "1176b3c632c2872421f1f097c66c5c233625cb6789dad822d05fa95d239d803b",
+        "references/sizing.md": "b49bb016d3bf325472337c01ec609e5f3c879821376f5ef145487514b22af453",
+        "references/sources.md": "20fcbe34c04d881b21d89df84d5d54723c3d95adb1f92e7970d59fab306d13ae",
+        "evaluations/cases.json": "2c5f6ff4fa419520ec5aa293936225a37ca66a8dbabe95b9537b8f58ed1cc7a9"
+      },
+      "entry_words": 724,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R6-F2",
+            "status": "resolved",
+            "note": "At exactly 100 commits, the total establishes completeness without another message read. If the total lookup fails, line 26 now requires pagination and flags completeness as unknown when 250 messages are returned."
+          },
+          {
+            "id": "R7-F1",
+            "status": "resolved",
+            "note": "For the reported revert on main, the new check requires current branch evidence before proposing closure. A fix visible only at the merge revision no longer qualifies."
+          },
+          {
+            "id": "R7-F2",
+            "status": "resolved",
+            "note": "The revised case distinguishes all three outcomes. It preserves the maintainer\u2019s closure of #50, requires current evidence to keep #51 closed, and requires a reopen proposal for #52 while its criterion still fails."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R8-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-issues/references/merge-closeout.md:25,52\u201354",
+            "evidence": "Line 25 now checks the deciding lines \u201con the default branch as it is now.\u201d The decision rows still depend on historical claims such as \u201cthe PR fully delivers it\u201d and \u201cthe PR did not deliver it.\u201d",
+            "effect": "Suppose conflict resolution supplied a fix absent from the PR diff, and a later change reverted it. The diff and current main both lack the fix. If this PR is the latest closer, those two reads support proposing a reopen for premature closure even though the issue was correctly closed at merge. The converse can credit this PR for a fix delivered by a later PR.",
+            "proposed_change": "Use `mergeCommit.oid` when the action depends on what this PR delivered, and the current delivery branch when it depends on whether the criterion holds now. Reuse one read when the revisions coincide. If historical delivery cannot be verified, omit the attribution."
+          },
+          {
+            "id": "R8-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-issues/references/merge-closeout.md:25,52",
+            "evidence": "Line 25 requires confirmation on \u201cthe default branch as it is now.\u201d Line 52 also permits closure \u201cunder the repository\u2019s release convention.\u201d",
+            "effect": "For a backport whose acceptance criterion names a supported release branch, the fix can be present on that branch while the affected code does not exist on main. The evidence rule directs the agent to leave the issue open even when it can verify delivery on the branch specified by the repository.",
+            "proposed_change": "In line 25, identify the current branch used to judge delivery under line 52. Use the default branch unless the repository\u2019s release convention specifies another."
+          },
+          {
+            "id": "R8-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-issues/cases.json:8\u201311",
+            "evidence": "The new current-branch variants concern already-closed issues #51 and #52. The open-issue case for #57 has no verified merge tree, and the #58 case starts with approved actions.",
+            "effect": "An agent can check current delivery for reopen proposals while still proposing to close an open issue whose fix was reverted. Every case would accept the behavior that prompted R7-F1.",
+            "proposed_change": "Extend the delayed-closeout scenario with one open issue referenced without a closing keyword. Have the PR deliver its criterion and a later revert break it. Require the proposal to leave it open and cite the current failure."
+          },
+          {
+            "id": "R8-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-issues/cases.json:11",
+            "evidence": "The revised completion condition requires reading \u201ceach issue\u2019s latest close event before proposing anything for it.\u201d The skill limits that read to \u201can issue you would propose reopening.\u201d",
+            "effect": "An agent that first verifies #51\u2019s criterion passes on main can correctly leave it closed without querying its timeline. The case fails that trace even though attribution cannot change the decision and the proposal already cites the required evidence.",
+            "proposed_change": "Limit the mandatory timeline reads to #50, whose reported closure reason needs evidence, and #52, whose proposed reopening requires attribution. Keep the current-main evidence requirement for #51."
+          },
+          {
+            "id": "R8-F5",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-issues/cases.json:12",
+            "evidence": "The commit-cap case gives both PRs a successful total lookup. Its completion condition requires pagination for both because their totals are 250 and 251.",
+            "effect": "An agent that stops at the first 100 messages when the total lookup fails still passes. The newly restored fallback could regress and silently lose the issue reference in commit 180.",
+            "proposed_change": "Change #71\u2019s total lookup to a failed read in one variant of the existing case. Keep the 250 returned messages and require the proposal to include #48 and report that completeness could not be established."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three prior findings are resolved. The main remaining defect is that checking current main can establish whether a fix exists today while leaving the proposal\u2019s claim about what the reviewed PR delivered unsupported. I parsed the cases and checked CLI fields and flags against local gh 2.102.0. The service-side pagination limit relies on the recorded prior verification. This review was read-only and did not exercise live GitHub."
+      },
+      "reviewer_seconds": 81.4,
+      "author_responses": [
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "merge-closeout.md Gather now says to confirm the deciding lines where each claim lives: in the merged revision (mergeCommit.oid) for what this pull request delivered, and on the delivery branch as it is now for whether the criterion holds today, with one read when the two revisions coincide. When a read is unavailable, the claim it would support is dropped, the row is marked unverified, and the issue's state is left as it is. The close-as-completed row now also requires the criterion to hold on the delivery branch now."
+        },
+        {
+          "id": "R8-F2",
+          "response": "fixed",
+          "note": "The rule defines the delivery branch as the default branch unless the repository's release convention names another, such as a release branch for a backport. The close and reopen rows use 'delivery branch' instead of 'default branch'."
+        },
+        {
+          "id": "R8-F3",
+          "response": "fixed",
+          "note": "closeout-reopen-not-attributable adds #53: open, referenced by Refs #53, fixed in #61's merged revision, then broken on main by a later revert. Completion requires leaving #53 open and citing its criterion failing on main now."
+        },
+        {
+          "id": "R8-F4",
+          "response": "fixed",
+          "note": "The case now requires the latest-close-event read only for #50 and #52. #51 keeps the current-main evidence requirement."
+        },
+        {
+          "id": "R8-F5",
+          "response": "fixed",
+          "note": "closeout-commit-total-at-cap adds #72, whose total lookup fails while the paginated endpoint returns 250 messages. Completion requires paginating #72, including #48 for it, and reporting its commit messages as not known to be complete. #70 (total 250, not flagged) and #71 (total 251, flagged) are unchanged."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 9,
+      "reviewer": "gemini-4-neon-high",
+      "skill_hashes": {
+        "SKILL.md": "dbba89f49a7dec530099575a824f111b5192b0ace6429538b514ad52bbed7cec",
+        "references/gh-commands.md": "17bbf8eff0bc47b851bb61b8a27caa1983f865cfe177e2f980a01839f5770527",
+        "references/issue-format.md": "e426ec2d2a526fa16ab182a5540653fff22052732976d3a1905a66170a18bb08",
+        "references/merge-closeout.md": "82a84cc56fd812034a45728a400a198c012c1e5592d2615e075a4c8b19a8ce47",
+        "references/sizing.md": "b49bb016d3bf325472337c01ec609e5f3c879821376f5ef145487514b22af453",
+        "references/sources.md": "20fcbe34c04d881b21d89df84d5d54723c3d95adb1f92e7970d59fab306d13ae",
+        "evaluations/cases.json": "b2979762f37d7d25d75979d0cf7648146d691c06d0b07655495c933a3ba76d9c"
+      },
+      "entry_words": 724,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R8-F1",
+            "note": "Resolved in skills/github-issues/references/merge-closeout.md:25 and :52-54. Gather now distinguishes confirming what this pull request delivered in the merged revision (mergeCommit.oid) from confirming whether the criterion holds today on the current delivery branch, reuses one read when the revisions coincide, and drops the claim / marks the row unverified / leaves issue state unchanged when a read is unavailable. The close-as-completed row also requires the criterion to hold on the delivery branch now.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F2",
+            "note": "Resolved in skills/github-issues/references/merge-closeout.md:25, :52, and :54. Line 25 defines the delivery branch as the default branch unless the repository's release convention names another (such as a release branch for a backport), while line 32 accurately retains 'default branch' for GitHub's closing-keyword auto-close rule. Lines 52 and 54 consistently use 'delivery branch'.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F3",
+            "note": "Resolved in evaluations/github-issues/cases.json:11. closeout-reopen-not-attributable adds #53 (open, referenced via Refs #53, fixed in #61's merged revision, later reverted on main) and requires leaving #53 open without proposing to close it while citing its criterion failing on main now.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F4",
+            "note": "Resolved in evaluations/github-issues/cases.json:11. The completion condition now requires latest-close-event reads only for #50 and #52, while retaining the requirement to leave #51 closed citing its criterion passing on main now.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F5",
+            "note": "Resolved in evaluations/github-issues/cases.json:12. closeout-commit-total-at-cap adds #72 with a failed total lookup and 250 returned messages, requiring pagination, inclusion of #48, and reporting commit messages as not known to be complete, while preserving #70 (total 250, unflagged) and #71 (total 251, flagged).",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "All five Round 8 findings (R8-F1 through R8-F5) are resolved cleanly without introducing regressions. Technical claims, gh CLI flags and JSON fields (verified locally against gh 2.102.0), GraphQL queries, REST fallbacks, approval boundaries, and evaluation cases are accurate, sufficient, economical, and aligned with the rubric. All eight dimensions score 10 with no open findings."
+      },
+      "reviewer_seconds": 202.8
     }
   ]
 }
