@@ -3,8 +3,10 @@
 
 import argparse
 import contextlib
+import decimal
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -27,6 +29,17 @@ INTERRUPTED = ("Another install is writing this catalog, or one was killed: {}; 
 
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def exact_float(token):
+    value = float(token)
+    if not math.isfinite(value) or decimal.Decimal(str(value)) != decimal.Decimal(token):
+        raise ValueError(f"Lock number cannot be preserved exactly: {token}")
+    return value
+
+
+def reject_constant(token):
+    raise ValueError(f"Unsupported JSON constant in installation lock: {token}")
 
 
 def package_name(path):
@@ -216,7 +229,8 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
     if lock_path.exists() and legacy_path.exists():
         raise ValueError(f"Both {LOCK} and {LEGACY_LOCK} exist in {agents}; remove the stale one")
     current, lock_bytes = current_lock(lock_path, legacy_path)
-    lock = json.loads(lock_bytes.decode("utf-8")) if current else {"schema_version": 1, "skills": {}}
+    lock = (json.loads(lock_bytes.decode("utf-8"), parse_float=exact_float, parse_constant=reject_constant)
+            if current else {"schema_version": 1, "skills": {}})
     # JSON true equals 1 in Python; the lock is republished as loaded, so only the integer will do.
     if type(lock.get("schema_version")) is not int or lock["schema_version"] != 1 or not isinstance(lock.get("skills"), dict):
         raise ValueError(f"Unsupported or invalid installation lock: {current}")
@@ -296,7 +310,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
 
     # Encode once: these exact bytes are sized, published, and compared, on every platform.
     # Keep top-level fields this installer does not know: version 1 lets other tools add them.
-    lock_data = (json.dumps(dict(lock, skills=records), indent=2, sort_keys=True) + "\n").encode("utf-8")
+    lock_data = (json.dumps(dict(lock, skills=records), indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
     if len(lock_data) > MAX_LOCK_BYTES:
         raise ValueError("The catalog lock would exceed 1 MiB")
     # Names the catalog, the lock it starts from, the actions, and the lock they lead to,
@@ -321,6 +335,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
         print(json.dumps(report, indent=2))
         return 2
     if apply:
+        cleanup_error = None
         destination.mkdir(parents=True, exist_ok=True)
         with catalog_lock(agents):
             if current_lock(lock_path, legacy_path) != (current, lock_bytes):
@@ -394,11 +409,32 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                                 same = False
                             if not same:
                                 changed.append(dest.name)
+                    occupied = []
                     for backup, dest in reversed(moved):
-                        if backup.exists():
-                            backup.rename(dest)
-                    keep = (f"{', '.join(changed)} changed after it was published; that copy is kept in "
-                            f"{stage / 'withdrawn'}") if changed else None
+                        if not os.path.lexists(backup):
+                            continue
+                        if os.path.lexists(dest):
+                            occupied.append(dest.name)
+                            continue
+                        try:
+                            if os.path.islink(backup):
+                                os.symlink(os.readlink(backup), dest)
+                                os.unlink(backup)
+                            elif not os.path.isdir(backup):
+                                os.link(backup, dest)
+                                os.unlink(backup)
+                            else:
+                                backup.rename(dest)
+                        except FileExistsError:
+                            occupied.append(dest.name)
+                    notes = []
+                    if changed:
+                        notes.append(f"{', '.join(changed)} changed after it was published; that copy is kept in "
+                                     f"{stage / 'withdrawn'}")
+                    if occupied:
+                        notes.append(f"{', '.join(occupied)} was not restored because its path in {destination} is "
+                                     f"occupied; previous copy is kept in {stage / 'old'}")
+                    keep = "; ".join(notes) or None
                     raise
             finally:
                 if keep:
@@ -409,11 +445,17 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                     try:
                         with contextlib.suppress(FileNotFoundError):
                             os.unlink(stage / "plan.json")
-                        shutil.rmtree(stage, ignore_errors=True)
+                        shutil.rmtree(stage)
                     except OSError as error:
-                        print(f"bootstrap: could not clean up {stage}; it is left as it was: {error}", file=sys.stderr)
-        report["verified"] = True
+                        cleanup_error = f"could not clean up {stage}; it is left as it was: {error}"
+                        print(f"bootstrap: {cleanup_error}", file=sys.stderr)
         report["lock"] = str(lock_path)
+        if cleanup_error is not None:
+            report["verified"] = False
+            report["cleanup_error"] = cleanup_error
+            print(json.dumps(report, indent=2))
+            return 2
+        report["verified"] = True
     print(json.dumps(report, indent=2))
     return 0
 

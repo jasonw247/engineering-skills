@@ -1,6 +1,7 @@
 """Observable installation behavior, using isolated temporary repositories."""
 
 import contextlib
+import io
 import importlib.util
 import json
 import os
@@ -765,6 +766,98 @@ class BootstrapTests(unittest.TestCase):
         error = self.run_bootstrap("--skill", "handoff", "--apply", source=source, expected=2)
         self.assertIn("regular skill file", error)
         self.assertEqual(list(self.target.iterdir()), [])
+
+    def test_unknown_lock_numbers_reject_overflow_and_precision_loss(self):
+        self.run_bootstrap("--skill", "handoff", "--apply")
+        lock_path = self.target / ".agents/skills.lock.json"
+        base = lock_path.read_text(encoding="utf-8")
+        # Finite exact floats in unknown top-level metadata survive unchanged.
+        good = json.loads(base)
+        good["x-rate"] = 1.5
+        good["x-bound"] = 9007199254740992.0
+        lock_path.write_text(json.dumps(good), encoding="utf-8")
+        self.assertTrue(self.run_bootstrap("--skill", "handoff", "--apply")["verified"])
+        kept = json.loads(lock_path.read_text(encoding="utf-8"))
+        self.assertEqual((kept["x-rate"], kept["x-bound"]), (1.5, 9007199254740992.0))
+        # Overflow, precision loss, underflow, and non-standard JSON constants are rejected before writing.
+        for label, raw_value in (
+            ("overflow", "1e400"),
+            ("precision loss", "9007199254740993.0"),
+            ("underflow", "1e-400"),
+            ("infinity constant", "Infinity"),
+            ("nan constant", "NaN"),
+        ):
+            with self.subTest(label):
+                payload = base.rstrip()[:-1] + f', "x-rate": {raw_value}}}\n'
+                lock_path.write_text(payload, encoding="utf-8")
+                before = lock_path.read_bytes()
+                for extra in ((), ("--apply",)):
+                    error = self.run_bootstrap("--skill", "handoff", *extra, expected=2)
+                    self.assertIn("bootstrap:", error)
+                self.assertEqual(lock_path.read_bytes(), before)
+
+    def test_cleanup_failure_after_commit_is_reported_and_not_verified(self):
+        installer = load_installer()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        real_rmtree = installer.shutil.rmtree
+
+        def failing_rmtree(stage, **_):
+            raise OSError("simulated immutable file")
+
+        installer.shutil.rmtree = failing_rmtree
+        self.addCleanup(setattr, installer.shutil, "rmtree", real_rmtree)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            status = installer.install(ROOT, self.target, registry, ["handoff"], None, True)
+        self.assertEqual(status, 2)
+        report = json.loads(out.getvalue())
+        self.assertFalse(report["verified"])
+        self.assertIn("could not clean up", report["cleanup_error"])
+        self.assertIn("could not clean up", err.getvalue())
+        self.assertTrue((self.target / ".agents/skills.lock.json").is_file())
+        # Next preview surfaces the leftover staging directory.
+        next_preview = self.run_bootstrap("--skill", "handoff", expected=2)
+        self.assertTrue(any(".engineering-skills-stage-" in c for c in next_preview["conflicts"]))
+
+    def test_rollback_preserves_file_arriving_at_vacated_package_path(self):
+        installer = load_installer()
+        source = Path(self.temp.name) / "older-source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        pkg = source / "skills/handoff/SKILL.md"
+        pkg.write_text(pkg.read_text() + "\nEarlier instruction.\n")
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source)
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        installed = self.target / ".agents/skills/handoff"
+        lock_before = (self.target / ".agents/skills.lock.json").read_bytes()
+        real_lock, real_snapshot = installer.catalog_lock, installer.snapshot
+
+        @contextlib.contextmanager
+        def swap_to_symlink(agents):
+            shutil.rmtree(installed)
+            installed.symlink_to("../../profile/handoff")
+            with real_lock(agents):
+                yield
+
+        def arrive_during_backup_check(root, ignore_caches=True):
+            if ".engineering-skills-stage-" in str(root) and "/old/handoff" in str(root):
+                installed.write_text("arrived during rollback\n")
+            return real_snapshot(root, ignore_caches=ignore_caches)
+
+        installer.catalog_lock = swap_to_symlink
+        installer.snapshot = arrive_during_backup_check
+        self.addCleanup(setattr, installer, "catalog_lock", real_lock)
+        self.addCleanup(setattr, installer, "snapshot", real_snapshot)
+        err = io.StringIO()
+        with contextlib.redirect_stdout(None), contextlib.redirect_stderr(err), self.assertRaises(ValueError):
+            installer.install(ROOT, self.target, registry, ["handoff"], None, True)
+        self.assertEqual(installed.read_text(), "arrived during rollback\n")
+        stages = list((self.target / ".agents").glob(".engineering-skills-stage-*"))
+        self.assertEqual(len(stages), 1)
+        backup = stages[0] / "old/handoff"
+        self.assertTrue(os.path.lexists(backup))
+        self.assertEqual(os.readlink(backup), "../../profile/handoff")
+        self.assertIn("occupied", err.getvalue())
+        self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
 
     def test_every_skill_folder_is_registered_and_installs_cleanly(self):
         registry = json.loads((ROOT / "skills/bootstrap-repo/references/registry.json").read_text())

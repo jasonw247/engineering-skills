@@ -25,19 +25,23 @@ What makes this durable:
 ### 1. Implementation-detail coupling
 
 ```typescript
-// BAD: Locks in internal call structure without proving checkout succeeds
-test("checkout calls paymentService.process", async () => {
-  const mockPayment = { process: jest.fn() };
-  await checkout(cart, mockPayment);
-  expect(mockPayment.process).toHaveBeenCalledWith(cart.total);
+// BAD: Locks in internal helper calls without proving checkout succeeds
+test("checkout calls calculateSubtotal and applyTax", async () => {
+  const subtotalSpy = jest.spyOn(pricing, "calculateSubtotal");
+  const taxSpy = jest.spyOn(pricing, "applyTax");
+  await checkout(cart, paymentMethod);
+  expect(subtotalSpy).toHaveBeenCalledWith(cart.items);
+  expect(taxSpy).toHaveBeenCalledTimes(1);
 });
 ```
 
-Warning signs to check (justified only when persistence, audit logging, or call ordering is itself the contract):
+Warning signs to check:
 - Mocking internal modules inside the same package
 - Calling private methods or exporting helpers just for tests
 - Asserting exact internal call counts or intermediate variable shapes
 - Test breaks during a pure behavior-preserving refactor
+
+Asserting persisted storage, call ordering, or audit/permission side effects directly is justified only when those side effects are themselves part of the contract.
 
 Prefer testing round-trip behavior over raw table inspection when retrievability is the requirement:
 

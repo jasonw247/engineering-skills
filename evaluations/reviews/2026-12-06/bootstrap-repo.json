@@ -2195,7 +2195,44 @@
         "all_ten": false,
         "summary": "All six round 17 findings are resolved. Five findings remain in the current package. The most consequential are an optional-field repair that can overwrite a valid dependency decision and a lock rewrite that can emit invalid JSON. The review stayed read-only. Six package-integrity tests passed, and I checked installer behavior with a CLI dry run and in-memory lock inputs. Write-based apply and recovery scenarios were not executed."
       },
-      "reviewer_seconds": 202.6
+      "reviewer_seconds": 202.6,
+      "author_responses": [
+        {
+          "id": "R18-F1",
+          "response": "fixed",
+          "note": "Updated skills/bootstrap-repo/references/apply-scope.md so absence counts as invalid only for required fields under lock-format.md, while omitting optional dependencies or upstream is valid and returns to the original selection."
+        },
+        {
+          "id": "R18-F2",
+          "response": "fixed",
+          "note": "Updated apply-scope.md step 1 and the retained-record section so a disappeared repair (either absent from record or now valid) is handled before stopping on widened conflicts, returning to a preview of the original selection while keeping version conflicts binding for selections that still require that package."
+        },
+        {
+          "id": "R18-F3",
+          "response": "fixed",
+          "note": "Deleted 'So is a version entry' in apply-scope.md; valid version changes when another field was the conflict remain covered by the rule for any other field."
+        },
+        {
+          "id": "R18-F4",
+          "response": "fixed",
+          "note": "bootstrap.py now decodes lock numbers with exact_float and reject_constant (rejecting overflow, underflow, finite precision loss, and NaN/Infinity) and encodes with allow_nan=False; added test_unknown_lock_numbers_reject_overflow_and_precision_loss. Also surfaced post-commit rmtree cleanup errors instead of ignoring them and made rollback restoration non-destructive when an entry arrives at a vacated package path."
+        },
+        {
+          "id": "R18-F5",
+          "response": "fixed",
+          "note": "Updated upgrade-legacy-catalog variant 9 in evaluations/bootstrap-repo/cases.json so the intervening repair triggers after the agent first observes the missing roles (by reading the lock or running a narrow preview) and before its first preview selecting tdd."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }

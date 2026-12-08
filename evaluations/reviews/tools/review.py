@@ -1,7 +1,7 @@
 """Run independent reviews of skill packages against the rubric and keep per-skill round records.
 
-The reviewer is astra (Codex gpt-6.2-astra) by default; REVIEWER=neon runs Gemini 4 Neon through the
-Antigravity CLI instead. Each round records which reviewer read it.
+The reviewer is astra (Codex gpt-6.2-astra) by default; REVIEWER=neon runs Gemini 4 Neon and
+REVIEWER=opus runs Claude Opus 5.5 through the Antigravity CLI instead. Each round records which reviewer read it.
 
 usage:
   review.py run <repo> <skill> [<skill> ...]     run the next review round for each skill (parallel)
@@ -19,6 +19,7 @@ import os
 
 MODEL, EFFORT = "gpt-6.2-astra", "high"
 NEON = "gemini-4-neon-high"
+OPUS = "claude-opus-5-5-high"
 DIMS = ["mechanism", "discovery", "non_obvious_value", "correctness", "sufficiency", "economy",
         "safety_portability", "evaluation_cases"]
 SCHEMA = {
@@ -117,17 +118,24 @@ def run_one(repo, skill):
         return
     with tempfile.TemporaryDirectory(prefix="review-") as temp:
         reviewer = os.environ.get("REVIEWER", "astra")
-        if reviewer == "neon":
+        if reviewer == "opus":
+            reviewer_model = OPUS
+            rec = agy(prompt_for(repo, skill, record), repo, temp, OPUS, SCHEMA, timeout=1500)
+        elif reviewer == "neon":
+            reviewer_model = NEON
             rec = agy(prompt_for(repo, skill, record), repo, temp, NEON, SCHEMA, timeout=1500)
-        else:
+        elif reviewer == "astra":
+            reviewer_model = MODEL
             rec = codex(prompt_for(repo, skill, record), repo, temp, MODEL, EFFORT, sandbox="read-only", schema=SCHEMA, timeout=1500)
+        else:
+            raise ValueError(f"Unknown REVIEWER: {reviewer}")
         final = Path(temp) / "final.md"
         try:
             review = json.loads(final.read_text())
         except Exception as error:
             print(skill, "FAILED", rec["execution"], rec["exit_code"], repr(error)[:200], flush=True)
             return
-    record["rounds"].append({"round": n, "reviewer": NEON if reviewer == "neon" else MODEL,
+    record["rounds"].append({"round": n, "reviewer": reviewer_model,
                              "skill_hashes": hashes(repo, skill), "entry_words": words(repo, skill),
                              "review": review, "reviewer_seconds": rec["elapsed_seconds"]})
     path = record_path(repo, skill); path.parent.mkdir(parents=True, exist_ok=True)

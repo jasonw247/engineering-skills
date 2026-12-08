@@ -1,10 +1,13 @@
-"""Astra code review rounds for a branch. usage: codereview.py run|show|respond <worktree> <record.json> [responses.json]"""
-import json, subprocess, sys, tempfile
+"""Independent code review rounds for a branch. usage: codereview.py run|show|respond <worktree> <record.json> [responses.json]"""
+import json, os, subprocess, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from codex_session import codex
+from agy_session import agy
 
 MODEL, EFFORT = "gpt-6.2-astra", "high"
+NEON = "gemini-4-neon-high"
+OPUS = "claude-opus-5-5-high"
 SCHEMA = {
     "type": "object", "additionalProperties": False,
     "required": ["score", "prior_findings", "findings", "approve", "checks_run", "summary"],
@@ -93,9 +96,26 @@ def main():
             base = subprocess.run(["git", "rev-parse", "origin/main"], cwd=worktree, capture_output=True, text=True).stdout.strip()
             subprocess.run(["git", "update-ref", "refs/remotes/origin/main", base], cwd=clone, check=True)
             head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=worktree, capture_output=True, text=True).stdout.strip()
-            rec = codex(prompt_for(record), clone, Path(temp) / "out", MODEL, EFFORT, sandbox="workspace-write", schema=SCHEMA, timeout=1800)
-            review = json.loads((Path(temp) / "out" / "final.md").read_text())
-        record["rounds"].append({"round": n, "head": head, "uncommitted_changes": bool(diff.strip()), "review": review,
+            reviewer = os.environ.get("REVIEWER", "astra")
+            out_dir = Path(temp) / "out"
+            if reviewer == "opus":
+                reviewer_model = OPUS
+                rec = agy(prompt_for(record), clone, out_dir, OPUS, SCHEMA, timeout=1800, clone_repo=False)
+            elif reviewer == "neon":
+                reviewer_model = NEON
+                rec = agy(prompt_for(record), clone, out_dir, NEON, SCHEMA, timeout=1800, clone_repo=False)
+            elif reviewer == "astra":
+                reviewer_model = MODEL
+                rec = codex(prompt_for(record), clone, out_dir, MODEL, EFFORT, sandbox="workspace-write", schema=SCHEMA, timeout=1800)
+            else:
+                raise ValueError(f"Unknown REVIEWER: {reviewer}")
+            final = out_dir / "final.md"
+            if not final.is_file():
+                stderr_tail = (out_dir / "stderr.txt").read_text()[-1000:] if (out_dir / "stderr.txt").is_file() else ""
+                raise RuntimeError(f"Review produced no structured output: {rec}\nstderr: {stderr_tail}")
+            review = json.loads(final.read_text())
+        record["rounds"].append({"round": n, "reviewer": reviewer_model, "head": head,
+                                 "uncommitted_changes": bool(diff.strip()), "review": review,
                                  "reviewer_seconds": rec["elapsed_seconds"]})
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(record, indent=2) + "\n")
