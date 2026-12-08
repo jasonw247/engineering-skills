@@ -502,10 +502,13 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual(tree(second), before_second)
 
     def test_starter_changes_and_missing_starter_are_caught_before_writes(self):
-        tool_dir = Path(self.temp.name) / "tool-copy"
-        shutil.copytree(ROOT / "tools", tool_dir)
-        copy_script = tool_dir / "global_setup.py"
-        starter = tool_dir / "global-AGENTS.md"
+        copy_root = Path(self.temp.name) / "checkout-copy"
+        shutil.copytree(ROOT / "tools", copy_root / "tools")
+        installer_dest = copy_root / "skills/bootstrap-repo/scripts/bootstrap.py"
+        installer_dest.parent.mkdir(parents=True)
+        shutil.copy2(ROOT / "skills/bootstrap-repo/scripts/bootstrap.py", installer_dest)
+        copy_script = copy_root / "tools/global_setup.py"
+        starter = copy_root / "tools/global-AGENTS.md"
         manifest = Path(self.temp.name) / "setup.json"
 
         def run_copy(*args, expected=0):
@@ -568,6 +571,18 @@ class GlobalSetupTests(unittest.TestCase):
             report = self.run_tool("--host", "codex", *extra, source=checkout, expected=2)
             self.assertTrue(any("overlaps the engineering-skills checkout" in c for c in report["conflicts"]))
             self.assertEqual(tree(self.home), before)
+
+    def test_source_with_older_bootstrap_script_uses_tools_own_installer(self):
+        older = self.older_source()
+        # Simulate a source checkout whose own bootstrap.py predates --host new-dir and pending/not_selected keys.
+        (older / "skills/bootstrap-repo/scripts/bootstrap.py").write_text(
+            "import sys; print('old bootstrap should not be executed', file=sys.stderr); sys.exit(99)\n"
+        )
+        preview = self.run_tool(source=older)
+        self.assertEqual(preview["conflicts"], [])
+        self.assertTrue(all(catalog["pending"] for catalog in preview["catalogs"]))
+        applied = self.run_tool("--apply", "--expect-plan", preview["plan"], source=older)
+        self.assertTrue(applied["verified"])
 
     def test_default_manifest_is_valid_and_names_registered_skills(self):
         tool = load_tool()

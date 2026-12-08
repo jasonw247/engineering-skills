@@ -15,10 +15,9 @@ it keeps no state of its own. Nothing is written without --apply.
 
 import argparse
 import contextlib
-import decimal
 import hashlib
+import importlib.util
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -29,11 +28,11 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 BOOTSTRAP = Path("skills/bootstrap-repo/scripts/bootstrap.py")
+INSTALLER = HERE.parent / BOOTSTRAP
 STARTER = HERE / "global-AGENTS.md"
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
-LOCKS = ("skills.lock.json", "skill-repo.lock.json")
-MAX_LOCK_BYTES = 1024 * 1024
 SHARED = ".agents"  # Codex and Copilot CLI read <home>/.agents/skills themselves.
+_INSTALLER_MODULE = None
 # host: (directory, instructions file, whether it needs its own copy of the skills)
 HOSTS = {
     "claude": (".claude", "CLAUDE.md", True),
@@ -57,12 +56,25 @@ def load_manifest(path):
     return setup
 
 
+def installer_module():
+    """Load the bootstrap.py that ships beside this tool so lock rules stay in one place."""
+    global _INSTALLER_MODULE
+    if _INSTALLER_MODULE is None:
+        spec = importlib.util.spec_from_file_location("engineering_skills_bootstrap", INSTALLER)
+        if spec is None or spec.loader is None:
+            raise ValueError(f"Cannot load installer: {INSTALLER}")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _INSTALLER_MODULE = module
+    return _INSTALLER_MODULE
+
+
 def bootstrap(source, catalog, skills, apply, expect=None):
     """Run bootstrap.py against one catalog and return what it reported."""
     outcome = {"skills": {}, "conflicts": [], "pending": False, "plan": None, "not_selected": [], "notes": []}
     if not skills:
         return outcome  # An instructions-only setup installs nothing, and bootstrap.py refuses an empty selection.
-    command = [sys.executable, "-B", str(source / BOOTSTRAP), "--source", str(source), "--host", str(catalog)]
+    command = [sys.executable, "-B", str(INSTALLER), "--source", str(source), "--host", str(catalog)]
     for name in skills:
         command += ["--skill", name]
     command += ["--apply"] if apply else []
@@ -84,44 +96,30 @@ def bootstrap(source, catalog, skills, apply, expect=None):
     return outcome
 
 
-def exact_float(token):
-    value = float(token)
-    if not math.isfinite(value) or decimal.Decimal(str(value)) != decimal.Decimal(token):
-        raise ValueError(f"Lock number cannot be preserved exactly: {token}")
-    return value
-
-
-def reject_constant(token):
-    raise ValueError(f"Unsupported JSON constant in installation lock: {token}")
-
-
 def read_lock_inventory(catalog):
-    """Read lock-recorded skill names with bootstrap.py's header, type, size, and exclusivity checks."""
+    """Read lock-recorded skill names using bootstrap.py's lock constants, reader, and numeric checks."""
+    mod = installer_module()
     skills_dir = catalog / "skills"
-    lock_paths = [catalog / name for name in LOCKS]
-    for path in (skills_dir, *lock_paths):
+    lock_path, legacy_path = catalog / mod.LOCK, catalog / mod.LEGACY_LOCK
+    for path in (skills_dir, lock_path, legacy_path):
         if path.is_symlink():
             raise ValueError(f"Refusing symlinked installation path: {path}")
     if skills_dir.exists() and not skills_dir.is_dir():
         raise ValueError(f"Expected a directory: {skills_dir}")
-    present = [path for path in lock_paths if os.path.lexists(path)]
-    if len(present) > 1:
-        raise ValueError(f"Both {LOCKS[0]} and {LOCKS[1]} exist in {catalog}; remove the stale one")
-    if not present:
+    if os.path.lexists(lock_path) and os.path.lexists(legacy_path):
+        raise ValueError(f"Both {mod.LOCK} and {mod.LEGACY_LOCK} exist in {catalog}; remove the stale one")
+    for path in (lock_path, legacy_path):
+        if os.path.lexists(path) and not path.is_file():
+            raise ValueError(f"Expected a regular lock file: {path}")
+    current, data = mod.current_lock(lock_path, legacy_path)
+    if current is None:
         return []
-    lock_path = present[0]
-    if not lock_path.is_file():
-        raise ValueError(f"Expected a regular lock file: {lock_path}")
-    with lock_path.open("rb") as handle:
-        data = handle.read(MAX_LOCK_BYTES + 1)
-    if len(data) > MAX_LOCK_BYTES:
-        raise ValueError(f"Installation lock exceeds 1 MiB: {lock_path}")
-    lock = json.loads(data.decode("utf-8"), parse_float=exact_float, parse_constant=reject_constant)
+    lock = json.loads(data.decode("utf-8"), parse_float=mod.exact_float, parse_constant=mod.reject_constant)
     if (not isinstance(lock, dict) or type(lock.get("schema_version")) is not int
             or lock["schema_version"] != 1 or not isinstance(lock.get("skills"), dict)):
-        raise ValueError(f"Unsupported or invalid installation lock: {lock_path}")
+        raise ValueError(f"Unsupported or invalid installation lock: {current}")
     for name, record in lock["skills"].items():
-        if not isinstance(name, str) or not NAME.fullmatch(name) or not isinstance(record, dict):
+        if not isinstance(name, str) or not mod.NAME.fullmatch(name) or not isinstance(record, dict):
             raise ValueError(f"Invalid catalog record: {name}")
     return sorted(lock["skills"])
 
@@ -316,7 +314,7 @@ def create_in(folder, name, data=None, link=None, dir_fd=None):
 
 
 def apply_plan(plan, setup, source):
-    """Create what the plan lists. Each step is safe to repeat, so a run that fails is finished by running again."""
+    """Create what the plan lists. Failures that leave no writer marker or staging directory can be finished by running again; otherwise follow skills/bootstrap-repo/references/recovery.md first."""
     starter_bytes = None
     if plan.get("starter_sha256") is not None:
         if STARTER.is_symlink() or not STARTER.is_file():

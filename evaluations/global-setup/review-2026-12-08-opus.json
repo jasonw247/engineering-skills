@@ -1,0 +1,92 @@
+{
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "reviewer": "claude-opus-5-5-high",
+      "head": "c46f017fe12c18bffecaa930fa09ceb415f7b5d2",
+      "uncommitted_changes": false,
+      "review": {
+        "approve": false,
+        "checks_run": [
+          "git diff origin/main...HEAD --stat and full diffs of README, bootstrap.py, SKILL.md, apply-scope.md, registry.json, validation.md, codereview.py, and both test files",
+          "Read tools/global_setup.py, tools/global-AGENTS.md, tools/global-setup.json, all of bootstrap.py (install, catalog_lock, leftovers, unwritable, dir_identity, main), and evaluations/global-setup/test_global_setup.py",
+          "Read skills/code-review/SKILL.md and references/finding-criteria.md",
+          "python3 -B -m unittest discover -s evaluations/global-setup -p 'test_*.py' \u2192 42 tests OK (Python 3.9.6)",
+          "python3 -B -m unittest discover -s evaluations/bootstrap-repo -p 'test_*.py' \u2192 75 tests OK",
+          "Probe on a temporary home: preview then --apply with ~/.claude and ~/.codex present; checked created link target, the absolute-path CLAUDE.md import, both locked catalogs, copilot reported as skipped, verified=true",
+          "Probe: --host claude on a fresh home with no ~/.claude; preview then --apply --expect-plan <id> succeeded; a later run after creating ~/.codex showed ok/ok/create and an unchanged Claude catalog",
+          "Probe: --source pointing at origin/main's skills tree; got a 'must be an existing directory' conflict, then the KeyError output `global-setup: 'pending'`; the current bootstrap.py with the same --source previews correctly",
+          "Probe: a leftover writer marker in ~/.claude gave a conflict that says 'follow the recovery steps' with no pointer to where they are",
+          "Skimmed round-4 findings and author responses in review-2026-12-06-rewrite.json so as not to repeat answered items",
+          "Cleaned up /tmp probes; git status clean"
+        ],
+        "findings": [
+          {
+            "category": "Compatibility",
+            "evidence": "The tool runs `source / BOOTSTRAP`, which is the bootstrap.py inside whatever checkout `--source` names, not the bootstrap.py that ships next to the tool. The tool depends on bootstrap.py features this change adds: the `pending` and `not_selected` report keys and acceptance of a new `--host` directory. I extracted origin/main's `skills/` into /tmp/gs-probe/old and ran `global_setup.py --user-home <tmp> --source /tmp/gs-probe/old` against a temporary home. With no ~/.agents the preview gave the conflict 'Destination must be an existing directory'. After creating ~/.agents, the run exited 2 with only `global-setup: 'pending'` (a KeyError at line 81). Running the current checkout's bootstrap.py with `--source /tmp/gs-probe/old` previews correctly.",
+            "failure_scenario": "A user keeps the tool from one clone and points `--source` at a pinned or older engineering-skills checkout, which `--source` invites. Every run then fails with an unexplained `'pending'` message, or with a misleading 'must be an existing directory' conflict for a fresh home. Each catalog also runs installer code from a different version than the one the tool was written against.",
+            "id": "R1-F1",
+            "location": "tools/global_setup.py:65 (bootstrap), with --source at :379",
+            "proposed_change": "Run the installer that ships with the tool: `HERE.parent / BOOTSTRAP`, still passing `--source <source>` for packages and registry. As an alternative, check for the required report keys and raise a clear 'source checkout is older than this tool' error. Add a test that uses an older bootstrap.py under `--source`.",
+            "severity": "minor"
+          },
+          {
+            "category": "Documentation",
+            "evidence": "The paragraph says round four's 'eight findings are unanswered', that the --prune removal and the merge 'have not been read by the reviewer', and that 'The tool's 37 tests and the installer's 71 pass'. HEAD c46f017 ('Fix remaining round-4 findings') records author responses to R4-F1..F8 in review-2026-12-06-rewrite.json, and the suites now run 42 and 75 tests (both OK in this clone).",
+            "failure_scenario": "Someone reading the validation record gets the wrong review state (round-4 findings look open when they have been answered) and the wrong test counts, so the record no longer matches the candidate it describes.",
+            "id": "R1-F2",
+            "location": "evaluations/validation.md:90",
+            "proposed_change": "Update line 90 to say that round-4 findings were answered in c46f017, give the current counts (42 tool tests, 75 installer tests), and say which parts have not yet been re-reviewed.",
+            "severity": "minor"
+          },
+          {
+            "category": "Documentation",
+            "evidence": "apply_plan's docstring says 'a run that fails is finished by running again'. That is not true for an apply killed inside bootstrap.py, which leaves a writer marker or staging directory. I placed a marker in a temporary ~/.claude, and every later run then reported only '<home>/.claude: Another install is writing this catalog, or one was killed: \u2026/.engineering-skills.lock; follow the recovery steps before changing anything' and exited 2. The README's setup-tool section never mentions interruption and does not link skills/bootstrap-repo/references/recovery.md, the only place the 'recovery steps' are written down. The existing test removes the marker by hand.",
+            "failure_scenario": "A user presses Ctrl-C during `global_setup.py --apply`. The rerun refuses, and its message points to recovery steps that the tool's own documentation never names. The user may then just delete staging, which can hold the only copy of a package edit.",
+            "id": "R1-F3",
+            "location": "README.md:44-59 (setup-tool section); tools/global_setup.py:319 docstring",
+            "proposed_change": "Add one README bullet: an interrupted apply leaves a marker or `.engineering-skills-stage-*` directory in that catalog, so follow skills/bootstrap-repo/references/recovery.md before rerunning. Change the docstring to limit 'finished by running again' to failures that leave no marker or staging.",
+            "severity": "minor"
+          },
+          {
+            "category": "Simplification",
+            "evidence": "`LOCKS`, `MAX_LOCK_BYTES`, `exact_float`, `reject_constant` and most of `read_lock_inventory` copy bootstrap.py's `LOCK`/`LEGACY_LOCK`, `MAX_LOCK_BYTES`, `exact_float`, `reject_constant`, `current_lock`, and its schema check (bootstrap.py:22-42, 248-277). They exist only to list lock-recorded names when the manifest's skill list is empty.",
+            "failure_scenario": "A later change to lock validation in bootstrap.py, such as a schema bump or new header rules, is not mirrored here. Instructions-only runs would then accept or reject locks differently from the installer that owns them, without any warning.",
+            "id": "R1-F4",
+            "location": "tools/global_setup.py:34-35, 87-126",
+            "proposed_change": "Load the installer that ships with the tool (see R1-F1) once with importlib. Reuse its constants, `current_lock`, `exact_float` and `reject_constant`, and keep only the symlink, directory and record-name checks locally. Behavior is unchanged.",
+            "severity": "minor"
+          }
+        ],
+        "prior_findings": [],
+        "score": 8,
+        "summary": "Round 1 review of tools/global_setup.py and the changes this branch makes to bootstrap.py, measured against the create-only constraints. I found no way for the tool to edit, replace or delete user files outside lock-managed package updates. Creation is O_EXCL/O_NOFOLLOW and bound to a handle on the home directory. Each catalog apply is held to its bootstrap plan id, and the top-level --expect-plan check covers the starter hash, home identity, entries and catalog inventories. Both suites pass (42 and 75 tests), and probes on temporary homes behaved as the README describes. Four minor findings remain, so the score is 8 and the change is not approved. (1) The tool runs bootstrap.py from --source instead of its own checkout, so any source older than this change fails with `global-setup: 'pending'`. (2) validation.md misstates the review state and test counts. (3) The README never says how to recover from an interrupted apply, although the tool's conflict text tells users to follow 'the recovery steps'. (4) Lock-reading logic is copied from bootstrap.py and could be reused instead."
+      },
+      "reviewer_seconds": 378.7,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "global_setup.py now runs INSTALLER = HERE.parent / BOOTSTRAP (the bootstrap.py shipped alongside the tool) while still passing --source <source> for packages and registry; added test_source_with_older_bootstrap_script_uses_tools_own_installer."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Updated evaluations/validation.md line 90 with the answered round-4 status, the Opus review record link (review-2026-12-08-opus.json), the current 43 setup-tool and 75 bootstrap/lock/package test counts, and the real-home read-only preview check."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Added an Interrupted apply bullet in README.md linking skills/bootstrap-repo/references/recovery.md, and narrowed apply_plan's docstring to failures that leave no writer marker or staging directory."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Loaded INSTALLER once via importlib in installer_module() and reused its LOCK, LEGACY_LOCK, NAME, current_lock, exact_float, and reject_constant inside read_lock_inventory(), removing the duplicated lock constants and numeric helpers."
+        }
+      ],
+      "author_score": 10
+    }
+  ]
+}
