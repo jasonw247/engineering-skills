@@ -12,22 +12,28 @@ Hooks that a coding host runs outside its sandbox (for example a post-edit hook 
 
 - Check out the candidate in a fresh worktree and confirm it is clean. Cargo's freshness tracking is mtime-based, so the agent's incremental target directory can mask a stale result. Reuse a warm dependency cache, not the agent's own target directory.
 - Key results by tree hash, `Cargo.lock` hash, `rustc -Vv`, tool versions, and flags.
-- Fetch in a trusted step with network access and the approved lockfile (`cargo fetch --locked`; advisory checks need the database). Run everything that executes candidate code offline with `--frozen`.
-- Treat any change to `Cargo.lock` or a manifest as a dependency change requiring approval before anything is fetched or built.
+- Fetch with network access only from approved inputs outside the candidate checkout: the approved manifests, `Cargo.lock`, toolchain file, and Cargo configuration (`cargo fetch --locked`; advisory checks need the database). Candidate Cargo configuration can redirect registries and name credential providers, so it never takes part in a networked step.
+- Treat any change to `Cargo.lock`, a manifest, the toolchain file, or the effective Cargo configuration (`.cargo/config.toml` and the legacy `.cargo/config`, at any directory level) as a dependency change requiring approval before anything is fetched or built.
+- Give the candidate the fetched dependency cache read-only or as a disposable copy, and run everything that executes candidate code offline with `--frozen`.
 - Give every layer a timeout: nextest `slow-timeout`/`terminate-after`, cargo-mutants `--timeout`, and an outer limit.
 
 ## Spend no model turns on mechanical fixes
 
-rustc and Clippy suggestions carry an applicability: `MachineApplicable`, `MaybeIncorrect`, `HasPlaceholders`, or `Unspecified`. `cargo fmt` and `cargo clippy --fix` apply only the machine-applicable subset, so run them first and commit the result as the new candidate. Then pass the remaining diagnostics on, trimmed to the rendered message and primary span, with `MaybeIncorrect` suggestions as hints rather than edits. Suggestions live on child diagnostics (`children[].spans[]`) in `--message-format=json` output.
+rustc and Clippy suggestions carry an applicability: `MachineApplicable`, `MaybeIncorrect`, `HasPlaceholders`, or `Unspecified`. `cargo clippy --fix` applies only the machine-applicable subset. Run it first on the clean candidate (it refuses a dirty tree), then `cargo fmt`, and commit the result as the new candidate. Then pass the remaining diagnostics on, trimmed to the rendered message and primary span, with `MaybeIncorrect` suggestions as hints rather than edits. Suggestions live on child diagnostics (`children[].spans[]`) in `--message-format=json` output.
 
 ```sh
-cargo clippy --frozen --workspace --all-targets --all-features --message-format=json > clippy.json
-jq -c 'select(.reason=="compiler-message") | .message
+rc=0  # not `status`, which zsh reserves
+cargo clippy --frozen --workspace --all-targets $FEATURES --message-format=json > clippy.json || rc=$?  # FEATURES: the project's supported combination
+jq -c --arg root "$(pwd -P)/" 'select(.reason=="compiler-message")
+  | {package: (.manifest_path | ltrimstr($root)), target: "\(.target.kind | join(",")):\(.target.name)"} + (.message
   | {code: .code.code, level, rendered,
-     span: (.spans[] | select(.is_primary) | {file_name, line_start})}' clippy.json
+     span: (.spans[] | select(.is_primary) | {file_name, line_start, line_end, column_start, column_end})})' clippy.json || rc=$?
+exit "$rc"  # Cargo can fail before emitting a diagnostic, and jq exits 0 on the empty file
 ```
 
-Clippy has no native baseline. On a tree with legacy warnings, either fail on any increase in per-lint warning counts between base and candidate, or report only warnings whose primary span lies in the diff.
+Run it from the checkout root without `--manifest-path`: Cargo then reports manifest paths under the physical working directory, which `pwd -P` matches, while `$PWD` can be a symlinked spelling (`/tmp` for `/private/tmp` on macOS) and `--manifest-path` makes Cargo repeat whatever spelling it was given.
+
+Clippy has no native baseline. On a tree with legacy warnings, run the same command on the base and report the candidate warnings the base does not account for, keyed and compared as in the ratchet audit in [lint policy](lint-policy.md), with the same stated limit. For a lint covered by ratchet expectations, take the diagnostics from that forced audit; the ordinary run reports nothing inside an expected scope.
 
 ## Signals for the reviewer, not things the agent may trade away
 

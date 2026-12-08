@@ -7,18 +7,14 @@
 | **Correctness** | An allowed input or state follows a reachable path to a wrong result or corrupted state. | Hypothetical inputs excluded by a documented caller contract. |
 | **Compatibility** | A supported caller, wire format, or documented behavioral guarantee breaks. | Changing undocumented incidental output that no caller relies on. |
 | **Security** | Untrusted input reaches a changed trust boundary and triggers a concrete bypass, injection, leak, or denial of service. | Generic advice to "sanitize all inputs" without a reachable sink. |
-| **Performance** | Changed algorithmic complexity, I/O fan-out, or memory growth causes material cost at realistic scale. | Micro-optimizations on cold paths without a plausible workload. |
+| **Performance** | The change adds work that is material at a realistic workload, shown, for example, by elapsed time, operation count, or peak bytes: changed complexity, I/O fan-out, memory growth, or an expensive computation repeated per record. | Micro-optimizations on cold paths without a plausible workload. |
 | **Simplification** | A specific existing operation or direct call preserves behavior while removing duplicate logic or maintenance burden. | "This helper only has one caller." |
-| **Tests** | A changed requirement or high-risk failure path has no check that would fail if broken. | Coverage falling short of an arbitrary percentage target. |
 
 ## Evaluating test evidence
 
-State what existing verification proves and what it leaves uncovered:
+For each cited check, identify the entry point it exercised, what it asserted or which signatures it compared, and the boundary it replaced or left out. The result is evidence for that path only: a permissive mock accepts a misspelled client method, and a type checker covers only the files and annotations it examined. Author-written tests often recompute the expected value with the implementation's formula, so a shared mistake passes.
 
-- A unit test proves a helper's output on chosen inputs, not that production callers pass matching shapes or units.
-- Type checking proves static signatures align, not runtime parsing, SQL queries, or concurrency behavior.
-- Mocked integration tests prove local wiring, not real downstream payloads or error codes.
-- Author-written tests often mirror the code's assumptions (or recompute expected values with the same formula). Verify tests ran against the *final* candidate without filters that skipped affected suites.
+A changed requirement or high-risk failure path with no check that would fail if it broke is a verification gap. Report it as a finding only when the requirements or repository conventions require the test.
 
 ## Code shapes worth tracing
 

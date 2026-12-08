@@ -5,10 +5,9 @@ Consult this reference only when asked to choose an execution runtime or when th
 | Workload shape | Required runtime capability |
 | --- | --- |
 | Single bounded model call or fixed call chain | Plain application code with schema validation, timeouts, and structured tracing. |
-| Inspectable multi-step branching loop | Explicit state transitions, step/token caps, and state serialization (lightweight state machine or graph). |
+| Inspectable multi-step branching loop | Explicit state transitions and step/token caps (lightweight state machine or graph). Serialize state only when it must persist or move between workers. |
 | Resumable human-in-the-loop sessions | Persistent state checkpoints, versioned approval/resume tokens, and idempotent tool boundaries. |
 | Multi-day workflows across deploys and outages | Durable execution log/event history, timers and external signals, deterministic replay or step journaling, and schema-evolution rules. |
-| Scheduled corpus/data materializations | Partition-aware data-pipeline scheduler with asset lineage and backfill tracking. |
 
 ## What durable runtimes do and do not solve
 

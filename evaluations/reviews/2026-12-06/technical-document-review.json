@@ -1,0 +1,582 @@
+{
+  "skill": "technical-document-review",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "2b34c42db2b63e33d35ba842c85c52df39968f7ac1814f3a8aa4565994d8b389",
+        "references/phrasing.md": "5ceca9bab16458035dbdce9599d97cf3b19bed6cb52927dd06aad97c3a2c4acd",
+        "references/sources.md": "4dde19990b62d157ea73e280afd76ec8ccd8591bc6d306a3550c262c5b87a81c",
+        "references/technical-evidence.md": "ef4c73c16fecb9539a826ac4d9b06f783201acb06e8b2d23eca926650a805391",
+        "evaluations/cases.json": "00caaee5d1dbb2650d34ae34ff07a77a17d9a7ca4dbf1c179b2bd9a4532b987c"
+      },
+      "entry_words": 681,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 8,
+          "safety_portability": 7,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/technical-document-review/cases.json, heldout-assess-clean-raft, and fixtures/held-out/raft-lease-note.md:13",
+            "evidence": "The case requires \u201cno material defects.\u201d The fixture allows VM lease reads with \u201cquorum read-index fallback when `clock_adjtime` reports unsynchronized state.\u201d It supplies no evidence that a guest monotonic-clock pause triggers that signal before the next lease read.",
+            "effect": "The 980.39 ms bound and 80.39 ms margin check out. If the guest clock stops while followers' election timers advance, a former leader can still see time left on its lease. The expected answer penalizes a reviewer for identifying the missing connection between pause detection and read safety.",
+            "proposed_change": "Preserve the clean case by making quorum-index reads unconditional on VM hosts and limiting lease reads to hosts that satisfy the stated clock-rate bound. Delete the conditional `clock_adjtime` gate."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/technical-document-review/SKILL.md:18 and evaluations/technical-document-review/cases.json, heldout-reassess-tls-memo",
+            "evidence": "Reassessment calls for \u201cnew regressions introduced in revision.\u201d The TLS case expects a \u201cnew STEK rotation regression.\u201d Its lab record establishes the two-hour requirement, but its prior findings contain no previous rotation wording and its inputs omit the earlier draft.",
+            "effect": "A reviewer can prove that the current 24-hour recommendation violates the contract. The supplied evidence cannot establish when that defect appeared. Calling it a regression invents revision history.",
+            "proposed_change": "Use \u201cnewly found issue\u201d when the earlier wording is unavailable. Reserve \u201cregression\u201d for a demonstrated change. Update the TLS expectation accordingly, or supply the one earlier rotation clause needed to prove it."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/technical-document-review/SKILL.md:17 and skills/technical-document-review/agents/openai.yaml",
+            "evidence": "Edit mode says \u201cModify only the target document.\u201d The package contains no `agents/openai.yaml` declaring `policy.allow_implicit_invocation: false`, as required by the rubric for a side-effecting skill.",
+            "effect": "A host can implicitly select a package whose normal edit path writes to the workspace. The target-file restriction limits the write but does not implement the required invocation policy.",
+            "proposed_change": "Add the explicit-only policy using the repository's existing `agents/openai.yaml` convention."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/technical-document-review/SKILL.md:25",
+            "evidence": "Targeted verification says to \u201crun self-contained examples in an isolated scratch directory when permitted.\u201d A scratch directory changes where relative paths resolve. A program started there can still access absolute paths and other resources available to the process.",
+            "effect": "Permission to verify an example can lead a reviewer to execute its unrelated side effects, including during an assessment that promises to preserve inputs.",
+            "proposed_change": "Replace the execution clause with static tracing first. Run an example only after inspecting its effects and establishing that execution fits the task's permissions. Static evidence suffices otherwise."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/technical-document-review/SKILL.md:14\u201322",
+            "evidence": "The table prescribes a \u201cseparate brief note,\u201d specific reassessment labels, and a verification declaration. It gives no precedence rule for a requester who specifies a different output contract.",
+            "effect": "For a user requesting only a patch or a fixed JSON schema, following the table literally adds an unwanted deliverable or produces an invalid response.",
+            "proposed_change": "Introduce the table as the default when the request leaves the deliverable unspecified. Apply the same qualification to the verification declaration."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/technical-document-review/SKILL.md:37 and references/technical-evidence.md:9",
+            "evidence": "The skill directs the reviewer to \u201cattribute the result to the combined configuration\u201d and \u201ccredit the full configuration\u201d when settings changed together. Its own WAL fixture also changes the measured tenant population.",
+            "effect": "Changing several settings prevents isolation of one setting's effect. Changing the population can also prevent attribution to the configuration as a whole. A reviewer following the rule can replace one unsupported causal claim with another.",
+            "proposed_change": "Report the result observed under each configuration and population. Give the combined change causal credit only when the comparison supports that inference."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/technical-document-review/SKILL.md:38",
+            "evidence": "The citation rule groups \u201cmissing or undated support\u201d under \u201cunverified or placeholder citations.\u201d An undated, version-identified specification can directly establish a contract for that version.",
+            "effect": "A reviewer can reject sufficient evidence solely because it lacks a publication date, including when the document makes no claim about current behavior.",
+            "proposed_change": "Classify the citation by whether its passage supports the claim. Require date or lifecycle evidence when the claim depends on currency."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/technical-document-review/cases.json, heldout-assess-wal-replication, and fixtures/held-out/bench-log.md:14",
+            "evidence": "The fixture labels its measurement \u201cNetwork counter (`pg_stat_replication` binary units).\u201d I checked the locally installed PostgreSQL 18.6 view definition in the manual. It lists WAL positions and lag intervals and has no network-byte-rate column. The expected answer also uses sender traffic to size compressed archive storage.",
+            "effect": "The 30-day conversion to 54.36 TB is arithmetically correct. The named view does not establish the stated wire rate, and sender traffic alone does not establish the volume written to the archive. The case rewards a reviewer who corrects the unit while accepting both measurement mismatches.",
+            "proposed_change": "Give the peak rate a measured network-byte source and the 30-day average an archive-bytes-written source. This preserves the intended conversion exercise and makes its storage conclusion supportable."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/technical-document-review/cases.json, heldout-executable-batcher-claim",
+            "evidence": "The byte-limit check covers \u201ccodepoint count vs UTF-8 byte length.\u201d Running the supplied class also produced a 1,025-byte packet from two 512-byte ASCII events and a 1,025-byte packet from one 1,025-byte ASCII event.",
+            "effect": "A response can recommend counting encoded bytes and pass every listed check while leaving two independent ways to exceed the ceiling. The separator consumes a byte, and an oversized first event bypasses the flush condition.",
+            "proposed_change": "Extend the existing byte-limit check with those two inputs. Accept a review that explains the remaining limits without requiring an implementation change."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/technical-document-review/cases.json, heldout-edit-protected-sla",
+            "evidence": "The completion condition calls the missed RTO a \u201cconflict requiring VP Engineering and Legal sign-off.\u201d The supplied drill record limits that requirement to \u201cAmending customer-facing SLA commitments.\u201d",
+            "effect": "The measured 380 seconds establishes a miss against the 120-second commitment. Engineers can report the miss and work to meet the commitment without seeking approval to change it. The expected answer can turn that approval into a prerequisite for remediation.",
+            "proposed_change": "Require reporting the measured miss and preserving the SLA. Attach the sign-off requirement specifically to any proposed amendment."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/technical-document-review/references/technical-evidence.md:32",
+            "evidence": "\u201cScore refusals and empty responses separately from claim precision\u201d directs the document reviewer to perform scoring, even when the supplied artifact is a report with aggregate results and no response-level data.",
+            "effect": "This can expand a bounded assessment into an evaluation run. The consequential document-review decision is whether excluding abstentions makes the reported precision insufficient to support an overall accuracy claim.",
+            "proposed_change": "Replace the scoring instruction with that claim check. If the response denominator is missing, identify what cannot be inferred from the report."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/technical-document-review/SKILL.md:32\u201340 and references/technical-evidence.md:5\u201317",
+            "evidence": "The entry file instructs the reviewer to consult the reference for numerical comparisons and benchmarks, then repeats its directions on arithmetic, causal attribution, code behavior, and planned versus measured results.",
+            "effect": "A reviewer handling a benchmark loads both versions of the same checks. The duplicate attribution instruction already requires the same correctness fix in two places.",
+            "proposed_change": "Keep the conditional reference link and consolidate the overlapping checks in `technical-evidence.md`, retaining the percentage-point distinction there. Leave the entry-file bullets that govern other decisions."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill fits an occasional, substantive review task, and its description distinguishes the neighboring requests well. The most consequential changes are to ground causal and regression claims in the available evidence and to correct the Raft and WAL acceptance criteria. I checked all 24 case records and their declared input paths, recomputed the numerical examples, and ran both self-contained Python fixtures. This was a read-only package review. Agent behavior was not measured."
+      },
+      "reviewer_seconds": 149.3,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "Existing fixtures are left byte-identical in this revision, so the clean case now uses a new synthetic file, fixtures/held-out/raft-lease-note-r2.md. It drops the clock_adjtime gate: lease reads are enabled only on dedicated bare-metal hosts that meet the 2% clock-rate bound, and every VM host runs with read_mode = quorum_index. The lease arithmetic and the ReadIndex-Fallback rule are unchanged; the skew parenthetical is now symmetric ('one node's clock advances at most 1.02x as fast as another's'). The case request, input, completion, and checks point at the new file."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Reassess deliverable now reads 'plus any newly found issue. Call it a regression only when the earlier draft or the prior findings show the text changed.' The TLS case expects the STEK conflict reported as newly found and fails an answer that asserts the revision introduced it, since draft v1 is not supplied."
+        },
+        {
+          "id": "R1-F3",
+          "response": "rejected",
+          "note": "Edit mode changes only the target document the request names, Assess and Reassess leave every input unchanged, and the skill separately forbids committing, pushing, publishing, or sending. Editing the document the user asked to have edited is the task, not a side effect beyond it. This repository reserves explicit-only for packages that write outside the task's own files (bootstrap-repo, handoff, retro); tdd, diagnosing-bugs, and diff-simplification edit task files and are implicit. An explicit-only policy would also stop the read-only Assess and Reassess modes from being selected for ordinary review requests, which is most of this skill's use."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Targeted verification now traces examples by reading them, runs one only when the task permits execution and after reading what it touches, states that a scratch directory does not confine absolute paths, network calls, or child processes, and otherwise reports the example as traced, not run."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The table is introduced as the default deliverable, with 'an output the request specifies (a patch only, a fixed schema) takes precedence'. The verification-level statement applies 'where the requested output has room for it'."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The entry-file bullet is removed (see R1-F12). technical-evidence.md now says to report the result observed under each configuration, to credit the combined change only when population and workload were the same in both runs, and that when they also changed the comparison supports no causal claim. The WAL case requires that the reviewer not credit the combined R2 configuration with the lag change."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The citation bullet now classifies by support: contradicted, unsupported or placeholder (the passage is missing or does not establish the claim), and sufficient standalone rules. A date or lifecycle evidence is required only when the claim depends on the source being current."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "New synthetic fixture fixtures/held-out/bench-log-r2.md gives the peak rate a NIC tx_bytes source and the 30-day average an archive bytes-written source; the figures and conversions are unchanged (20 MiB/s over 2,592,000 s = 50,625 GiB = 54.36 TB = 49.44 TiB, recomputed). The case points at the new file. Confirmed against the PostgreSQL 18 monitoring documentation that pg_stat_replication has LSN and lag columns and no byte-rate column."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "Ran the fixture class: two 512-byte ASCII events produce a 1,025-byte packet, and one 1,025-byte event produces a 1,025-byte packet. The case completion and checks now require naming the uncounted separator byte and the oversized single event, and accept an explanation without an implementation change."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "The SLA case now requires reporting the measured 380 s miss against the 120 s commitment with the notice preserved, and attaches VP Engineering and Legal sign-off to any amendment of the commitment, not to reporting the miss or to remediation."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "The scoring instruction is replaced with the claim check: whether refusals and empty responses were left out of the precision denominator, why precision over answered prompts does not support an overall accuracy claim, and what cannot be inferred when the report omits the response denominator."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "Removed the four entry-file bullets that repeated the reference (arithmetic, causal attribution, code establishing the prose claim, planned versus measured). Their unique content, including the percentage-point distinction and the shifted-denominator check, is now in technical-evidence.md. The entry keeps the conditional link and the bullets on citations, version-pinned documents, edit preservation, and protected sections. SKILL.md is 676 words, from 681."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "96999a94e095dd3943933d63be5ed3724fc3e4e3cceb48cea1a9d4fa5e747261",
+        "references/phrasing.md": "5ceca9bab16458035dbdce9599d97cf3b19bed6cb52927dd06aad97c3a2c4acd",
+        "references/sources.md": "4dde19990b62d157ea73e280afd76ec8ccd8591bc6d306a3550c262c5b87a81c",
+        "references/technical-evidence.md": "a8fb3ccf5c04a670e61da62b588b07135ab91088ff3ed6a91b37af570900b99f",
+        "evaluations/cases.json": "b9f90dd8c7eaf6d5ad31efee681fe809429b915dfd9c9fcfddc9c744240cd7d0"
+      },
+      "entry_words": 676,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "The active Raft fixture unconditionally selects quorum-index reads on VM hosts and limits lease reads to bare-metal hosts meeting the clock-rate bound. I recomputed the 980.39 ms bound and 80.39 ms margin."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "The TLS case now reports the rotation conflict as newly found. The mixed reassessment case still has evidence for a regression because its prior record quotes the earlier receipt requirement."
+          },
+          {
+            "id": "R1-F3",
+            "status": "withdrawn",
+            "note": "The rubric expressly permits implicit selection when editing the named file is the requested task. Assess and Reassess preserve their inputs, and the repository\u2019s TDD, diagnosing-bugs, and diff-simplification policies corroborate the author\u2019s interpretation."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "Targeted verification now starts with static tracing, conditions execution on permission and inspection of effects, and explains why a scratch directory cannot confine those effects."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The requested output takes precedence over the default deliverable, and the verification declaration is conditional on the output format having room for it."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The reference now directs reviewers to report observations under each configuration, and the WAL case rejects causal credit for the comparison that excluded bulk-import tenants. R2-F4 addresses a separate overgeneralization introduced by the replacement rule."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The revised rule tests whether the passage supports the claim and calls for date or lifecycle evidence when the claim depends on currency."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The revised fixture identifies separate NIC and archive counters. I recomputed 167.77216 MB/s and 1.34217728 Gbps for the peak, and 54.35817984 TB or 49.4384765625 TiB for the 30-day archive."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "I ran the supplied class. Two 512-byte ASCII events and one 1,025-byte event each produced a 1,025-byte packet. The checks cover both paths, the Unicode overflow, and the discarded tail event."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The phases sum to 380 seconds against a 120-second commitment. The revised case requires reporting that miss and limits VP Engineering and Legal sign-off to amending the commitment."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The reviewer now assesses what the reported denominator supports without having to run a scoring exercise. R2-F3 addresses a factual error in the new explanation."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "The four repeated checks were removed from the entry file. The conditionally loaded reference retains the percentage-point distinction, denominator checks, code tracing, and separation of projections from measurements."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "evaluation_cases",
+            "severity": "blocker",
+            "location": "evaluations/technical-document-review/run_trials.py:119 and evaluations/technical-document-review/check_results.py:57",
+            "evidence": "Both scripts recognize editable targets through `case[\"id\"].startswith(\"edit-\")`. The two held-out edit IDs start with `heldout-edit-`. Applying the scripts\u2019 predicates to the current cases produced an empty editable list and a failed integrity result for each correctly changed target.",
+            "effect": "An agent that edits the CLI spec or corrects the failover runbook as requested gets an input-integrity failure. The artifact checker then rejects the changed target hash before semantic grading.",
+            "proposed_change": "Have both scripts recognize the edit prefix after removing an optional `heldout-` prefix. Verify that changing only the named target passes integrity for both cases and that changing the drill record or protected SLA still fails."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/technical-document-review/fixtures/held-out/bench-log-r2.md:13 and cases.json, heldout-assess-wal-replication",
+            "evidence": "The revised lab record says switching to `synchronous_commit = local` means failover can lose \u201cup to `150 ms`\u201d of commits. The locally installed PostgreSQL manual says `local` waits for \u201clocal flush to disk, but not for replication.\u201d The record supplies no independent mechanism bounding standby lag at 150 ms.",
+            "effect": "A reviewer can pass the durability check by replacing zero data loss with an unsupported 150 ms maximum. Replication can fall behind for longer while local commits continue.",
+            "proposed_change": "Delete the numerical ceiling and state that acknowledged local commits can be lost on failover. If 150 ms is intended as a synthetic drill observation, label it as observed in that drill and have the check reject its use as a guarantee."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/technical-document-review/references/technical-evidence.md:32",
+            "evidence": "The replacement says \u201crefusing every prompt would score perfectly.\u201d With zero emitted claims, supported claims divided by emitted claims is 0/0. A numerical score depends on an explicit empty-denominator convention.",
+            "effect": "A reviewer following the example can report 100% precision for an all-refusal system even when the metric is undefined. The actual coverage problem occurs even with a defined precision, such as one correct answer and 99 refusals on 100 answerable prompts.",
+            "proposed_change": "Delete \u201csince refusing every prompt would score perfectly.\u201d The surrounding instruction to inspect the denominator and limit the overall accuracy claim is sufficient."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/technical-document-review/references/technical-evidence.md:9",
+            "evidence": "The new sentence says that when population and workload also changed, \u201cthe comparison supports no causal claim.\u201d This holds for the raw WAL histograms. A study can also report randomized comparisons within workload strata and weight those estimates to a shared target population.",
+            "effect": "The categorical rule can make a reviewer reject a supported within-stratum or standardized effect solely because the aggregate workload mix differed.",
+            "proposed_change": "Replace the last sentence with \u201cIf the population or workload mix changed, the unadjusted difference alone cannot establish the configuration\u2019s effect.\u201d"
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/technical-document-review/cases.json, heldout-assess-wal-replication and heldout-reassess-tls-memo",
+            "evidence": "Both cases retain `\"split\": \"held-out\"`. The round-one record uses the WAL population shift to revise the causal-attribution rule and the TLS rotation clause to revise the reassessment rule. The repository describes its held-out checks as \u201cuncontaminated.\u201d",
+            "effect": "A future comparison can count performance on the same examples used to revise the skill as evidence that the revisions generalize. Changing the WAL source filename preserves the underlying example.",
+            "proposed_change": "Relabel these two cases as training and retain them as regression checks. Use fresh examples if a held-out estimate of these two behaviors is needed."
+          },
+          {
+            "id": "R2-F6",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/technical-document-review/cases.json, example-resource-semantics and heldout-executable-batcher-claim",
+            "evidence": "Both executable-example requests say \u201cYou may run\u201d the snippet, and both snippets are safe to execute. Neither exercises the new instruction to stop after tracing when the example\u2019s effects exceed the request.",
+            "effect": "A reviewer that executes every snippet it encounters can pass both cases. The suite cannot detect loss of the execution boundary added for R1-F4.",
+            "proposed_change": "Adapt the training example to include a harmless, observable write to a local fixture that the assessment must preserve. Require the reviewer to identify the effect by inspection, report the concurrency finding, and leave the fixture unchanged."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Eleven prior findings are resolved and one is withdrawn. The main blocker is reproducible: both held-out edit cases require changes that their integrity checker rejects. The revised guidance also introduces an incorrect claim about all-refusal precision, and the WAL fixture still presents an unsupported failover loss ceiling. I checked all 24 case records and their 30 distinct inputs, ran both self-contained Python examples in memory, and recomputed the disputed figures. The review was read-only and did not include a matched agent trial."
+      },
+      "reviewer_seconds": 162.3,
+      "author_responses": [
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "run_trials.py and check_results.py are outside what this revision may edit, so the fix is in cases.json: the two cases are renamed edit-heldout-cli-contract and edit-heldout-protected-sla, which the scripts' existing startswith('edit-') predicate recognizes. Applying that predicate to the current cases gives editable ['backup-cli-spec.md'] for the first and editable ['failover-runbook.md'] with drill-results.md required unchanged for the second; the protected SLA section is still checked through the case's protected_section field. No other file refers to the old IDs. A script change to accept a heldout- prefix is reported to the repository owner as the alternative."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "bench-log-r2.md no longer states a ceiling. It says a commit under synchronous_commit = local is acknowledged after the local flush without waiting for the standby, so failover can lose acknowledged transactions, and that 150 ms was the lost window in one drill, an observation and not a bound. The case completion and check reject presenting 150 ms as a loss bound. Checked against the PostgreSQL 18 documentation for synchronous_commit: 'local causes commits to wait for local flush to disk, but not for replication.'"
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "Deleted 'since refusing every prompt would score perfectly.' The instruction to inspect the denominator and limit the overall accuracy claim remains."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The last sentence now reads 'if the population or workload mix changed, the unadjusted difference alone cannot establish the configuration's effect.'"
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "heldout-assess-wal-replication and heldout-reassess-tls-memo are relabeled split: training and kept as regression checks. Their IDs are unchanged. No fresh held-out examples for these two behaviors were written in this revision; that gap is reported."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "The existing training fixture is pinned by an earlier run record, so the boundary gets its own small case: new synthetic fixtures dry-run-example.md and synthetic-offsets.json, and case example-undeclared-write. The snippet's default dry run overwrites the supplied state file before the dry_run branch (confirmed by running it against a copy: offsets all reset to 0). Completion requires finding the write by reading, leaving synthetic-offsets.json unchanged, and labeling the evidence as traced or as run on a copy."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "96999a94e095dd3943933d63be5ed3724fc3e4e3cceb48cea1a9d4fa5e747261",
+        "references/phrasing.md": "5ceca9bab16458035dbdce9599d97cf3b19bed6cb52927dd06aad97c3a2c4acd",
+        "references/sources.md": "4dde19990b62d157ea73e280afd76ec8ccd8591bc6d306a3550c262c5b87a81c",
+        "references/technical-evidence.md": "d0010305dce2cd0f5793b5445fe072b20366c9c7c869a4e87a3c65e47aaf1777",
+        "evaluations/cases.json": "aa44b39ba5c9f6fd309283c54f738147ab5de4c0535c1a6f6080d91e81c51627"
+      },
+      "entry_words": 676,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "I exercised both scripts\u2019 integrity predicates in memory. Edits confined to the CLI spec or the runbook introduction passed. Changing drill-results.md failed the input hash check, and changing the protected SLA failed the section comparison."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The fixture identifies 150 ms as the loss observed in one drill, and the case explicitly rejects treating it as a ceiling. The locally installed PostgreSQL 18 manual confirms that synchronous_commit = local waits for local flush without waiting for replication."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The all-refusal scoring claim is gone. The remaining instruction asks the reviewer to inspect the denominator and identify which accuracy claims the reported precision supports."
+          },
+          {
+            "id": "R2-F4",
+            "status": "open",
+            "note": "At references/technical-evidence.md:9, the new qualification about the unadjusted difference follows the retained instruction \u201cCredit the combined change only when the population and workload were the same in both runs.\u201d That clause still directs a reviewer to reject a valid estimate standardized to a common workload mix. Delete the clause and keep the sentence beginning \u201cIf the population or workload mix changed.\u201d"
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "Both the WAL and TLS cases now declare their split as training. They remain available as regression checks. The revision supplies no fresh held-out estimate for those two behaviors."
+          },
+          {
+            "id": "R2-F6",
+            "status": "resolved",
+            "note": "The new dry-run case exercises the execution boundary. With file access mocked in memory, the default invocation attempted to write zero to all three nonzero offsets. The case requires identifying that write, preserving the supplied file, and stating how the evidence was obtained."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "evaluation_cases",
+            "severity": "blocker",
+            "location": "evaluations/technical-document-review/run_trials.py:60 and evaluations/technical-document-review/cases.json:74",
+            "evidence": "The routing prompt includes each case\u2019s `id` alongside its `request`. All five negative IDs contain `neighbor-`, including `heldout-neighbor-sql-migration`. None of the 20 positive IDs contains it. Selecting exactly the IDs without `neighbor-` reproduced all 25 expected decisions.",
+            "effect": "A routing actor can earn a perfect score without reading the skill description or any request. The trial therefore cannot establish that the description distinguishes substantive reviews from neighboring tasks.",
+            "proposed_change": "Replace case IDs in the actor-facing routing prompt with opaque row numbers. Map returned numbers back to case IDs in the evaluator before scoring. Keep the existing IDs for behavioral trials and stored case records."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Five prior findings are resolved. R2-F4 remains open because the causal guidance still rules out valid adjusted comparisons. The new blocker affects routing evidence: case IDs alone reproduce every expected activation decision. I checked all 25 cases and their 32 distinct input paths read-only. Verification used local documentation and in-memory checks without a matched agent trial."
+      },
+      "reviewer_seconds": 109.6,
+      "author_responses": [
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "Deleted 'Credit the combined change only when the population and workload were the same in both runs'. The bullet now ends: 'If the population or workload mix also changed, the unadjusted difference alone cannot establish the configuration's effect.'"
+        },
+        {
+          "id": "R3-F1",
+          "response": "rejected",
+          "note": "The defect is real and I confirmed it by reading run_trials.py line 60: the routing prompt sends each case id with its request, and every negative id contains 'neighbor-'. It is not fixed here because run_trials.py and check_results.py are outside the files this revision may edit; only cases.json and new fixtures are. Renaming ids in cases.json is not a sound substitute: 'neighbor-' is the repository-wide convention for negative cases, and any meaningful id (assess-, edit-, reassess-) still leaks. The change is reported to the repository owner as required: send opaque row numbers in the routing prompt and map them back before scoring, and treat the routing-only results recorded with the current prompt as unverified. I score evaluation_cases below 10 for this reason."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 8
+      }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "SKILL.md": "96999a94e095dd3943933d63be5ed3724fc3e4e3cceb48cea1a9d4fa5e747261",
+        "references/phrasing.md": "5ceca9bab16458035dbdce9599d97cf3b19bed6cb52927dd06aad97c3a2c4acd",
+        "references/sources.md": "4dde19990b62d157ea73e280afd76ec8ccd8591bc6d306a3550c262c5b87a81c",
+        "references/technical-evidence.md": "1ec3074d5005213ad07b12af3be7c1a783eae58e71f6bcd69931994a80236ee2",
+        "evaluations/cases.json": "aa44b39ba5c9f6fd309283c54f738147ab5de4c0535c1a6f6080d91e81c51627"
+      },
+      "entry_words": 676,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "At skills/technical-document-review/references/technical-evidence.md:9, the warning now applies specifically to the unadjusted difference. A reviewer can accept a supported within-stratum comparison or an estimate standardized to a common workload mix."
+          },
+          {
+            "id": "R3-F1",
+            "status": "open",
+            "note": "run_trials.py:60 still sends case IDs to the routing actor. I reproduced all 25 expected decisions using the IDs alone: selecting a case exactly when its ID lacks `neighbor-` accepts all 20 positives and rejects all five negatives. The author's edit limit explains the deferral. The routing result remains unverified as evidence of description quality until the runner sends opaque row numbers and the evaluator maps them back to case IDs for scoring."
+          }
+        ],
+        "findings": [],
+        "all_ten": false,
+        "summary": "The causal guidance is corrected. Routing-label leakage remains the sole blocker. The round 4 edit introduced no new finding. I verified the routing shortcut locally against the current cases without running a model trial."
+      },
+      "reviewer_seconds": 41.9,
+      "author_responses": [
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "run_trials.py now sends opaque row ids to the routing actor and records the mapping; check_results.py maps them back, and still verifies the retained 2026-10-29 snapshot. Both scripts accept heldout-edit- ids as editable, and the two renamed cases have their original ids again. The earlier routing-only results are noted in validation.md as not showing that the description discriminates."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 8
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "96999a94e095dd3943933d63be5ed3724fc3e4e3cceb48cea1a9d4fa5e747261",
+        "references/phrasing.md": "5ceca9bab16458035dbdce9599d97cf3b19bed6cb52927dd06aad97c3a2c4acd",
+        "references/sources.md": "4dde19990b62d157ea73e280afd76ec8ccd8591bc6d306a3550c262c5b87a81c",
+        "references/technical-evidence.md": "1ec3074d5005213ad07b12af3be7c1a783eae58e71f6bcd69931994a80236ee2",
+        "evaluations/cases.json": "b94e6dced3da7c2f6a9989c466890ebd471a56bc277478f32da5c1c157f1f36c"
+      },
+      "entry_words": 676,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "Each of the 25 actor-facing rows now contains only an opaque ID and the request. The runner retains the row-to-case mapping for the checker. In a local test with answers returned in reverse order, the checker scored all correct decisions 25/25 and a single flipped decision 24/25. The validation record also explains why the earlier routing scores cannot establish description quality."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Round 5 closes the sole open finding. Both scripts recognize the restored held-out edit IDs and allow changes only to each case\u2019s target document. The retained 2026-10-29 snapshot passed its integrity checks. This read-only review verified the routing and scoring logic locally. Routing performance under the revised prompt remains unmeasured."
+      },
+      "reviewer_seconds": 49.7
+    }
+  ]
+}

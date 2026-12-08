@@ -50,7 +50,7 @@ unused_async = "warn"
 ignore_without_reason = "warn"
 ```
 
-Every member declares `[lints] workspace = true`; inheritance is opt-in, and the deny-by-default `lint_groups_priority` check does not inspect inherited tables. Inheritance takes the whole table, so per-crate exceptions are crate-level `#![expect(...)]` in source. Cargo's `missing_lints_inheritance` lint remains nightly-only under `-Zcargo-lints` as of Cargo 1.100, so check member manifests directly or verify whether a later Cargo has stabilized it.
+Every member declares `[lints] workspace = true`; inheritance is opt-in, and the deny-by-default `lint_groups_priority` check does not inspect inherited tables. Inheritance takes the whole table, so per-crate exceptions are crate-level `#![expect(...)]` in source. Check member manifests directly. Cargo 1.99.1 says nothing about a member that omits it. The Cargo Book's lints chapter for 1.100.0 documents `cargo::missing_lints_inheritance` as warn-by-default for a package with no `[lints]` table; the 1.100.0 release notes do not name that lint and it was not run on Cargo 1.100, so its status there is unsettled. Treat a silent Cargo as no evidence that every member inherits.
 
 Further compiler settings: declare custom cfgs with `unexpected_cfgs = { level = "warn", check-cfg = [...] }`. On rustc ≥ 1.97, enabling `dead_code_pub_in_binary = "warn"` (which is `allow` by default) catches `pub` items hiding dead code in binary crates once `rust-version` permits it; check how it interacts with `--all-targets` integration tests and benchmarks. Edition 2024 already raises `unsafe_op_in_unsafe_fn` and `static_mut_refs`. Write lint names with underscores.
 
@@ -94,7 +94,7 @@ Clippy finds `clippy.toml` by walking up from each crate's manifest directory an
 
 ## Suppressions
 
-`#[expect(lint, reason = "…")]` reports `unfulfilled_lint_expectations` once the lint stops firing, so obsolete suppressions announce themselves. `#[allow]` is for code inside macros and for lints that fire only on some targets or cfgs, where an `expect` would go unfulfilled elsewhere.
+`#[expect(lint, reason = "…")]` reports `unfulfilled_lint_expectations` once the lint stops firing, so obsolete suppressions announce themselves. Both `#[expect]` and `reason = …` need rustc 1.81; when `rust-version` is lower, use a scoped `#[allow]` with a comment, even if CI lints on a newer toolchain. `#[allow]` is for code inside macros and for lints that fire only on some targets or cfgs, where an `expect` would go unfulfilled elsewhere.
 
 ## Toolchain bumps
 
@@ -104,7 +104,7 @@ Bump the pinned channel in a dedicated PR. Run Clippy across the workspace with 
 
 1. Per lint, run `cargo clippy --fix` first; machine-applicable fixes cost nothing.
 2. Record the residue as `#![expect(clippy::lint, reason = "ratchet: pre-existing; remove when clean")]` at module or crate scope. `unfulfilled_lint_expectations` reports when a scope becomes clean.
-3. Where a crate-level expectation would also shield new code, store per-lint, per-crate warning counts from `clippy --message-format=json` on the main branch and fail CI on any increase, or report only warnings whose primary span falls inside the diff.
+3. An expectation hides every later violation in its scope from an ordinary Clippy run, `--message-format=json` counts included. Gate new violations with an audit that forces the lint, on the base and on the candidate, with the lint job's feature flags: `CARGO_BUILD_WARNINGS=warn cargo clippy --workspace <feature flags> --message-format=json -- --force-warn clippy::<lint>`, once with Cargo's default target selection and once with `--tests --benches --examples`, each compared only with its own base run (Cargo's messages name a library and its test harness alike, so one `--all-targets` run would pool them). The command must exit 0; the `warn` override keeps a deny setting from failing it on the accepted baseline. Key each forced warning by package (manifest path relative to the checkout, stripped as in [agent verification](agent-verification.md), so worktrees compare), target kind and name, lint, file, and primary span (lines mapped through the diff, columns kept). The gate fails on a candidate warning whose span includes an added or modified line, or whose key matches no unused base warning. This catches added calls, a multi-line chain ending in a new `.unwrap()`, and an untouched call made fallible by a type change elsewhere. It is not proof: a change that makes one call infallible and another with the same key fallible passes, as does anything the forced lint does not report. Finishing the cleanup and setting the lint to `deny` removes the same-key matching risk; calls Clippy does not diagnose, such as an `.unwrap()` inside a local `macro_rules!` expansion, still need review. A count comparison alone is weaker still: it passes a change that removes one occurrence and adds another. The ordinary run still reports unfulfilled expectations.
 4. Enable one lint family per PR. A few lints usually dominate the remediation cost, so order them deliberately.
 5. Start with only the default lints fatal in CI; add curated families as each reaches zero or is fully expected.
 

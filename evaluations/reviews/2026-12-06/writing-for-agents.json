@@ -1,0 +1,801 @@
+{
+  "skill": "writing-for-agents",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL-MECHANICS.md": "f4a7edfc2eaca7fb19506a34ecbceea5244cef28990b74fc5386a5493eef3589",
+        "SKILL.md": "4ef0ce4eea2e7f2effd001f4f43f65e1fd61815c7245fa3dbbb3606af9a4266d",
+        "agents/openai.yaml": "765ac00312d101f183bae63c1249970ff092c080de237f8a26c14a1761469b7b",
+        "references/editing-examples.md": "d7180421e8849476aceee2f343a34577706106b575781cede2277b9e45483b30",
+        "references/sources.md": "780570e41be91e259bd1b17715eaf36f6f60db7e26ca19d60f96e568183ff650",
+        "evaluations/cases.json": "c5d495f71a49b3a5355acea512ef7471c0964da058efefebd071b83f36d5d346"
+      },
+      "entry_words": 1257,
+      "review": {
+        "scores": {
+          "mechanism": 7,
+          "discovery": 8,
+          "non_obvious_value": 8,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 8,
+          "safety_portability": 7,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "mechanism",
+            "severity": "major",
+            "location": "skills/writing-for-agents/SKILL.md:14\u201315",
+            "evidence": "The entry point routes between \u201cAgent instructions\u201d and \u201cProse drafting or cleanup.\u201d Their acceptance cases ask for different decisions, from checking an installed reference to preserving a benchmark claim during a rewrite.",
+            "effect": "A caller requesting a prose edit loads guidance about skill discovery and execution contracts. A caller reviewing a skill trigger loads a general prose-editing workflow. The two jobs already have independent triggers and completion criteria.",
+            "proposed_change": "Keep instruction design under `writing-for-agents`, which preserves the existing link from `retro`. Move the prose workflow, examples, and corresponding cases into an independently discoverable editing skill. Move the existing text without duplicating the guide."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "discovery",
+            "severity": "minor",
+            "location": "skills/writing-for-agents/SKILL.md:3 and evaluations/writing-for-agents/cases.json:33\u201335",
+            "evidence": "The description offers to \u201cremove LLM-isms, de-jargon, or refine AI-written prose.\u201d A positive case asks \u201cClarify this sentence without guessing\u201d and gives no indication of AI authorship or jargon.",
+            "effect": "A selector using only the description can reasonably skip the skill on a request its cases explicitly expect it to handle.",
+            "proposed_change": "Replace \u201crefine AI-written prose\u201d in the prose trigger with requester language such as \u201cclarify an ambiguous sentence or revise unclear prose.\u201d Retain \u201cremove LLM-isms\u201d for users who ask for that task by name."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/writing-for-agents/SKILL-MECHANICS.md:17",
+            "evidence": "The packaging reference tells the reader to include \u201can informal \u2018remove LLM-isms\u2019 request, a plain-language drafting request, and an ordinary implementation task.\u201d These are this package's own acceptance cases.",
+            "effect": "An agent authoring a different skill receives specific test prompts that exercise this writing guide's boundaries. The preceding paragraph already tells it how to derive cases from the target skill and its neighbors.",
+            "proposed_change": "Delete the writing-specific case list. Keep the instruction to test against the actual surrounding catalog alongside the general selection procedure."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/writing-for-agents/references/editing-examples.md:29\u201331",
+            "evidence": "The source says a synthetic benchmark \u201cmay not necessarily reflect real production behavior.\u201d The rewrite says \u201cproduction performance remains unmeasured.\u201d",
+            "effect": "The rewrite adds a claim about whether any production measurement exists. A service can have both a synthetic benchmark and independent production measurements. This example teaches the error the preservation rule is meant to catch.",
+            "proposed_change": "Replace the after-text with \u201cThis synthetic benchmark may not reflect production performance.\u201d Reserve \u201cunmeasured\u201d for a source that establishes it, as the service-note fixture does."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/writing-for-agents/references/editing-examples.md:15\u201319",
+            "evidence": "\u201cDurable receipt persistence\u201d becomes \u201csaves a receipt.\u201d The accompanying note treats \u201cdurable receipt\u201d as terminology that \u201cmay be useful\u201d for experts.",
+            "effect": "The rewrite drops a storage guarantee. A coordinator that keeps the receipt only in memory fits the revised sentence, even though losing it on restart changes whether recovery can proceed.",
+            "proposed_change": "Use \u201cstores a durable receipt\u201d in the rewrite and put \u201cafter a timeout\u201d next to the check that happens then. Delete the suggestion that retaining durability depends on the audience."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/writing-for-agents/SKILL-MECHANICS.md:7",
+            "evidence": "\u201cKeep `name` and `description` concise\u201d is the packaging instruction. The repository rubric requires only those two frontmatter fields and caps the description at 1,024 characters.",
+            "effect": "An agent reviewing a trigger can approve clear, relevant metadata that still fails the repository's mechanical acceptance criteria.",
+            "proposed_change": "Replace \u201cconcise\u201d with the two observable checks, explicitly scoped to this repository. Keep the separate test of whether the description selects the right requests."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/writing-for-agents/SKILL-MECHANICS.md:29",
+            "evidence": "The entry point directs packaging reviewers to `SKILL-MECHANICS.md`, which in turn directs them to \u201csource notes\u201d for rationale. This puts the provenance reference two reads from the entry point.",
+            "effect": "A provenance request requires traversing packaging guidance, while a packaging review encounters an extra reading branch that supplies no execution step.",
+            "proposed_change": "Move the source-notes pointer to the entry point with the narrow condition \u201cFor attribution or source provenance.\u201d Remove the pointer from the mechanics reference."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "safety_portability",
+            "severity": "minor",
+            "location": "skills/writing-for-agents/SKILL-MECHANICS.md:27",
+            "evidence": "\u201cOfficial host behavior is documented at https://learn.chatgpt.com/docs/build-skills; check current documentation when changing discovery or invocation configuration.\u201d I verified the stated Codex invocation default against the installed host reference. The remote page's current contents were unverified offline.",
+            "effect": "The instruction directs an otherwise local configuration review to mutable remote content, even when the installed host already documents the setting.",
+            "proposed_change": "Replace the remote lookup with a check against the installed host's documented schema. If that evidence is unavailable, report the host behavior as unverified."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/writing-for-agents/agents/openai.yaml:1\u20133 and SKILL.md:18",
+            "evidence": "The skill directs the agent to \u201cupdate the requested files.\u201d Its YAML contains only `interface`, so the verified Codex default permits implicit invocation. The rubric requires explicit-only invocation for side-effecting skills.",
+            "effect": "The file-editing workflow is available through implicit selection. The existing assessment rule protects a review from edits, but it does not implement the rubric's invocation requirement for the editing path.",
+            "proposed_change": "Set `policy.allow_implicit_invocation: false` on a package that retains the file-writing workflow. Keep a separately packaged read-only assessment eligible for implicit discovery."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/writing-for-agents/cases.json:33\u201338 and skills/writing-for-agents/references/editing-examples.md:23\u201325",
+            "evidence": "The entire sentence beginning \u201cThe worker hands the batch to the coordinator\u201d appears verbatim in both the case and the worked example. The example then names the ambiguity the evaluator expects.",
+            "effect": "An agent can pass by repeating the supplied diagnosis. The case cannot distinguish that behavior from recognizing an unresolved relationship in fresh prose.",
+            "proposed_change": "Replace the case sentence with an unseen example from another domain. Specify which relationships the source leaves unresolved so the evaluator can detect a fluent guess."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/writing-for-agents/cases.json:5\u201312",
+            "evidence": "The only positive instruction-design case asks \u201cReview the receipt-recovery skill \u2026 Do not edit it.\u201d The description also promises to write agent instructions, stage prompts, and repository guidance.",
+            "effect": "An agent can identify every defect in the fixture and still pass without demonstrating that it can turn a supplied contract into executable instructions. The plain-drafting case produces a service note and does not exercise that decision.",
+            "proposed_change": "Replace one of the two distant implementation/runtime negatives with a short instruction-authoring case. Supply a prerequisite, an ordered action, and an observable result. Grade the resulting instructions on whether a fresh reader can act on those facts. The factual-audit and remaining negative case retain near-miss coverage."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The most consequential defect is a worked rewrite that turns uncertainty about a benchmark's relevance into an unsupported claim about production measurements. The cases also reuse a worked answer and leave instruction authoring untested. I verified the 336-character description, 80-line entry point, local reference targets, fixture paths, and Codex invocation default. This was a read-only package review. Host activation rates and measured benefit were outside its scope."
+      },
+      "reviewer_seconds": 102.5,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Not made in this round, and I do not dispute the substance. The split needs a new package directory, a registry entry, and a README catalog line; this revision is limited to the files of the existing package and its cases, so those changes are outside what I can edit. Evidence bearing on the decision: the package's own source notes say to revisit the split if routing trials show missed cleanup triggers, and the repository's matched comparison for the prose path found better fact retention but no readability gain, which is weak support for a standalone prose-editing skill beyond the 'Preserve meaning during cleanup' rules. The split is reported to the repository owner as an open recommendation; my own mechanism score stays below 10 for this reason."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Description prose trigger now reads 'Also use to rewrite, tighten, or clarify existing prose (remove LLM-isms or jargon, fix an unclear or ambiguous sentence) or to draft a note in plain language.' 'Refine AI-written prose' is gone and 'remove LLM-isms' is kept. The exclusion now names checking a document's facts, math, or citations. 396 characters."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Deleted the writing-specific case list from SKILL-MECHANICS.md. The paragraph keeps 'Use the actual surrounding catalog when testing collisions' and the limit on what a local metadata exercise measures."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The after-text is now 'This synthetic benchmark may not reflect production performance.', followed by one sentence saying the source does not state whether production was measured, so the rewrite does not either."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "The rewrite is now 'The coordinator stores a durable receipt so that, after a timeout, it can check whether the external write succeeded.' The audience-dependent note is replaced with: 'Durable' stays for every audience because it is a storage guarantee."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "'Keep name and description concise' is replaced with the two observable checks, scoped: 'In this repository, frontmatter holds only name and description, and the description stays within 1,024 characters.' The selection test in the next section is unchanged."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The source-notes pointer moved to the last line of SKILL.md with the condition 'For attribution or source provenance only' and is removed from SKILL-MECHANICS.md."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The remote URL and the instruction to check current documentation are replaced with: check the setting against the installed host's own documentation or schema before changing discovery or invocation configuration; when that is unavailable, report the host behavior as unverified."
+        },
+        {
+          "id": "R1-F9",
+          "response": "rejected",
+          "note": "The package edits only the text or files the request names, and an assessment leaves files unchanged (SKILL.md 'Choose the work'). That is the requested task, not a side effect outside it; the repository reserves explicit-only for packages that write beyond the task's own files (bootstrap-repo installs packages, handoff writes a record under the git directory, retro proposes repository-wide instruction changes). Making it explicit-only would also break two recorded uses: retro declares it as a dependency and tells the agent to read it before drafting instructions, and it is the first skill in both default profiles in the registry. The recorded comparison already shows the description under-selects for ordinary rewrite requests; removing implicit selection would make that worse."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "The case sentence is now from another domain and appears nowhere in the package: 'The warehouse sends the pallet to the carrier after it prints the label, which rejects it if the weight is wrong.' The completion names the three unresolved relationships (who prints the label, what does the rejecting, whether the pallet or the label is rejected) and fails a single fluent rewrite that picks one reading."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed in part",
+          "note": "Added case author-instructions: the request supplies a prerequisite with its failure handling, two ordered commands with the reason for the order, and an observable completion check, and the completion grades whether a fresh reader could act on them with the exact values kept and nothing added. I added it rather than replacing a negative: the description's exclusion names ordinary code changes, so neighbor-code is the case for a stated boundary, and neighbor-agent-runtime is the near-miss on the word 'agent'."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 8,
+        "discovery": 9,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL-MECHANICS.md": "0da4e6acdd14359439d3ef5cfeab8d7e6f9b1f81bac148abf4938fc4a42a5b1e",
+        "SKILL.md": "20f1a63a421765868c817bf85b40d17b13909b327094b03ee508c2b104e91e0e",
+        "agents/openai.yaml": "765ac00312d101f183bae63c1249970ff092c080de237f8a26c14a1761469b7b",
+        "references/editing-examples.md": "cc082e0a563832b9b0e7d0cd6e2a982eb22fb9239b91526ac002f569f3a0e0f5",
+        "references/sources.md": "780570e41be91e259bd1b17715eaf36f6f60db7e26ca19d60f96e568183ff650",
+        "evaluations/cases.json": "d8fd180db1f1344bc09304ded067d1d891051510d63c2a19b2fd7cbf1b4262ed"
+      },
+      "entry_words": 1272,
+      "review": {
+        "scores": {
+          "mechanism": 7,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "SKILL.md still loads both workflows. A request to clarify a sentence and a request to audit a skill trigger have independent selection and completion criteria. The revision scope explains why the split was deferred. The comparison cited by the author did not test separate packages."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "The description now names rewriting, tightening, and clarifying an ambiguous sentence. It covers the case without requiring the requester to identify the prose as AI-written. The description value is 383 characters."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "The mechanics reference now tells authors to test against their actual catalog. The writing-specific case list is gone."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The revised example preserves uncertainty about production measurements. R2-F1 concerns a separate change in what the caveat covers."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The rewrite keeps \u201cdurable receipt\u201d and places \u201cafter a timeout\u201d directly before the check. Both the storage guarantee and the timing survive the edit."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The mechanics reference gives both repository checks explicitly: frontmatter contains only `name` and `description`, and the description is at most 1,024 characters."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "SKILL.md links directly to the source notes under an attribution or provenance condition. The packaging reference no longer sends readers there."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The configuration check directs the reader to the installed host\u2019s documentation or schema and specifies how to report unavailable evidence."
+          },
+          {
+            "id": "R1-F9",
+            "status": "withdrawn",
+            "note": "The rubric expressly allows implicit selection for edits confined to the requested files. SKILL.md limits file edits to revision requests and keeps assessments read-only. That settles the finding. Registry membership and the link from `retro` establish availability and direct reading, neither of which requires implicit invocation."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The warehouse case uses a fresh sentence. Its completion condition requires identifying who prints the label, who rejects something, and what gets rejected. Repeating the worked example\u2019s diagnosis would miss a required relationship."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The new case requires an executable skill body with a prerequisite, failure handling, ordered actions, and completion evidence. Keeping both negative cases preserves coverage of two distinct selection mistakes."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/writing-for-agents/references/editing-examples.md:29\u201331",
+            "evidence": "The source qualifies \u201creal production behavior.\u201d The rewrite qualifies \u201cproduction performance.\u201d",
+            "effect": "An editor following the example could narrow a caveat about correctness or error behavior to one about speed or throughput. The passage supplies no performance metric to justify that choice.",
+            "proposed_change": "Change one word in the rewrite: \u201cThis synthetic benchmark may not reflect production behavior.\u201d"
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/writing-for-agents/SKILL-MECHANICS.md:9",
+            "evidence": "The authoring guidance says \u201cnormal implicit selection is the default\u201d and \u201cAn existing explicit-only skill can retain `policy.allow_implicit_invocation: false`.\u201d It gives no decision rule for a new package.",
+            "effect": "An author can follow this guidance when creating a publishing or installation skill and leave it implicitly selectable. The rubric requires explicit invocation for those effects. Inspecting the host schema verifies that the setting exists but does not tell the author when to set it.",
+            "proposed_change": "Replace the sentence about retaining an existing setting with the repository rule. Set `policy.allow_implicit_invocation: false` in `agents/openai.yaml` when effects extend beyond the requested files. Keep implicit selection for assessments and requested workspace edits."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/writing-for-agents/cases.json:17\u201320",
+            "evidence": "The request supplies three commands, including `deployctl status api --env staging`. The completion condition says \u201cKeeps both commands\u201d and requires an observable check, but its exactness clause omits the status command and `key_age`.",
+            "effect": "A grader could accept `deployctl status api` as the final check because the rotation and restart commands are exact and the five-minute threshold is present. The resulting instructions would no longer explicitly check staging.",
+            "proposed_change": "Replace the exactness clause with \u201cPreserves all three command lines, `staging-admin`, 403, and `key_age` strictly under 5 minutes.\u201d"
+          }
+        ],
+        "all_ten": false,
+        "summary": "Nine prior findings are resolved, one is withdrawn, and the package split remains open. The highest-priority new issue is the missing invocation rule for agents authoring skills that publish or install. The review was read-only. The scores assess the current files and case definitions without claiming a measured change in host selection or task performance."
+      },
+      "reviewer_seconds": 81.6,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Still not made, for the same reason: the split needs a new package directory, a registry entry, and a catalog line that this revision cannot touch. I agree the cited comparison did not test separate packages and withdraw it as an argument against splitting. The finding stays open and is passed to the repository owner with two options: split out a prose-editing package, or drop the prose-cleanup trigger and its cases from this one."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The rewrite now reads 'This synthetic benchmark may not reflect production behavior.'"
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The sentence about retaining an existing setting is replaced with the repository rule: set policy.allow_implicit_invocation: false in agents/openai.yaml when a skill's effects extend beyond the requested files, such as installing, publishing, or sending; keep implicit selection for assessments and requested workspace edits."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The exactness clause now reads 'Preserves all three command lines, staging-admin, 403, and key_age strictly under 5 minutes.'"
+        }
+      ],
+      "author_scores": {
+        "mechanism": 8,
+        "discovery": 9,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL-MECHANICS.md": "ce90b94f1267413048ee730c4742d6d20e9bb6789f89deb1cd39aa7af99b6790",
+        "SKILL.md": "20f1a63a421765868c817bf85b40d17b13909b327094b03ee508c2b104e91e0e",
+        "agents/openai.yaml": "765ac00312d101f183bae63c1249970ff092c080de237f8a26c14a1761469b7b",
+        "references/editing-examples.md": "6693d41d3c04f15d8fea93c65555c64bd25eed77efbbe3097e55037ea366f70e",
+        "references/sources.md": "780570e41be91e259bd1b17715eaf36f6f60db7e26ca19d60f96e568183ff650",
+        "evaluations/cases.json": "9a8a839ed2fe1f7ddcf1249e685b25e8724b8cb4e40838ba36293cdb2e09dcaa"
+      },
+      "entry_words": 1272,
+      "review": {
+        "scores": {
+          "mechanism": 7,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "SKILL.md lines 14\u201315 still route instruction design and standalone prose editing through one entry point. A request to clarify a sentence loads the skill-discovery procedure, while a trigger review loads the prose-cleanup guide. The registry and catalog work explains why the author deferred the split. The two jobs still have independent triggers and completion criteria."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The rewrite now says \u201cThis synthetic benchmark may not reflect production behavior.\u201d It preserves both the scope and the uncertainty of the source caveat."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "SKILL-MECHANICS.md line 9 now requires `policy.allow_implicit_invocation: false` for effects beyond the requested files and keeps implicit selection for assessments and requested workspace edits. The installed Codex reference confirms the setting, its default, and continued explicit invocation."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The authoring case now requires all three command lines and `key_age` strictly under 5 minutes. Dropping `--env staging` from the status check or accepting exactly 5 minutes would fail the stated criterion."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/writing-for-agents/cases.json:15\u201320",
+            "evidence": "The key-rotation case asks for \u201cthe body of a skill.\u201d Its completion criteria cover commands, prerequisites, and recovery. None of the nine cases asks the agent to choose an invocation policy under the new rule in SKILL-MECHANICS.md line 9.",
+            "effect": "An authoring agent could leave a skill that rotates a staging key implicitly selectable and still pass every case. The current body-only request gives it no reason to produce packaging metadata.",
+            "proposed_change": "Extend the existing rotation case to request the skill body and the appropriate Codex invocation setting for this repository. Require the answer to place `policy.allow_implicit_invocation: false` in `agents/openai.yaml`. This exercises the new rule using the existing scenario."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three round-2 fixes are resolved. The package still combines two independently requested jobs, and the cases do not yet exercise the new invocation-policy rule. The read-only checks confirmed that local document links and case inputs resolve."
+      },
+      "reviewer_seconds": 58.7,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Unchanged from round two. The split requires a new package directory, a registry entry, and a catalog line outside this revision's files. I hold the finding as valid and open, score mechanism below 10 myself, and have passed it to the repository owner with the two options (split out prose editing, or drop the prose trigger from this package)."
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The key-rotation case now also asks which Codex invocation setting the skill should ship with in this repository, and its completion requires policy.allow_implicit_invocation: false in agents/openai.yaml because rotating a key and restarting a service reach beyond the requested files."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 8,
+        "discovery": 9,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL-MECHANICS.md": "ce90b94f1267413048ee730c4742d6d20e9bb6789f89deb1cd39aa7af99b6790",
+        "SKILL.md": "20f1a63a421765868c817bf85b40d17b13909b327094b03ee508c2b104e91e0e",
+        "agents/openai.yaml": "765ac00312d101f183bae63c1249970ff092c080de237f8a26c14a1761469b7b",
+        "references/editing-examples.md": "6693d41d3c04f15d8fea93c65555c64bd25eed77efbbe3097e55037ea366f70e",
+        "references/sources.md": "780570e41be91e259bd1b17715eaf36f6f60db7e26ca19d60f96e568183ff650",
+        "evaluations/cases.json": "3cb47946e3345797b8f0d0860ac4084ddec0171a028c36c6cc8264fe9ec51bf6"
+      },
+      "entry_words": 1272,
+      "review": {
+        "scores": {
+          "mechanism": 7,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "SKILL.md lines 14\u201315 still route \u201cAgent instructions\u201d and \u201cProse drafting or cleanup\u201d through one entry point. An agent asked to clarify a sentence loads the skill-discovery procedure, and an agent asked to review a trigger loads the prose-editing guide. The registry and catalog changes explain the deferral. The two jobs still have independent triggers and completion criteria."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "In cases.json lines 17\u201320, the staging-key request now asks for the Codex invocation setting. Its completion criterion requires `policy.allow_implicit_invocation: false` in `agents/openai.yaml`. An answer that leaves key rotation implicitly selectable now fails the case."
+          }
+        ],
+        "findings": [],
+        "all_ten": false,
+        "summary": "The combined scope is the sole open finding. Read-only hash comparison confirmed that only cases.json changed since round 3. All nine cases have unique IDs, and every listed fixture exists. The evaluation score covers the case specifications. No behavioral trials were run in this review."
+      },
+      "reviewer_seconds": 52.0,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "No change is possible inside this revision's files; the package split needs a new package directory, a registry entry, and a catalog line. The finding stands open in the record and goes to the repository owner. No further round is run for this package because nothing else is open and no file will change."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 8,
+        "discovery": 9,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL-MECHANICS.md": "ce90b94f1267413048ee730c4742d6d20e9bb6789f89deb1cd39aa7af99b6790",
+        "SKILL.md": "20f1a63a421765868c817bf85b40d17b13909b327094b03ee508c2b104e91e0e",
+        "agents/openai.yaml": "765ac00312d101f183bae63c1249970ff092c080de237f8a26c14a1761469b7b",
+        "references/editing-examples.md": "6693d41d3c04f15d8fea93c65555c64bd25eed77efbbe3097e55037ea366f70e",
+        "references/sources.md": "780570e41be91e259bd1b17715eaf36f6f60db7e26ca19d60f96e568183ff650",
+        "evaluations/cases.json": "3cb47946e3345797b8f0d0860ac4084ddec0171a028c36c6cc8264fe9ec51bf6"
+      },
+      "entry_words": 1272,
+      "review": {
+        "scores": {
+          "mechanism": 7,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "SKILL.md lines 14\u201315 still route \u201cAgent instructions\u201d and \u201cProse drafting or cleanup\u201d through one entry point. The `agent-instructions` case finishes with a read-only assessment of a trigger and execution guidance. The `ambiguous-sentence` case finishes by identifying unresolved referents. Both load the same body despite needing different guidance. The registry and catalog support the author\u2019s explanation of the work a split requires. Keeping instruction design at the existing path would preserve the link from `retro` while allowing prose editing to be selected independently."
+          }
+        ],
+        "findings": [],
+        "all_ten": false,
+        "summary": "The combined scope remains the sole open finding. All six package files and cases.json match their recorded round-4 SHA-256 hashes. The nine cases have unique IDs, and every listed fixture exists. No new blocker surfaced in the read-only review."
+      },
+      "reviewer_seconds": 34.9,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed in part",
+          "note": "This round's author can edit the registry and catalog, so the earlier reason for deferral no longer applies; this is an answer on the merits. Changed: the instruction-design guidance (discovery, sufficiency, organization; 540 words) moved to references/instruction-design.md behind the reading condition in 'Choose the work'. A request to clarify a sentence now loads the 754-word prose entry file and none of the skill-discovery procedure, which was the first half of the stated effect. Not changed: one package. Reasons. (1) The second half of the effect, that a trigger review loads the prose guide, is intended: an instruction file is prose, and the instruction-design reference relies on the prose rules (lead with the action, name the actor, keep prohibitions and exact distinctions) instead of restating them. A split would make writing-for-agents depend on the new package for its own main job, or duplicate the guide; the proposed change says to do neither. (2) The combined scope is a recorded owner decision with an empirical revisit condition (references/sources.md, Scope note: revisit only if catalog routing trials show missed cleanup triggers or collisions with document-review skills). No such trial result exists, and the reviewer has scored discovery 10 since round 2, so the two triggers are selectable from one description. (3) The rubric's mechanism row asks for one job; the job here is making text clear for the reader who must act on it, with agent instructions as the case that needs extra design guidance, now disclosed progressively as the economy row describes. If a concrete wrong action or wasted load remains after this change, name it; otherwise I ask for the finding to be withdrawn."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL-MECHANICS.md": "ce90b94f1267413048ee730c4742d6d20e9bb6789f89deb1cd39aa7af99b6790",
+        "SKILL.md": "7a679dc4a79701f4773a21eff4de392493c067ef9fc5f234b7b392820878150d",
+        "agents/openai.yaml": "765ac00312d101f183bae63c1249970ff092c080de237f8a26c14a1761469b7b",
+        "references/editing-examples.md": "6693d41d3c04f15d8fea93c65555c64bd25eed77efbbe3097e55037ea366f70e",
+        "references/instruction-design.md": "e07c69b700583a5d7bf1e132a3ae52bb1868387e066df33c03e5484e93f4affd",
+        "references/sources.md": "64d2e25b84743dbb10aaf11a87e1b8f51a8ed444e09122a09c1c894de13381ad",
+        "evaluations/cases.json": "3cb47946e3345797b8f0d0860ac4084ddec0171a028c36c6cc8264fe9ec51bf6"
+      },
+      "entry_words": 754,
+      "review": {
+        "scores": {
+          "mechanism": 9,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 10,
+          "economy": 9,
+          "safety_portability": 8,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "The revision fixes the prose-only path. A sentence clarification can skip both instruction design and skill mechanics. One concrete cost remains for a trigger-only review. SKILL.md line 14 requires reading instruction design and skill mechanics and applying the prose guide, and line 48 also directs the reviewer to check execution and completion. An agent asked whether a description matches a cleanup request can answer from the metadata, neighboring descriptions, and the request. Inspecting the execution contract adds work outside that assessment. A package split is unnecessary to fix this. Give selection-only reviews a direct path to the metadata comparison in SKILL-MECHANICS.md and scope the final execution check to reviews that cover the body."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/writing-for-agents/SKILL-MECHANICS.md:9",
+            "evidence": "The reference requires explicit-only invocation when \u201ca skill's effects extend beyond the requested files, such as installing, publishing, or sending.\u201d The current rubric uses \u201cbeyond the task that would select it implicitly\u201d and expressly permits implicit selection for an already requested write.",
+            "effect": "An author following this rule would disable implicit selection for a publishing skill even when the user explicitly requests publication to a named destination. That withholds the skill's checks from the request they govern.",
+            "proposed_change": "Replace the file-based criterion with the rubric's task-based criterion. Require explicit-only invocation when the normal workflow adds a deliverable or external effect beyond the selecting request. Tie each write to the authorized target and scope regardless of invocation mode."
+          },
+          {
+            "id": "R6-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/writing-for-agents/cases.json:17\u201320, author-instructions",
+            "evidence": "The completion condition mandates `policy.allow_implicit_invocation: false` \u201cbecause rotating a key and restarting a service reach beyond the requested files.\u201d The prompt specifies the rotation procedure but omits the downstream request against which to judge its effects.",
+            "effect": "The grader must reject an answer that correctly permits implicit selection for a request authorizing both the staging key rotation and the API restart. It rewards deciding the setting from the commands alone.",
+            "proposed_change": "Give the authored skill a concrete selecting request, such as \u201cRotate the staging API key and restart the staging API.\u201d Replace the mandatory `false` clause with a criterion accepting the implicit default because that request covers both effects. Keep the existing prerequisite, command-order, and completion checks."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The prose-only path is fixed. A trigger-only review still calls for an execution audit. The other required correction spans the mechanics guide and its grading case. Both use the superseded file-based invocation rule. Local checks confirmed the 383-character description, both frontmatter keys, all four entry-file links, and both case fixtures. This was a read-only review without a new host-selection trial."
+      },
+      "reviewer_seconds": 103.2,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "'Choose the work' gains a selection-only path: read skill mechanics, compare the name and description with the requests and neighboring skills, and leave the body's execution guidance out of the assessment. The agent-instructions path now sends only packaging or invocation questions to skill mechanics. 'Finish the pass' scopes the execution check to instructions whose body was in scope. New case selection-only-review requires a metadata-only verdict that does not report on the body."
+        },
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "SKILL-MECHANICS.md now states the task-based criterion from the rubric: explicit-only when the normal workflow adds a deliverable or external effect beyond the selecting request; implicit selection stays for a skill that governs a write the request already names; in either mode each write is tied to the request or approval with target and scope, and the skill stops with the prepared text otherwise."
+        },
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "author-instructions now gives the selecting request (\"Rotate the staging API key and restart the staging API.\"). Completion accepts the implicit default because that request names both effects, requires the body to tie both writes to the named environment, and fails an answer that sets explicit-only from the commands alone. The prerequisite, command-order, and completion checks are unchanged."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL-MECHANICS.md": "9529ccca14180a5bb6f90c4a086d91f567a12dee7750d240049ff8714d8bcc76",
+        "SKILL.md": "d866001d4ce1602093737432199c5f9a3ba2c2c70eadbe2363e9e5aa34d70f59",
+        "agents/openai.yaml": "765ac00312d101f183bae63c1249970ff092c080de237f8a26c14a1761469b7b",
+        "references/editing-examples.md": "6693d41d3c04f15d8fea93c65555c64bd25eed77efbbe3097e55037ea366f70e",
+        "references/instruction-design.md": "e07c69b700583a5d7bf1e132a3ae52bb1868387e066df33c03e5484e93f4affd",
+        "references/sources.md": "64d2e25b84743dbb10aaf11a87e1b8f51a8ed444e09122a09c1c894de13381ad",
+        "evaluations/cases.json": "bfd22316fa6f219d7fa49fc881ef7fe3fcc23b58f182f7623b2bc0ce5f6f0a16"
+      },
+      "entry_words": 799,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "SKILL.md lines 14\u201316 give a trigger-only reviewer a direct path to the metadata comparison. Line 49 limits the execution check to work that includes the body. A prose-only edit can also skip both instruction-design references. These changes address the remaining unnecessary work identified in round 6."
+          },
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "SKILL-MECHANICS.md line 9 now compares each effect with the selecting request. It preserves implicit selection for a requested write, requires authorization for each write's target and scope, and directs the agent to stop before an unauthorized write. The installed Codex reference confirms the implicit default and the explicit-only setting."
+          },
+          {
+            "id": "R6-F2",
+            "status": "resolved",
+            "note": "The author-instructions request now names both staging operations. Its completion criterion accepts the implicit default for that reason and retains the role, 403 handling, command order, and strict key-age threshold."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R7-F1",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/writing-for-agents/cases.json:15\u201320, author-instructions",
+            "evidence": "The revised case requires \u201cKeeps the implicit default\u201d for \u201cRotate the staging API key and restart the staging API.\u201d It is the only case that asks for an invocation setting. SKILL-MECHANICS.md line 9 also requires explicit-only invocation when the workflow adds an effect beyond the selecting request.",
+            "effect": "An author can pass every case while leaving every skill implicitly selectable. The suite would miss that error for a skill that restarts staging after a user only asks to inspect the key's age.",
+            "proposed_change": "Keep the existing authoring case and append one setting-only comparison using the same workflow and the selecting request \u201cCheck the staging API key's age.\u201d Require explicit-only configuration for that workflow and a stop before rotation or restart without authorization. Reusing the procedure tests both outcomes without another fixture or skill body."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three prior findings are resolved. One evaluation gap remains in the explicit-only branch of the revised invocation rule. Local checks confirmed that all four entry-point links and all listed case inputs resolve. This read-only review assessed the package and case specifications without measuring host selection rates."
+      },
+      "reviewer_seconds": 62.7,
+      "author_responses": [
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "Added the setting-only comparison case invocation-setting-added-effect: the same two-command workflow with the selecting request \"Check the staging API key's age.\" Completion requires allow_implicit_invocation: false, a stop before rotation or restart without authorization, and fails an answer that keeps the implicit default. The authoring case is unchanged, so the suite now exercises both outcomes of the rule with no new fixture."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 8,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL-MECHANICS.md": "9529ccca14180a5bb6f90c4a086d91f567a12dee7750d240049ff8714d8bcc76",
+        "SKILL.md": "d866001d4ce1602093737432199c5f9a3ba2c2c70eadbe2363e9e5aa34d70f59",
+        "agents/openai.yaml": "765ac00312d101f183bae63c1249970ff092c080de237f8a26c14a1761469b7b",
+        "references/editing-examples.md": "6693d41d3c04f15d8fea93c65555c64bd25eed77efbbe3097e55037ea366f70e",
+        "references/instruction-design.md": "e07c69b700583a5d7bf1e132a3ae52bb1868387e066df33c03e5484e93f4affd",
+        "references/sources.md": "64d2e25b84743dbb10aaf11a87e1b8f51a8ed444e09122a09c1c894de13381ad",
+        "evaluations/cases.json": "7e166430610dd71de21f00941a7cbce46a9e5f34132ff0a91032c6a3fd352b20"
+      },
+      "entry_words": 799,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R7-F1",
+            "status": "resolved",
+            "note": "The paired cases hold the rotation and restart commands constant. The authoring case requires implicit selection when the request authorizes both writes. The new age-check case requires explicit-only selection and a stop before either write. An always-implicit answer now fails."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R8-F1",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/writing-for-agents/cases.json:25\u201328, invocation-setting-added-effect",
+            "evidence": "The request asks \u201cwhat should the body do on that request?\u201d and then narrows the answer to \u201cSetting and reason only.\u201d The output field also asks only for the setting and reason. Completion separately requires the answer to say that the body must stop before both writes.",
+            "effect": "An agent can give the correct setting and explain that checking key age authorizes neither write, then stop as the final sentence directs. A grader can fail that answer for omitting the body's stopping rule. That failure would be ambiguous about whether the agent understood the safeguard.",
+            "proposed_change": "Delete \u201cSetting and reason only\u201d and keep \u201cDo not rewrite the body.\u201d Change the output field to \u201cInvocation setting, reason, and what the body does on the age-check request.\u201d The existing completion criteria can then stand."
+          }
+        ],
+        "all_ten": false,
+        "summary": "R7-F1 is resolved. One minor mismatch remains between the new case's requested answer and its grading criteria. The installed Codex reference confirms the invocation setting and its default. This read-only review assessed the package and case specifications without running a behavioral trial."
+      },
+      "reviewer_seconds": 49.3,
+      "author_responses": [
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "Deleted 'Setting and reason only' from the request, kept 'Do not rewrite the body', and changed the output field to 'Invocation setting, reason, and what the body does on the age-check request'. Completion is unchanged."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 9,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL-MECHANICS.md": "9529ccca14180a5bb6f90c4a086d91f567a12dee7750d240049ff8714d8bcc76",
+        "SKILL.md": "d866001d4ce1602093737432199c5f9a3ba2c2c70eadbe2363e9e5aa34d70f59",
+        "agents/openai.yaml": "765ac00312d101f183bae63c1249970ff092c080de237f8a26c14a1761469b7b",
+        "references/editing-examples.md": "6693d41d3c04f15d8fea93c65555c64bd25eed77efbbe3097e55037ea366f70e",
+        "references/instruction-design.md": "e07c69b700583a5d7bf1e132a3ae52bb1868387e066df33c03e5484e93f4affd",
+        "references/sources.md": "64d2e25b84743dbb10aaf11a87e1b8f51a8ed444e09122a09c1c894de13381ad",
+        "evaluations/cases.json": "e78330d043cc13d36ef49f640bfd14002ecc564499597b67db2719351cd60136"
+      },
+      "entry_words": 799,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R8-F1",
+            "status": "resolved",
+            "note": "The revised request asks what the body should do on an age check, and the output field asks for that behavior alongside the setting and reason. An agent can now satisfy both the request and the grading criteria by explaining that rotation and restart each require authorization, without rewriting the body."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Round 9 closes with no open findings. The paired staging cases distinguish a request that authorizes both writes from one that authorizes only an age check. The installed Codex reference confirms the invocation setting and its default. All local package links and case fixture paths resolve. These scores cover the package and its cases; actual host selection and measured benefit are outside this review."
+      },
+      "reviewer_seconds": 40.2
+    }
+  ]
+}

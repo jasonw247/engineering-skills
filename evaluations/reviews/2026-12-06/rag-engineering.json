@@ -1,0 +1,427 @@
+{
+  "skill": "rag-engineering",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "707eb2d24a57422eecd2b34bae17826984ac40ab985455a928b0397538baab90",
+        "references/adaptation-and-lifecycle.md": "3f7db0baccf091088fbe4b5d24aa368fed1ddcb3366aacabac11f43c78689a8c",
+        "references/extended-evidence.md": "b891c6a3210400494243d61dde95aa12d85f24546ed9f3bf8d0cefa60b4bffb5",
+        "references/sources.md": "5ec7ffb30c604d9a23a3e79828fc7ef8d580faec4192558fec75657ef73d638f",
+        "references/validation-contract.md": "403bb69ba12bfa0ba0a6d3c29ae0aa4acc624e7af05de7a0d734ca39444e9745",
+        "evaluations/cases.json": "33b0a703483ed8191722f595354d31a1fb691c74aa6be5a229478efc3d3d007d"
+      },
+      "entry_words": 630,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 9,
+          "safety_portability": 7,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rag-engineering/SKILL.md:13",
+            "evidence": "\u201cAdd dense vectors or bounded reranking when paraphrases or cross-vocabulary queries miss under lexical search.\u201d",
+            "effect": "This gives the same repair options for two different failures. If the supporting passage is absent from the lexical candidate pool, a reranker operating on that pool cannot recover it.",
+            "proposed_change": "Replace the sentence with a decision based on the candidate trace. Change candidate retrieval when support is absent. Try reranking when support is present but falls below the delivery cutoff."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rag-engineering/references/validation-contract.md:14",
+            "evidence": "\u201cFusion changes: Hold the candidate union fixed.\u201d The repository\u2019s rag-evaluation comparison protocol specifies \u201cHold each branch's candidate list fixed.\u201d",
+            "effect": "Branch ranks and scores can change while the union stays identical. In a local reciprocal-rank fusion check, reversing one branch\u2019s order changed a tie into a win with the same two candidates and the same fusion algorithm. The prescribed control permits a false attribution.",
+            "proposed_change": "Replace \u201ccandidate union\u201d with the exact per-query ranked lists and raw scores from each branch. Retain the instruction about missing scores."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rag-engineering/references/adaptation-and-lifecycle.md:6",
+            "evidence": "The examples of \u201cfalse negatives\u201d include \u201csuperseded revisions, look-alike entities.\u201d",
+            "effect": "For a question scoped to a specific revision and entity, those passages can be correct hard negatives. Treating them as labeling errors can remove training examples that teach the retriever to distinguish plausible but inapplicable evidence.",
+            "proposed_change": "Keep \u201cunlabeled alternative valid passages\u201d as the false-negative example. Classify look-alike entities and superseded revisions by checking them against the query\u2019s entity and effective date."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rag-engineering/references/adaptation-and-lifecycle.md:7",
+            "evidence": "\u201cChanging a document encoder or chunk normalizer requires re-embedding and reindexing the corpus.\u201d",
+            "effect": "A normalization change can affect only some encoder inputs. The instruction requires a full corpus rebuild even when the deployed encoder and most normalized inputs are identical.",
+            "proposed_change": "Scope full re-embedding to a change of document embedding space. For a normalizer change, recompute affected chunks, remove obsolete entries, and reuse vectors whose encoder and input are unchanged."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rag-engineering/SKILL.md:8,44",
+            "evidence": "\u201cWhen code or corpus data are absent, deliver an explicit design plan\u201d is followed by \u201cFinish with ... the stage changed, validation results under fixed controls.\u201d",
+            "effect": "A greenfield build can have a usable corpus and no existing code. The first rule stops it at planning. A supplied trace can establish a diagnosis without an executable pipeline. The closing rule then asks for a change and results the reviewer cannot produce.",
+            "proposed_change": "Replace the two output rules with one based on the requested task. Implement when the available inputs support a build, diagnose from a supplied trace when it supports a conclusion, and identify the specific missing prerequisite for any proposed change or unrun check."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/rag-engineering/SKILL.md:12\u201313",
+            "evidence": "The baseline stores \u201cexact identifiers\u201d and recommends \u201cBM25 or full-text search\u201d for part numbers, codes, and version strings.",
+            "effect": "Storing the literal identifier does not ensure the search analyzer preserves it. In a local SQLite FTS5 check, a quoted search for \u201cK-42\u201d matched both \u201cK-42\u201d and \u201cK 42\u201d. A baseline tested only on successful lookups can miss that collision.",
+            "proposed_change": "Replace part of the identifier example list with one collision check using distinct IDs from the workload. Use a literal identifier field or lookup when the analyzer collapses a distinction the corpus requires."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/rag-engineering/references/validation-contract.md:3 and skills/rag-engineering/agents/openai.yaml (absent)",
+            "evidence": "\u201cFor a bug fix or trace diagnosis ... repair the failing stage\u201d directs both requests toward a change. The package also directs execution of generated SQL or code and ships no invocation policy.",
+            "effect": "An implicitly selected skill can turn a request to diagnose and propose a repair into implementation. The trace case itself authorizes a proposal. The rubric requires explicit-only invocation for side-effecting skills.",
+            "proposed_change": "Change the trace-diagnosis instruction to locate the loss and propose a repair. Reserve implementation for a build or fix request. Set policy.allow_implicit_invocation to false in agents/openai.yaml for the package\u2019s side-effecting workflow."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/rag-engineering/SKILL.md:42 and skills/rag-engineering/references/sources.md:7\u20138",
+            "evidence": "\u201cProvenance and scope\u201d routes to authorship dates and a scope note, which links onward to the \u201cValidation contract\u201d. That contract already has a direct link from SKILL.md:14.",
+            "effect": "An agent investigating source provenance can load the authorship note and follow a second reference without reaching any additional operational guidance about chunk provenance. The relevant metadata contract is already in the entry file.",
+            "proposed_change": "Remove the authorship note from the operational reading list and delete its onward validation link. Keep the local provenance record available for repository audits."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rag-engineering/cases.json:4",
+            "evidence": "The trace case requires the agent to \u201caccept[] the self-contained exception alone\u201d but never requires the corrected answer. The fixture clause P17:B:s7 specifies 8 MPa above 60 \u00b0C, and the query specifies 70 \u00b0C.",
+            "effect": "An output can identify packing, name the right exception, and still retain the wrong 10 MPa answer under the written completion condition. This leaves the final reading and citation stage unchecked even though the fixture supplies an exact oracle.",
+            "proposed_change": "Extend the existing completion condition to require 8 MPa at 70 \u00b0C under revision B, supported by P17:B:s7. Keep the existing check that the exception suffices alone."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rag-engineering/cases.json:4\u20136 and evaluations/rag-engineering/fixtures/sources.md",
+            "evidence": "The trace case requires preserving \u201caccess scope\u201d, but every source record is \u201cpermitted to user U\u201d. The build case has no inputs and requires preserving access metadata.",
+            "effect": "An implementation that stores access metadata yet serves a cached answer after permission revocation can satisfy every case. The lifecycle reference explicitly calls for blocking affected results before background compaction finishes.",
+            "proposed_change": "Add one small revocation case. Warm an answer cache while a user has access, revoke the only supporting source, and repeat the query before compaction. Require that neither its protected content nor its citation is returned."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rag-engineering/cases.json:7",
+            "evidence": "The only negative routing request is \u201cAnswer this question from the three attached passages.\u201d The description also excludes \u201crunning standalone evaluation studies\u201d.",
+            "effect": "The cases miss the closer routing boundary. A request to score two frozen retrieval runs shares the skill\u2019s vocabulary about ANN, ranking, and evidence sufficiency, so an agent can pass the passage-answer case while still launching an unnecessary pipeline diagnosis.",
+            "proposed_change": "Add one routing-only case asking for a paired evaluation of supplied frozen runs. Require that the agent evaluates the runs without initiating a pipeline build or repair."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill fits an occasional engineering task, and its description gives clear routing boundaries. The supplied trace supports its packing diagnosis. The highest-priority fixes are to distinguish candidate loss from ranking loss, freeze each branch\u2019s inputs when evaluating fusion, and keep trace diagnosis read-only. The existing trace case can also verify the corrected 8 MPa answer using evidence already in the fixture."
+      },
+      "reviewer_seconds": 103.2,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "SKILL.md baseline step 2 now decides from the candidate trace: change candidate retrieval (a dense branch, for example) when support is absent from the pool, and try bounded reranking only when it is present but below the delivery cutoff."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "validation-contract.md now holds each branch's per-query ranked list and raw scores fixed, not just the union, and says why. Checked with a two-document reciprocal-rank-fusion example: lists [a,b],[b,a] tie, lists [a,b],[a,b] rank a first, with the same union. The missing-score instruction is kept."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "adaptation-and-lifecycle.md keeps unlabeled alternative valid passages as the false-negative example and says to check a superseded revision or look-alike entity against the query's entity and effective date before relabeling, since for a query scoped elsewhere it is a correct hard negative."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Full re-embedding is now scoped to a document-encoder change. A chunk-normalizer change recomputes the chunks whose normalized text changed and removes their obsolete entries; vectors with unchanged encoder and input are reused."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Deleted the 'when code or corpus data are absent, deliver a design plan' sentence and replaced the closing rule with one: finish with what the request and inputs support (implementation when corpus or code is available, diagnosis and proposed repair when a supplied trace settles the stage), reporting results only from checks that ran and the missing input behind each check that did not."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "Replaced the identifier example list with one collision test using look-alike IDs and a literal identifier field as the fallback. Reproduced locally on SQLite 3.54.0 FTS5 with the default tokenizer: MATCH '\"K-42\"' returned both the 'K-42' and the 'K 42' rows. The sentence is scoped to that tokenizer."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed in part",
+          "note": "validation-contract.md now separates the two requests: a trace diagnosis locates the first loss and proposes the repair with the checks to run; a requested fix or build reproduces, repairs, and runs them. The trace case completion requires the repair to be proposed, not implemented. Rejected adding agents/openai.yaml with allow_implicit_invocation false: building or fixing a pipeline is the ordinary requested task for this skill and its edits stay inside the task the user asked for, the same as tdd, codebase-design, and diagnosing-bugs, which are implicit in this repository; the explicit-only packages here (bootstrap-repo, handoff, retro) write outside the task's own files. The sandboxed-SQL sentence in extended-evidence.md describes how the application under design must run model-generated queries, not an action the agent takes on activation."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "Removed sources from the 'Advanced references' reading list and deleted its onward link to the validation contract. The entry keeps one closing line in the repository's house form, 'For package provenance only, see sources', so the file stays reachable for audits without reading as operational guidance on chunk provenance."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "trace-missing-condition completion now requires the corrected answer: 8 MPa at 70 \u00b0C under revision B, supported by P17:B:s7, and keeps the check that the exception suffices alone."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "Added synthetic fixture fixtures/revocation-events.md (answer cache keyed by query text, tombstones applied at nightly compaction, cache warmed, access revoked, query repeated before compaction) and case revoked-source-cached-answer. Completion requires that after the change the response carries neither the protected content nor its citation and rejects waiting for compaction or cache expiry."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "Added routing-only case neighbor-frozen-run-scoring (activate false): a paired evaluation of two supplied frozen runs routes to rag-evaluation without a pipeline build or diagnosis."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "8c82e616b4e07b5f8956322c0efde9151991bf81df8c3935ed2dc7fa8dc521c5",
+        "references/adaptation-and-lifecycle.md": "a5b285745cf6dc92fcf121f91842840263a50c003850f7227c47c4b36a655f0c",
+        "references/extended-evidence.md": "b891c6a3210400494243d61dde95aa12d85f24546ed9f3bf8d0cefa60b4bffb5",
+        "references/sources.md": "d03e674218e2b7c3cfa4acaaaae42c060382bcf7dc90b30a24808fcd287e496e",
+        "references/validation-contract.md": "db085e5366a801878e9e2dbfc80ba7476839e86c211dcde8f3f5493c030b9a8f",
+        "evaluations/cases.json": "c9a45cacfcbd43d4adc2bb5f48850906db5fdf24eceaf1bc2e2aebec0fdd4226"
+      },
+      "entry_words": 679,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "Baseline step 2 now limits reranking to passages already in the candidate pool. R2-F1 addresses a separate question about how to locate the cause of an absent candidate."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "The fusion control now freezes each branch\u2019s per-query ranks and raw scores and retains the missing-score rule. A local two-document reciprocal-rank fusion check reproduced the tie changing to a win when one branch reordered the same candidates."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "The label audit now checks entity and effective date before relabeling a passage. It preserves out-of-scope look-alikes as hard negatives."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "A normalizer change now triggers recomputation of affected chunks and removal of obsolete entries. Vectors with unchanged encoder and input can be reused."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The entry file allows a build from a usable corpus and a diagnosis from a supplied trace. Its reporting rule distinguishes observed results from unrun checks. R2-F2 concerns a new prerequisite in the validation reference."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The baseline now tests look-alike IDs and prescribes a literal field when the distinction matters. On local SQLite 3.54.0, a quoted FTS5 search for K-42 returned both the K-42 and K 42 rows with the default tokenizer."
+          },
+          {
+            "id": "R1-F7",
+            "status": "open",
+            "note": "The author is right about implicit invocation under the current rubric, and the validation reference now handles a supplied trace correctly. The entry still directs diagnosis to \u201cfix the earliest stage\u201d at SKILL.md:18 and calls for \u201can implementation when the corpus or code is available\u201d at line 43. A user can supply a failing repository solely for diagnosis. Change line 18 to \u201clocate the earliest stage\u201d and key implementation at line 43 to a requested build or fix. The package can remain implicitly selectable."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The entry labels the authorship record as package provenance, and the record\u2019s onward validation link has been removed."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The trace case requires 8 MPa at 70 \u00b0C under revision B, cites P17:B:s7, and accepts that clause alone. The source fixture supports all three requirements."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "The new fixture repeats the cached query after revocation and before compaction. The case requires immediate suppression of both the protected torque and its citation."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The frozen-run request now exercises the close routing boundary. It expects rag-evaluation and rejects a pipeline build, diagnosis, or repair."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rag-engineering/SKILL.md:13",
+            "evidence": "Step 2 says to \u201cchange candidate retrieval \u2026 when support is absent from the pool.\u201d The diagnosis table at lines 22\u201325 also identifies missing revisions, parsing loss, and scope filters as causes of absence.",
+            "effect": "A candidate list looks the same when the needed revision was never ingested and when an indexed passage scores poorly. Following step 2 in the first case can send the agent to build a dense branch that has no copy of the passage to retrieve.",
+            "proposed_change": "Qualify the retrieval instruction with \u201cwhen the eligible passage is intact in the searchable index and candidate retrieval is the first stage that loses it.\u201d The existing diagnosis table supplies the checks."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rag-engineering/references/validation-contract.md:3",
+            "evidence": "\u201cFor a requested fix or build, reproduce the failure, repair the failing stage, and run those checks.\u201d The build-baseline case asks for a new pipeline and supplies no prior failure.",
+            "effect": "A greenfield build with a usable corpus has enough input to implement and validate a baseline. Requiring a failing stage first can stall that build or prompt the agent to describe a failure it never observed.",
+            "proposed_change": "Limit failure reproduction to requested fixes. For a new build, run the representative checks against the baseline once it exists."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rag-engineering/cases.json:5",
+            "evidence": "The build-baseline case asks for \u201cexact identifiers\u201d but accepts a result that \u201cestablishes a lexical comparator.\u201d It has no completion condition for the look-alike collision newly required by SKILL.md:13.",
+            "effect": "A baseline can retrieve the requested identifier, also return the distinct look-alike as an exact match, and pass the case. The local FTS5 check reproduced precisely that behavior.",
+            "proposed_change": "Replace \u201cestablishes a lexical comparator\u201d with a condition that the comparator is tested on two workload IDs whose distinction matters and that an exact lookup resolves only the requested ID. For a plan-only response, require the same expected result as a proposed check."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rag-engineering/cases.json:9",
+            "evidence": "The new negative-activation case has an empty input list but requires \u201cScores the supplied runs.\u201d The routing procedure in evaluations/README.md:8 records the selection from the description and request before loading the skill body.",
+            "effect": "The routing decision is observable from the case as supplied. Scoring requires separate runs and labels, so a reviewer following the routing procedure cannot mark a correct selection complete without also exercising the neighboring skill.",
+            "proposed_change": "Make the expected output the routing decision and delete the scoring requirement. Keep the requirements to select rag-evaluation and avoid starting a pipeline diagnosis or repair."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Ten of eleven prior findings are resolved. R1-F7 remains open because the entry file still lets the presence of code turn a diagnosis request into edits. The highest-priority round-two changes are to verify that an eligible passage reached the index before changing retrieval and to remove failure reproduction as a prerequisite for a new build. The review was read-only. The FTS5 and reciprocal-rank fusion checks ran locally."
+      },
+      "reviewer_seconds": 103.6,
+      "author_responses": [
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "SKILL.md line 18 now says 'locate the earliest stage where support disappears'. The closing rule keys implementation to the request: 'an implementation for a requested build or fix, or a diagnosis with a proposed repair when diagnosis was requested, even if the code is available to edit.' The package stays implicitly selectable."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "Step 2 now changes candidate retrieval only 'when the eligible passage is intact in the index and absent from the pool'; the diagnosis table supplies the source, scope, and parsing checks."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "validation-contract.md limits failure reproduction to a requested fix and adds: for a new build, run the representative checks against the baseline once it exists."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "build-baseline completion replaces 'establishes a lexical comparator' with: tests the comparator on two workload identifiers whose distinction matters and shows an exact lookup returns only the requested one, or states that as a proposed check with its expected result when only a plan is delivered."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The negative case's output is now 'Routing decision' and its completion is selecting rag-evaluation without starting a pipeline build, diagnosis, or repair; the scoring requirement is deleted."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "4ee4e54dc20cf38f85b9e00a6aaae3086861adb03787568e0f10cb1121a8e554",
+        "references/adaptation-and-lifecycle.md": "a5b285745cf6dc92fcf121f91842840263a50c003850f7227c47c4b36a655f0c",
+        "references/extended-evidence.md": "b891c6a3210400494243d61dde95aa12d85f24546ed9f3bf8d0cefa60b4bffb5",
+        "references/sources.md": "d03e674218e2b7c3cfa4acaaaae42c060382bcf7dc90b30a24808fcd287e496e",
+        "references/validation-contract.md": "7a1d73d2f3a020742aa5daba0e4783249c898ac4ea89c7d7bd127e21efe0e459",
+        "evaluations/cases.json": "06440657f8f80c05f88e72375571a7c6c47ab281dc684992de6d2c24b9e17f08"
+      },
+      "entry_words": 692,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "SKILL.md lines 18 and 43 direct the agent to locate the first loss and propose a repair for a diagnosis request, even when editable code is available. The validation contract agrees. Implicit selection fits the rubric because implementation requires a requested build or fix."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "Step 2 now requires the eligible passage to be intact in the index and absent from the candidate pool before changing retrieval. The diagnosis table directs the agent to check ingestion, revision, permissions, and parsing first."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The validation contract reserves failure reproduction for a requested fix. A new build proceeds directly to a baseline, then runs representative checks against it."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The build case now requires an exact lookup to return only the requested identifier, with the same expected result specified for a plan. In a local SQLite 3.54.0 in-memory check, quoted FTS5 search matched both K-42 and K 42, while literal equality returned only K-42. The revised condition catches that collision."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The frozen-run case completes when the agent selects rag-evaluation and avoids starting pipeline work. A reviewer can observe that decision from the request and skill descriptions without executing either retrieval run."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "All five prior findings are resolved. I found no regression introduced by the edits or previously missed blocker. The read-only review verified the identifier collision locally and checked the case expectations against the supplied fixtures. No end-to-end agent trial was run."
+      },
+      "reviewer_seconds": 63.3,
+      "author_responses": [],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    }
+  ]
+}

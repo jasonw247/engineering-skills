@@ -1,27 +1,21 @@
 ---
 name: diff-simplification
-description: Simplify an implemented change while preserving behavior and task-owned edit boundaries. Use when asked to simplify a completed diff or when post-implementation inspection reveals concrete avoidable complexity; not for planning, unfinished implementation, or read-only code review.
+description: Simplify an implemented change while preserving behavior and task-owned edit boundaries. Use when asked to simplify a completed diff, or when inspection of a change you just implemented, with source edits still permitted, shows concrete avoidable complexity; not for planning, unfinished implementation, or read-only code review.
 ---
 
 # Diff simplification
 
-Reduce the maintenance cost of a working change while keeping its behavior identical. Run after implementation and initial checks pass. Returning a no-op is a normal, valid result when every part of the diff earns its keep; line-deletion count is never the goal.
+Reduce the maintenance cost of a working change while keeping its behavior identical. Returning a no-op is a normal, valid result when every part of the diff earns its keep. Prefer lower maintenance cost when diff size and readability conflict; fewer lines alone do not establish an improvement.
 
 Use this pass only when source edits are permitted on an implemented change. Stay inactive during planning or read-only review, and do not spawn separate review passes.
 
-| Objective | What to inspect |
-| --- | --- |
-| Smaller task diff | Incidental edits and unnecessary new machinery |
-| Less maintained code | Duplicated logic and existing facilities the patch could reuse |
-| Simpler implementation | Unnecessary concepts, caller obligations, and control-flow branches |
-
-Prefer lower maintenance cost within the authorized scope when these objectives conflict. Fewer lines alone do not establish an improvement.
+Start from a passing baseline: use check results that apply to the current candidate, or run the relevant checks first. If they fail or cannot be run, report that and make no cleanup edits.
 
 ## Establish edit ownership and baseline
 
 1. Compare the implemented diff with the original request and repository conventions to identify task-owned hunks, including authorized new files.
-2. Record a pre-simplification snapshot or diff so you can compare the cleanup against both the working baseline and the original requirements.
-3. Read callers, tests, and contracts outside the edit scope before removing anything. Leave unrelated uncommitted hunks in dirty files untouched, and regenerate rather than hand-editing generated or vendored files. Skip any hunk whose ownership is uncertain.
+2. Record a pre-simplification snapshot of the complete task change so you can compare the cleanup against both the working baseline and the original requirements. `git diff --binary --no-textconv --no-ext-diff <task-base>` covers committed, staged, and unstaged edits to tracked files, where the base is the commit the task started from (`HEAD` only when nothing of the task is committed). It omits untracked files, so add the contents of authorized new files. Do not stage or commit to take the snapshot.
+3. Read callers, tests, and contracts outside the edit scope before removing anything. Leave unrelated uncommitted hunks in dirty files untouched: in a shared working tree they are another contributor's or tool's work. Skip generated and vendored files unless the task owns their inputs and outputs; then update them through the repository's documented procedure, not by hand. Skip any hunk whose ownership is uncertain.
 
 ## Evaluate candidates
 
@@ -39,13 +33,11 @@ For each candidate, name the maintenance burden removed and verify that observab
 
 ## Where equivalence breaks
 
-- Touching uncommitted functions or hunks outside the task's scope overwrites another contributor's or tool's work in a shared working tree.
 - Replacing an explicit `is None` check with truthiness (`if value:` or `value or default`) changes behavior on falsy values such as `0`, `0.0`, `False`, `""`, and empty containers; adding `.strip()` changes behavior on intentional whitespace strings.
 - Inlining a local variable referenced more than once repeats side effects, iterator consumption, allocations, or telemetry; reordering conditions changes short-circuit error behavior.
-- Inlining a single-caller wrapper or `try` block that holds a lock across cancellation, closes a resource, translates boundary errors, or persists an idempotency receipt removes a real runtime guarantee.
+- Inlining a single-caller wrapper or `try` block can change how long a lock is held across cancellation, which paths close a resource, where boundary errors are translated, or when an idempotency receipt is persisted. Inline only after checking each.
 - Removing validation inside an internal function because one HTTP or CLI handler already validates leaves other callers (background jobs, scripts, direct callers) unguarded.
 - Merging two short code blocks that happen to look alike today couples distinct domain rules behind flags, and dense one-liners raise reading cost even when line count shrinks.
-
 - Reusing a superficially similar helper changes behavior when its error, normalization, ordering, or side-effect contract differs, even if the happy path matches.
 - Consolidating tests can lose coverage when shared state or an early failure prevents a scenario from exercising its path. Preserve independent cases and diagnostics; similar assertions alone do not establish equivalent scenarios.
 
@@ -53,6 +45,6 @@ For each candidate, name the maintenance burden removed and verify that observab
 
 Compare the cleanup delta against the pre-simplification snapshot and compare the full final diff against the original request. Re-run relevant checks on the simplified candidate; test results from an earlier revision do not cover later edits. State any check that could not be executed in the current environment.
 
-Summarize the simplifications applied (or report a clean no-op), the checks run on the final candidate, and any remaining caveats. When handing off to an independent reviewer, supply the complete final candidate and original requirements rather than only the cleanup delta.
+Summarize the simplifications applied (or report a clean no-op), the checks run on the final candidate, and any remaining caveats. When handing off to an independent reviewer, supply the complete final candidate, including new files, and the original requirements rather than only the cleanup delta.
 
 See [source notes](references/sources.md) for provenance.

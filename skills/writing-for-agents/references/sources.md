@@ -1,6 +1,6 @@
 # Sources and editorial decisions
 
-Reviewed 2026-10-29. These are design influences, not measured evidence that this skill improves model performance. The rules and examples in [SKILL.md](../SKILL.md) and [SKILL-MECHANICS.md](../SKILL-MECHANICS.md) are locally written; no external workflow or scripts were imported. Upstream attribution for the adapted package is retained in [LICENSE](../LICENSE) (`mattpocock/skills` at [`49dd158`](https://github.com/mattpocock/skills/tree/49dd158d1076134a641b33efb035946536778336/skills/productivity/writing-for-agents)).
+Reviewed 2026-10-29. These are design influences, not measured evidence that this skill improves model performance. The rules and examples in [SKILL.md](../SKILL.md), [instruction-design.md](instruction-design.md), and [SKILL-MECHANICS.md](../SKILL-MECHANICS.md) are locally written; no external workflow or scripts were imported. Upstream attribution for the adapted package is retained in [LICENSE](../LICENSE) (`mattpocock/skills` at [`49dd158`](https://github.com/mattpocock/skills/tree/49dd158d1076134a641b33efb035946536778336/skills/productivity/writing-for-agents)).
 
 ## Approaches compared
 
@@ -11,7 +11,7 @@ Reviewed 2026-10-29. These are design influences, not measured evidence that thi
 
 ## Scope note
 
-Combining agent-instruction authoring and prose cleanup in one package avoids maintaining two overlapping writing guides. Revisit splitting them only if catalog routing trials show missed cleanup triggers or collisions with document-review skills.
+Combining agent-instruction authoring and prose cleanup in one package avoids maintaining two overlapping writing guides: instructions are prose, so instruction work applies the same prose rules. Since 0.2.4 the instruction-design guidance is a reference that a prose-only request does not load. Revisit splitting them only if catalog routing trials show missed cleanup triggers or collisions with document-review skills.
 
 ## Retrieved source fingerprints
 

@@ -1,0 +1,10 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "acme-slug"
+version = "0.1.0"
+description = "Synthetic fixture: slug helper"
+requires-python = ">=3.9"
+dependencies = []

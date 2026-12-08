@@ -1,0 +1,11 @@
+{
+  "note": "Synthetic snapshot for the old-gh-fallback case. Issue numbers and database ids are invented.",
+  "repository": "example/sync-service",
+  "gh_version": "2.80.0",
+  "gh_issue_edit_help_lists": ["--add-label", "--body-file", "--milestone", "--title"],
+  "issues": [
+    {"number": 40, "id": 3100000401, "state": "OPEN", "title": "Make sync resilient to upstream outages"},
+    {"number": 42, "id": 3100000977, "state": "OPEN", "title": "Expose the remaining retry budget as a metric"},
+    {"number": 43, "id": 3100001250, "state": "OPEN", "title": "Alert before the retry budget empties"}
+  ]
+}

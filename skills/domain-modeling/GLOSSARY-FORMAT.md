@@ -13,16 +13,16 @@ Preserve the repository's existing glossary path and formatting if one exists. U
 
 **Order**:
 A customer's confirmed commitment to purchase specific line items at quoted prices.
-_Avoid_: Cart, purchase, transaction
+_Avoid_: Purchase, sales order
 
 **Invoice**:
 A payment demand issued after fulfillment dispatches one or more shipments for an Order.
-_Avoid_: Bill, receipt
+_Avoid_: Bill
 ```
 
 ## Entry rules
 
-- **Pick one canonical term per concept.** List competing words found in discussions, tickets, or legacy code under `_Avoid_` so new code converges on one name.
+- **Pick one canonical term per concept.** List under `_Avoid_` only words confirmed to name the same concept in this context, so new code converges on one name. A word for a different lifecycle stage, such as a cart before an order or a receipt after an invoice, is a separate term, not a synonym.
 - **Keep definitions to 1–2 plain sentences** stating the domain meaning and boundary conditions (for example, what distinguishes a `DraftOrder` from an `Order`).
 - **Exclude implementation details and generic tech terms.** Leave SQL tables, endpoints, framework classes, and general programming terms (`Cache`, `Timeout`, `Webhook`, `Adapter`) out of the glossary.
 - **Add subheadings only when distinct clusters emerge**; keep small glossaries flat.

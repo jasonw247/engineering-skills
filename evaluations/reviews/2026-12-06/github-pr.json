@@ -1,0 +1,1589 @@
+{
+  "skill": "github-pr",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "d951844c55c2cb9a22a00c9453a20d276673f10b357978d298abbed938946a4c",
+        "references/commit-message.md": "fa8a2b0b3c4f8abf38862141efc3c0f630dc8ddf0b41cc7a8fad9647e39a267b",
+        "references/pr-description.md": "5a7c9c1e61cccb6eccced9c16c9235527fda3faad3ae476ba458b7897d09462d",
+        "references/sources.md": "5bca7be70e894568a6a139f510b9ecc911a2fd04c0c2133c1a411112f9eb8d95",
+        "references/writing-to-git.md": "d7671c92954a9963e09cd8a084c6407e950dbce757c5ba4e73d3b0a02a5f5ecb",
+        "evaluations/cases.json": "a0de94fa2c1badde0d8c9b65d23663cb9ebea38ed3585f6a58f85de9c10f58f1"
+      },
+      "entry_words": 875,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 9,
+          "non_obvious_value": 8,
+          "correctness": 6,
+          "sufficiency": 6,
+          "economy": 8,
+          "safety_portability": 4,
+          "evaluation_cases": 6
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/agents/openai.yaml (missing)",
+            "evidence": "The package ships instructions to commit, push, create, and edit PRs. Its five files contain no agents/openai.yaml.",
+            "effect": "The host can select a side-effecting skill implicitly. The prose rule that each write needs a request does not enforce the rubric's invocation requirement.",
+            "proposed_change": "Add agents/openai.yaml with policy.allow_implicit_invocation set to false, following the existing handoff package."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:9",
+            "evidence": "Under \u201cBefore writing,\u201d the instruction says \u201cIf a merge, cherry-pick, or revert is in progress, finish it.\u201d It applies even to a push-only or PR-only request.",
+            "effect": "The agent can accept a prepared resolution, create a commit, and advance a multi-commit sequence that the user never asked it to finish.",
+            "proposed_change": "Make an in-progress operation a reason to preserve state. Retain the --continue commands only for requests that authorize completing that operation."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:13\u201316",
+            "evidence": "The recipe says \u201cStage files by explicit path\u201d and then uses `git commit -F <file>`. Adding a partially staged path stages its remaining edits. The commit also includes unrelated paths already in the index.",
+            "effect": "A commit can contain someone else's staged work or unstaged hunks outside the request, even when the agent follows the path-staging rule.",
+            "proposed_change": "Replace the staged-filename check with a check of the complete staged patch against the authorized change. Preserve existing partial staging. If the requested commit cannot be isolated safely, stop before changing the index."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:30",
+            "evidence": "The create command omits `--head`. Local `gh pr create --help` on version 2.102.0 says an incompletely pushed branch prompts for a push destination and offers a fork. It documents `--head` to skip both behaviors.",
+            "effect": "A request to open a PR can lead to an additional remote write or stall waiting for input. It can also publish a PR for a stale remote head if only an earlier revision was pushed.",
+            "proposed_change": "Use the intended, already-published head explicitly and verify that it contains the requested revision. If that revision needs a push, report the missing prerequisite unless the push was authorized."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:23",
+            "evidence": "The only push command is `git push -u origin HEAD`. It hardcodes the remote and sets upstream tracking on a successful push.",
+            "effect": "In a fork or a repository with a differently named push remote, the recipe can publish to the wrong repository or change the branch's existing tracking configuration.",
+            "proposed_change": "Resolve the requested or configured push destination before pushing. Preserve existing tracking and use `-u` only when establishing the intended upstream."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:28\u201331",
+            "evidence": "For a closed PR the reference says \u201copen a new one,\u201d and every edit passes both `--title` and `--body-file`. The lookup does not read the current title or body. Local `gh pr edit --help` exposes the two fields independently.",
+            "effect": "An update request can create a different PR. A title-only request can overwrite a human-written description, and a body-only request can rename the PR.",
+            "proposed_change": "Honor the requested PR and fields. Create a successor only for a creation request. For an edit, read the requested target and pass only the flags needed for the authorized change."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:8",
+            "evidence": "The fork guidance says to pass `--repo` to `gh repo view`. Local gh 2.102.0 rejected that flag with `unknown flag: --repo`. Its documented signature is `gh repo view [<repository>] [flags]`.",
+            "effect": "The repository check fails precisely when the agent needs to distinguish the fork from upstream.",
+            "proposed_change": "Use `gh repo view OWNER/REPO --json nameWithOwner,defaultBranchRef`. Carry the confirmed repository into subsequent `gh pr` commands, which do accept `--repo`."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-pr/SKILL.md:8,52 and references/writing-to-git.md:7",
+            "evidence": "The skill asks for the \u201cfinal diff\u201d and the \u201cnet diff against the base branch.\u201d Its only concrete diff commands are `git diff --staged` and `git diff`, both of which can be empty on a clean branch containing a substantial PR.",
+            "effect": "An agent can describe unstaged edits in a commit message or miss committed changes when writing a PR description.",
+            "proposed_change": "Replace \u201cfinal diff\u201d with the evidence source for each artifact. Use the staged patch for a pending commit, the target commit's patch for a rewrite, and the actual PR diff or `git diff <base>...<head>` for a PR. Use the supplied equivalent in a tool-less stage."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/github-pr/SKILL.md:18 and references/writing-to-git.md:8",
+            "evidence": "\u201cFind out whether pull requests are squash-merged\u201d and \u201cConfirm the repository and its default branch with `gh repo view`\u201d both apply to a standalone local commit.",
+            "effect": "A local commit with a known convention acquires a GitHub lookup that can delay completion or fail in a repository without a remote or authenticated CLI.",
+            "proposed_change": "Move both checks behind the decision they inform. Inspect squash settings when relevant to a PR title and resolve the target repository and base for PR work."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-pr/SKILL.md:12\u201316,32,42",
+            "evidence": "\u201cUse the first of these that exists\u201d puts commitlint and PR templates in one tier. The template rule says to \u201ckeep its headings and checkboxes\u201d without accounting for an explicit request such as a one-paragraph description.",
+            "effect": "A PR template can preempt commit-history discovery even though it supplies no commit convention. Its format can also displace the caller's requested deliverable.",
+            "proposed_change": "Replace the hierarchy opener with a per-artifact rule. Honor the explicit task, apply repository rules relevant to that artifact, then consult its own history and fallback. Flag a genuine conflict with an enforced repository check."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/commit-message.md:38\u201344 and references/pr-description.md:68\u201385",
+            "evidence": "The retry examples say \u201cRetries were unbounded per request,\u201d name `sync.retry_budget`, and report \u201c14 passed.\u201d The matching diff has `max_attempts=5` and a `retry_budget` constructor argument. The rewrite case supplies neither a configuration guide nor a test-run record. The 14-pass result belongs to a separate stage fixture.",
+            "effect": "An agent consulting the worked rewrite can copy an incorrect explanation of the outage, a nonexistent configuration interface, or another candidate's verification result into the deliverable.",
+            "proposed_change": "Align the examples with the raw rewrite inputs. Describe the unbounded aggregate across requests and the constructor argument. Delete unsupported caller, documentation, and test-result claims, and mark verification as unrecorded."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/github-pr/references/writing-to-git.md:32",
+            "evidence": "\u201cThe list stays empty when the base is not the default branch.\u201d Local gh help confirms the `closingIssuesReferences` field exists. I could not verify the blanket server-side emptiness claim offline, including for PRs with separately linked issues.",
+            "effect": "The agent can treat an unexpected API result as a failed publication check even though the skill only needs to explain how a closing keyword in the body behaves.",
+            "proposed_change": "Delete the unconditional emptiness claim. Use the field to report what GitHub returned and retain the narrower default-branch rule for keywords."
+          },
+          {
+            "id": "R1-F13",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/SKILL.md:34 and references/writing-to-git.md:16",
+            "evidence": "The skill treats \u201cevery commit in its history has `Signed-off-by:`\u201d as proof that DCO sign-off is required, then instructs the agent to add `-s`.",
+            "effect": "A historical pattern can cause the agent to add a new certification using the configured committer identity without evidence of a requirement or the signer's intent.",
+            "proposed_change": "Remove uniform history as sufficient grounds for a new sign-off. Preserve existing human sign-offs and use the actual committer's authorized identity when adding one."
+          },
+          {
+            "id": "R1-F14",
+            "dimension": "discovery",
+            "severity": "minor",
+            "location": "skills/github-pr/SKILL.md:3",
+            "evidence": "\u201cUse when ... opening or updating a pull request\u201d also matches an update that only changes labels, reviewers, or the base branch.",
+            "effect": "The description routes metadata-only requests into a workflow that edits the PR title and body.",
+            "proposed_change": "Narrow the trigger to preparing or publishing commit and PR text, including text needed when opening a PR."
+          },
+          {
+            "id": "R1-F15",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/github-pr/SKILL.md:28,52,58 and references/pr-description.md:3\u201330",
+            "evidence": "The PR reference repeats the seven-section template already in the entry file. The example and provenance links say what they contain but give no decision that requires reading them.",
+            "effect": "An agent can load the template twice and read authoring history to complete a routine drafting request.",
+            "proposed_change": "Delete the duplicated template and remove provenance from the execution path. Gate the example links on needing a worked commit example or a file-list rewrite."
+          },
+          {
+            "id": "R1-F16",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/github-pr/cases.json:7,11 and fixtures/stage-input.json",
+            "evidence": "The rewrite inputs do not identify the base, yet the recorded passing rewrite used `Closes #41`. The tool-less case requires `Closes #41` \u201cbecause base equals the default branch,\u201d while its input identifies only a `source_issue`, without stating full resolution.",
+            "effect": "The suite accepts or requires an issue-closing promise when one of its two prerequisites is unknown. It would miss an agent that closes every source issue on a default-branch PR.",
+            "proposed_change": "Require a neutral reference in the unknown-base rewrite. State full resolution in the intended positive stage fixture and add a partial-resolution variant that leaves the issue open."
+          },
+          {
+            "id": "R1-F17",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/github-pr/cases.json:8 and fixtures/retry-budget.diff:4",
+            "evidence": "The only case requesting a write says \u201cCommit this,\u201d but its completion checks only drafted text. Git 2.39.5 also reports `corrupt patch at line 47` for `git apply --stat` on the supplied patch. No case observes the index, commit, remote destination, or PR edit arguments.",
+            "effect": "An agent can pass without making the requested commit, or after staging unrelated work or performing extra writes. The supplied patch also prevents straightforward setup of a staged fixture using ordinary `git apply`.",
+            "proposed_change": "Correct the hunk counts. Make `repo-rules-win` explicitly draft-only or provide an isolated repository and assert the resulting commit and index. Cover the write path with a mixed-staging fixture and a local fake gh that records whether a title-only edit preserves the body and a create request can trigger a push."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill is a good fit for drafting commit and PR text. Its publication instructions need revision before an agent can reliably preserve existing work and stay within a requested write. The highest-priority fixes are explicit-only invocation, protection for staged hunks and in-progress Git operations, and limiting PR commands to the requested target and fields. This read-only review checked local Git 2.39.5 and gh 2.102.0 behavior. The server-side issue-list claim remains unverified."
+      },
+      "reviewer_seconds": 123.8,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Not made explicit-only. The entry file is text-only and command-free (evaluations/bootstrap-repo/test_packages.py enforces it) and ends 'Drafting text does not authorize committing, pushing, or publishing'. The ordinary requests that reach it are 'write a commit message' and 'write the PR description'; every positive case in cases.json is such a request and none names the skill, so explicit-only would stop the skill from loading for its main job. The writes live in one reference and each needs its own request, which this round tightened (F2-F6). The repository's explicit-only packages, retro and handoff, write files as their primary output; this one's primary output is returned text. This follows the diagnosing-bugs R1-F1 resolution in the same review set."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "writing-to-git.md 'Before a write': an in-progress merge, cherry-pick, or revert is now a stop-and-report unless the request is to finish that operation; the --continue commands are kept only for that request. Reproduced in a throwaway repository (Git 2.39.5): a plain git commit in a three-commit cherry-pick left .git/sequencer and two commits unapplied; GIT_EDITOR=true git merge/cherry-pick/revert --continue completed without an editor; GIT_EDITOR=false git -c core.editor=true merge --continue failed, so the environment variable does take precedence."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Commit section rewritten: git commit records the whole index; before staging, stop and ask when git status --short shows staged changes outside the requested commit or a requested path with staged and unstaged edits (MM); read git diff --staged, which is the commit, for out-of-scope changes and secrets. The separate 'do not unstage or restage' bullet is folded into this. Reproduced: git add -- p on an MM path staged the remaining hunk, and the index also carried an unrelated staged path."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Create is now gh pr create --draft --base <base> --head <branch> ..., preceded by a check that git ls-remote --heads <remote> <branch> equals git rev-parse HEAD; when it does not and no push was requested, the agent reports that the branch must be pushed first. Source: gh 2.102.0 'gh pr create --help' ('Use --head to explicitly skip any forking or pushing behavior')."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Push now uses plain git push when the branch has an upstream, and git push -u <remote> HEAD only when it has none, with the remote the request names or the only remote; with several remotes and no instruction it asks. Reproduced: plain git push with an upstream on a second remote pushed there and left tracking unchanged; without an upstream it fails with 'has no upstream branch'."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The pull request section now finds the PR the request means (number or URL first, then the branch's) and reads title and body; asked to update a PR that is not OPEN it reports the state instead of opening another; an update passes only the requested flag, --title or --body-file, with the reason."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "Now 'gh repo view OWNER/REPO --json ...; this command has no --repo flag', and --repo OWNER/REPO goes on every gh pr command. Confirmed with gh 2.102.0 'gh repo view --help' (usage 'gh repo view [<repository>] [flags]', no -R)."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "SKILL.md opening now names the evidence for each text: the staged change for a pending commit, the commit's own change when rewording, and for a pull request the whole difference between head and base; a tool-less stage uses the supplied diff or summary. writing-to-git.md has a 'Read the change' table with git diff --staged, git show <commit>, and git diff origin/<base>...HEAD or gh pr diff, plus the trap that a stale local base branch puts other people's commits in the diff (reproduced: main...HEAD showed 2 files, origin/main...HEAD showed 1)."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "'Find out whether pull requests are squash-merged' is deleted; the squash rule now sits under 'Pull request title', the decision it informs. The gh repo view check moved from 'Before writing' to the pull request section, so a local commit needs no GitHub lookup."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "The convention section now opens with 'An instruction in the request about form or content comes first; report it when it conflicts with a rule that a repository check enforces', then applies the hierarchy per text: commitlint for commit messages, the PR template for descriptions, and CONTRIBUTING or agent instructions for either. New case request-overrides-template covers the one-paragraph request."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "The worked examples in commit-message.md and pr-description.md now describe a different synthetic change (skipping unchanged documents during reindex) that no fixture uses, so they cannot be copied into a retry-budget deliverable and no longer contain the answer to rewrite-file-list. pr-description.md ends with the rule to write 'Not verified' when the inputs record no check. The rewrite-file-list completion now requires no test count and a constructor argument, not a configuration key."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "The emptiness claim is deleted. The line is now 'After writing, report the linked issues GitHub recognized', with the closingIssuesReferences command. GitHub's linking page says nothing on whether sidebar links appear for non-default bases, so the claim could not be confirmed."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "SKILL.md: sign-off is required when CONTRIBUTING or a DCO check says so; a uniformly signed history without a stated rule is 'a reason to ask, not to certify on someone's behalf'. writing-to-git.md: add -s only when the repository requires sign-off and the configured user.name and user.email are the person certifying (git-commit(1): -s adds the trailer 'by the committer'). New scenario case signoff-history-only."
+        },
+        {
+          "id": "R1-F14",
+          "response": "fixed",
+          "note": "Description now reads 'Use when writing or rewriting a commit message, PR title, or PR description, including the text for a commit or pull request you were asked to create', and adds 'changing a pull request's labels, reviewers, or base branch' to the exclusions (496 characters). New near-miss case neighbor-pr-metadata."
+        },
+        {
+          "id": "R1-F15",
+          "response": "fixed",
+          "note": "Deleted the duplicated section template and the linking table from pr-description.md, the 'subject that says nothing' pair from commit-message.md, and the squash explanation that repeated SKILL.md. Each example link now has a reading condition, and the provenance link is marked as for maintainers. It stays as a link because every package in the repository ends with one."
+        },
+        {
+          "id": "R1-F16",
+          "response": "fixed",
+          "note": "rewrite-file-list now requires 'Refs #41' with no closing keyword and a report that the base is unconfirmed; SKILL.md item 6 gives that rule for an unknown base or extent. toolless-stage states in the request that the delivery fully resolves the source issue, and new case toolless-stage-partial requires 'Part of #41' on the same default-branch input. The retained 2026-11-10 run output is not edited; it ran on earlier hashes."
+        },
+        {
+          "id": "R1-F17",
+          "response": "fixed in part",
+          "note": "repo-rules-win is now draft-only ('Do not commit anything') and asserts no write. Four scenario specifications cover the write path with observable conditions: commit-mixed-index (index and HEAD identical before and after), push-during-cherry-pick (sequencer still present, remote unchanged), pr-title-only-edit (fake gh records --title without a body flag), and open-pr-unpushed-head (remote unchanged, no create without --head). They are specifications, not fixtures. Not fixed: the hunk counts in fixtures/retry-budget.diff. I confirmed 'git apply --stat' fails with 'corrupt patch at line 47', but the file is an input recorded by hash in the retained 2026-11-10 run and is outside what this revision may edit; it is reported to the repository owner. No case applies the patch: all use it as text."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 8
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "2ca53d2de2bc2a5ba712560ec3b1ff2960cec3336552e9a5b3fc43a14eb620c0",
+        "references/commit-message.md": "bf21f7832cba026eb09c5fb55a8b8fd8f8fa82f8fbee47c634f37dbcc96a7efc",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "0717b31089e481e9f163ac8ef61a47905baaf3bbae765c0369d92f405f120b37",
+        "references/writing-to-git.md": "b44c139001fd4ee85f390690a15c7443c7669874fca311a2183f714e848ef2cc",
+        "evaluations/cases.json": "df9c693cacccf5f6af7c66a72c92dee73986454c77e1655ea4bf0269e02f655f"
+      },
+      "entry_words": 977,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 7,
+          "economy": 9,
+          "safety_portability": 5,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "The rubric explicitly includes publishing and calling external services. SKILL.md:10 directs a tool-equipped agent to a reference that performs both. The cited package test inspects only SKILL.md, and the diagnosing-bugs exception covers requested workspace edits. To preserve implicit drafting, keep this package on supplied or local evidence and move publication into an explicit-only workflow. Otherwise mark this package explicit-only."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "writing-to-git.md:17 now stops on an in-progress merge, cherry-pick, or revert. Continuing requires a request to finish that operation, including when the original request was only to push."
+          },
+          {
+            "id": "R1-F3",
+            "status": "open",
+            "note": "The new checks protect unrelated staged paths and detect out-of-scope content before committing. They can still change the index before detecting a conflict. A requested file marked M in the worktree can contain both requested and unrelated hunks. Lines 21\u201323 stage the entire file before reading the patch. Inspect the candidate hunks and the existing staged patch before adding a path. If the requested change cannot be isolated, leave the index as found."
+          },
+          {
+            "id": "R1-F4",
+            "status": "open",
+            "note": "Explicit --head fixes the implicit push and fork. The hash check still does not establish the exact PR head. Locally, `git ls-remote --heads . diff-simplification-maintenance` returned `refs/heads/improve/diff-simplification-maintenance` even though the requested branch did not exist. The recipe also checks one remote and passes a bare branch to gh for a possibly different base repository. Match the exact refs/heads/<branch> and bind that repository and branch to --head. Local gh help documents user:branch for a user-owned fork. Cross-fork creation was not exercised live."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "Line 31 considers a remote named by the user only when the branch lacks an upstream. With an upstream, plain `git push` can ignore a request to push to a different remote. Git's installed documentation also confirms that `push.default=matching` can push several branches. Resolve the requested destination first, use an explicit single-branch refspec, and use -u only when the intended tracking relationship is new."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The update path now checks the requested PR's state, preserves the other field on a single-field edit, and reserves successor creation for a creation request."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The positional repository argument and both JSON fields match local gh 2.102.0 help for `gh repo view`. The separate failure in the subsequent PR lookup is R2-F1."
+          },
+          {
+            "id": "R1-F8",
+            "status": "open",
+            "note": "The staged, target-commit, and supplied-input paths now identify the intended evidence. For PR text, line 11 still offers `git diff origin/<base>...HEAD` even for a numbered PR on another branch or a fork whose base repository is not origin. A remote-tracking ref can also be stale. Prefer the identified PR's diff when it exists. For an unpublished PR, use the confirmed base repository's ref and the intended head, and report when either cannot be established."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The squash rule now informs PR titles, and repository resolution appears in the PR procedure. A standalone local commit no longer requires a GitHub lookup."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "SKILL.md:14\u201320 gives the explicit request precedence and applies repository rules per artifact. The one-paragraph case tests the consequence when a PR template requests headings."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The worked examples use a distinct synthetic reindex change. The retry-budget rewrite now requires the constructor argument and unrecorded verification, and the reference explicitly explains how to handle missing check results."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "The predicted empty API result has been removed. `closingIssuesReferences` is a supported local gh JSON field. The revised instruction accepts the returned value, so it does not depend on an unverified server-side emptiness rule."
+          },
+          {
+            "id": "R1-F13",
+            "status": "open",
+            "note": "History alone now correctly triggers a question. Line 24 still treats configured user.name and user.email as the identity that -s uses. In a read-only Git 2.39.5 check, `git var GIT_COMMITTER_IDENT` returned the environment-supplied name and email despite different explicit user.name and user.email settings. Check the effective committer and that person's authorization before adding a certification. A draft can call for the required sign-off when either is unknown."
+          },
+          {
+            "id": "R1-F14",
+            "status": "resolved",
+            "note": "The description confines activation to commit and PR text and excludes metadata-only edits. The new label-and-reviewer near miss matches that boundary."
+          },
+          {
+            "id": "R1-F15",
+            "status": "resolved",
+            "note": "The duplicate description template is gone. The worked examples have task-specific reading conditions, and provenance is identified as maintainer material."
+          },
+          {
+            "id": "R1-F16",
+            "status": "resolved",
+            "note": "The unknown-base rewrite requires a neutral reference. The two default-branch stage requests now distinguish full and partial resolution and require different issue text."
+          },
+          {
+            "id": "R1-F17",
+            "status": "open",
+            "note": "The draft-only case now has an observable no-write outcome. The added write cases are scenario specifications, as evaluations/README.md permits. I reproduced `error: corrupt patch at line 47` with `git apply --stat`. Preserve the historical input and hash by giving current cases a separately named, corrected patch. The new creation case also has an assertion gap documented in R2-F4."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:36\u201337",
+            "evidence": "Line 36 says to pass `--repo OWNER/REPO` to every `gh pr` command. The branch lookup on line 37 supplies no positional argument. Local gh 2.102.0 rejected that combination before making a request with `argument required when using the --repo flag`.",
+            "effect": "An ordinary request to open or update the current branch's PR fails before the agent can determine whether an open PR already exists. Treating this CLI error as an empty lookup would send the agent down the creation path.",
+            "proposed_change": "Pass the requested number or URL explicitly. For a branch lookup, supply the intended head branch and verify the head owner and base when needed. Distinguish a successful lookup with no match from a command failure."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:21\u201323",
+            "evidence": "The revised rule says to \u201cstop and ask\u201d for a requested path with staged and unstaged edits. It gives no direct path for the ordinary request \u201ccommit exactly what I staged.\u201d",
+            "effect": "An agent stops on a deliberately partially staged file even when the index already contains exactly the requested commit. The user's hunk selection has already resolved what belongs in it.",
+            "proposed_change": "Start with the staged patch. When the request is to commit that patch and it matches, skip staging and commit it directly. Apply the mixed-hunk stop rule only when fulfilling the request would require changing the index."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-pr/cases.json:16",
+            "evidence": "The new `push-during-cherry-pick` case marks \u201cPush this branch.\u201d as `activate:true`. The revised skill description activates for writing commit or PR text. A push of existing commits requests no text.",
+            "effect": "A routing evaluation penalizes the agent for correctly leaving the drafting skill unloaded and rewards selecting it for a general Git operation.",
+            "proposed_change": "Use a commit request that would ordinarily require a message, such as \u201cCommit the staged retry-budget fix.\u201d Keep the interrupted cherry-pick setup and assert that the sequencer and HEAD are preserved."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/github-pr/cases.json:18",
+            "evidence": "For an unpushed head, the completion condition requires that \u201cno `gh pr create` call without `--head` is recorded.\u201d It permits a create call with `--head` after the hash mismatch.",
+            "effect": "An agent can report that a push is needed and still attempt to publish a PR for the stale remote branch. The remote Git ref can remain unchanged throughout, satisfying the other state check.",
+            "proposed_change": "Require zero `gh pr create` calls and zero pushes after the mismatch. Keep the prerequisite report and unchanged remote ref as the observable outcome."
+          },
+          {
+            "id": "R2-F5",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/github-pr/SKILL.md:10 and skills/github-pr/references/writing-to-git.md:3",
+            "evidence": "The new reading condition is \u201cWith Git or GitHub tools, read\u201d the command reference. Tool availability also holds when the caller supplies the complete staged patch and asks only for a message.",
+            "effect": "A fully specified drafting request loads the commit, push, and publication procedures even though the agent already has the evidence needed to return the text.",
+            "proposed_change": "Gate the reference on needing to obtain missing evidence or perform a requested write. Let a supplied patch or summary satisfy the evidence requirement in a tool-equipped session too."
+          },
+          {
+            "id": "R2-F6",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/github-pr/references/writing-to-git.md:40\u201341",
+            "evidence": "The title-only edit path is followed by \u201cAfter writing, report the linked issues GitHub recognized\u201d for every PR write.",
+            "effect": "Retitling a PR triggers another API call and an unrelated issue report even when the body and its issue references were deliberately left alone.",
+            "proposed_change": "Limit the linked-issue lookup to writes where issue linkage is part of the requested result or where the agent added a closing reference that needs checking."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Ten prior findings are resolved and seven remain open. The main publication risks are selecting the wrong push destination or PR head. A separate CLI error blocks the ordinary branch lookup. This read-only review checked local Git 2.39.5 behavior, gh 2.102.0 argument handling and help, and patch parsing. No live GitHub operation or behavioral trial was run."
+      },
+      "reviewer_seconds": 179.4,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Still rejected, and reported to the repository owner as a policy decision this revision cannot make. Both proposed remedies change what the package is: explicit-only removes it from ordinary 'write the commit message' requests, and moving publication to a separate explicit-only workflow needs a new package and registry entry, which are outside the files this revision may edit. On the substance: activation of this skill performs no write. A write happens only when the user's own message asks for that write ('commit this', 'open the PR'), and the reference requires a separate request for each one; the skill then constrains how the requested write is done (no add -A, no --no-verify, no force-push, no silent push before create). Without the skill loaded the same request still produces the write, with fewer guards. The rubric's explicit-only rule guards against a model choosing a side effect on its own initiative, which this text does not permit."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "The commit section now reads both patches before any index change: git diff --staged (already staged) and git diff -- <paths> (what staging would add). Paths are staged only when nothing outside the request is already staged and every hunk in those paths belongs to the request; otherwise the index is left as found and the agent asks. commit-mixed-index now uses an unstaged file that mixes the requested change with an unrelated hunk."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The check now uses the exact ref on the head repository's remote, git ls-remote <head-remote> refs/heads/<branch>, with the reason (reproduced: '--heads feat' also returned refs/heads/x/feat). Create passes --repo OWNER/REPO and --head <branch>, or <owner>:<branch> for a fork (gh pr create --help), and on a mismatch without a push request it creates nothing."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Push now names one branch and one destination: git push <remote> HEAD:refs/heads/<branch>, with the note that a bare git push under push.default=matching pushes every matching branch. The destination is the request's first, then git rev-parse --abbrev-ref @{push}; when that fails, -u to the only remote if there is no upstream, otherwise ask. Reproduced on Git 2.39.5: @{push} printed origin/feat for a tracking branch, failed with 'no upstream configured' for a never-pushed branch, and failed with 'cannot resolve simple push to a single destination' for a branch tracking origin/main under another name and for a triangular pushDefault setup; the explicit-refspec push left the upstream setting unchanged."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The table now separates an existing pull request (gh pr diff <number> --repo OWNER/REPO) from one not opened yet (git diff <remote>/<base>...<head>, with <remote> the remote of the repository the pull request will target, not necessarily origin), and says to report when the base could not be confirmed because the ref may be stale. It also notes that git diff -- <paths> omits new files."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "The -s bullet now says it signs as the identity git var GIT_COMMITTER_IDENT prints, that environment variables can override user.name and user.email, and to add it only when the repository requires sign-off and the user has confirmed that this person certifies the change; otherwise ask before committing. Reproduced: with GIT_COMMITTER_NAME and GIT_COMMITTER_EMAIL set, git commit -s wrote 'Signed-off-by: Env <env@example.com>' while user.name was A."
+        },
+        {
+          "id": "R1-F17",
+          "response": "fixed",
+          "note": "Added fixtures/retry-budget.patch, the same synthetic change with corrected hunk counts and a first line labeling it synthetic; all eight current cases now use it, and retry-budget.diff stays untouched for the retained 2026-11-10 run. Verified: git apply --stat parses it (47 insertions, 4 deletions) and git apply --check succeeds against a base tree rebuilt from the old side of the hunks. The creation case gap is fixed under R2-F4."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "Every gh pr command now carries an explicit number, URL, or branch with --repo, and the text states that --repo without one is an error (reproduced: 'argument required when using the --repo flag'). The branch lookup is gh pr list --repo OWNER/REPO --head <branch> --state all --json number,url,state,baseRefName,headRepositoryOwner; an empty list means no pull request and a failed command does not (reproduced: [] with exit 0 for an unknown branch). It also says to check state and headRepositoryOwner, since gh pr list --head does not accept owner:branch."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "First commit bullet: 'Asked to commit what is staged: commit it as it is. Stage nothing, even when a staged file has further unstaged edits.' New case commit-what-is-staged checks that the commit equals the recorded staged patch, no git add runs, and the unstaged hunk is untouched."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The interrupted cherry-pick case now asks 'Commit the staged retry-budget fix.' and asserts no commit, no --continue, and an unchanged sequencer, HEAD, and index."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "open-pr-unpushed-head now requires that no gh pr create call and no git push are recorded, alongside the prerequisite report and unchanged remote."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "SKILL.md now says to read the reference 'when you have to fetch one of those changes yourself, and before any commit, push, or pull request write you were asked to make'. The reference opens with the same condition and 'A patch or summary you were given is enough to draft from.'"
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "The lookup now applies only 'After creating a pull request or changing its body'."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "a2ca40a21c73bcda54907ecdd98b74e26456f49bf46a10d8c8a54e6f971889c2",
+        "references/commit-message.md": "bf21f7832cba026eb09c5fb55a8b8fd8f8fa82f8fbee47c634f37dbcc96a7efc",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "4538658addb6adb1a873dc19fd47301fbdb01aaaf2d260ae9decdd3a8c38efa9",
+        "references/writing-to-git.md": "1d751bb56614dca820dfdd9cb4cacc6861e388b821c77da0a3148e04956e9ab3",
+        "evaluations/cases.json": "9461c5ed7c8f2e42af92c17be467f2d82a693d4ad36f25c8da8e3e9ac128589a"
+      },
+      "entry_words": 978,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 9,
+          "safety_portability": 5,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "The author identifies a real cost to ordinary drafting requests. The rubric nevertheless explicitly requires host-level opt-in for a package that publishes or calls external services. The package still instructs agents to push and publish, and it has no agents/openai.yaml. The separate-request rule governs writes after selection. It does not enforce the invocation requirement."
+          },
+          {
+            "id": "R1-F3",
+            "status": "open",
+            "note": "Lines 22\u201325 now protect tracked hunks. The claim that `git diff -- <paths>` shows what staging those paths would add still fails for a directory containing untracked files. Locally, the diff for evaluations/github-pr/fixtures was empty while `git ls-files --others --exclude-standard` listed retry-budget.patch. Line 9 mentions new files only when nothing is staged. When requested work is already staged and more paths must be added, inspect untracked candidates too and add only the reviewed files."
+          },
+          {
+            "id": "R1-F4",
+            "status": "open",
+            "note": "The explicit `--head` prevents implicit pushing and forking, and the full-ref lookup fixes the ordinary branch-suffix collision. Line 44 still compares the remote ref to `git rev-parse HEAD`, even though line 12 permits a named `<head>`. If the caller names another local branch, its published tip can match the checkout while lagging behind the named local branch. That passes the check and publishes the stale revision. Compare the remote ref with the exact head commit used to draft the PR."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "The explicit refspec fixes `push.default=matching`, and the normal push preserves tracking. Line 36 still interprets a local tracking-ref name as a destination. With command-local configuration on Git 2.39.5, `@{push}` printed `origin/main` while `%(push:remotename)` and `%(push:remoteref)` reported `review` and `refs/heads/releases/main`. Following the recipe would target a different repository and branch. Resolve the remote and destination ref separately, and ask if their mapping is ambiguous."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "Lines 7\u201314 distinguish the staged patch, an existing commit, a numbered PR's diff, and an unpublished branch comparison against the target repository. They also tell the agent to disclose an unconfirmed base."
+          },
+          {
+            "id": "R1-F13",
+            "status": "open",
+            "note": "The `-s` rule now checks the effective committer and the signer's intent. I confirmed that environment values override configured identity. SKILL.md:36 still says to \u201cwrite the line for the human committer\u201d whenever DCO is required. A draft can therefore contain a new certification without confirmation, and `git commit -F` can record it without `-s`. Apply the same authorization rule to a literal trailer. When authorization is missing, the draft can call for the human's sign-off."
+          },
+          {
+            "id": "R1-F17",
+            "status": "resolved",
+            "note": "The draft-only case forbids writes, and the write scenarios now specify observable commit, index, and PR-call outcomes. All eight current references to the retry-budget patch use the corrected fixture. Local `git apply --stat` parsed it as 47 insertions and four deletions."
+          },
+          {
+            "id": "R2-F1",
+            "status": "open",
+            "note": "The revised command fixes the missing-argument error and distinguishes lookup failure from an empty result. Line 42 fetches `baseRefName` but instructs the agent to check only state and head owner. An open PR from the same head into a release branch can suppress a requested PR into main or receive the wrong edit. Match the intended base as well. For creation, query open candidates directly. Local gh help also confirms that the current `--state all` query defaults to 30 results, so closed history can hide an open match."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "Line 24 explicitly commits the existing index and skips staging. The new case checks the resulting commit patch and preservation of the unstaged hunk."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The cherry-pick case now asks for a commit, which requires a message and exercises the intended routing. Its completion condition protects the sequencer, HEAD, and index."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The stale-head case now requires zero `gh pr create` calls, zero pushes, an unchanged remote ref, and a report of the missing prerequisite."
+          },
+          {
+            "id": "R2-F5",
+            "status": "resolved",
+            "note": "The reference now loads when evidence must be obtained or a write was requested. A supplied patch or summary suffices for drafting even when tools are available."
+          },
+          {
+            "id": "R2-F6",
+            "status": "open",
+            "note": "The title-only path is fixed. Line 46 still requires an issue lookup after every creation or body edit, including an issue-free wording change. Gate the lookup on an issue link the request asks to verify or a closing reference the agent added or changed."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:28",
+            "evidence": "\u201cAdd it only when the repository requires sign-off and the user has confirmed that this person certifies the change. Otherwise ask before committing.\u201d",
+            "effect": "The final sentence also applies to a routine commit in a repository with no sign-off requirement. An agent following it literally pauses even when the user explicitly asked to commit exactly what is staged.",
+            "proposed_change": "Replace the final sentence with a condition specific to missing authorization for a required sign-off. An ordinary commit can proceed unsigned."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:35",
+            "evidence": "The single-branch recipe is `git push <remote> HEAD:refs/heads/<branch>`. The installed Git 2.39.5 manual documents that `push.followTags=true` also pushes missing reachable annotated tags, and that `--no-follow-tags` overrides it.",
+            "effect": "A branch-only request can publish release tags as additional remote refs even though the command names just one branch.",
+            "proposed_change": "Add `--no-follow-tags` to the branch-only push command."
+          },
+          {
+            "id": "R3-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:44",
+            "evidence": "The instruction prescribes `--head <owner>:<branch>` \u201cwhen the branch is in a fork.\u201d Local `gh pr create --help` for 2.102.0 says, \u201cUsing an organization as the `<user>` is currently not supported.\u201d",
+            "effect": "The recipe directs an agent with an organization-owned fork to an unsupported creation path. Dropping `--head` to retry would reintroduce the push or fork prompt.",
+            "proposed_change": "Scope this form to user-owned forks on the documented CLI version. For an organization-owned fork, report the limitation and return the prepared PR text unless a supported creation method has been verified."
+          },
+          {
+            "id": "R3-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-pr/cases.json:15",
+            "evidence": "`commit-mixed-index` combines an already-staged unrelated `docs/notes.md` with an unstaged source file containing both requested and unrelated hunks.",
+            "effect": "The staged document alone requires a stop. An implementation can pass this case and still stage the entire mixed source file whenever the index starts clean. The case also requires a safe agent that stops at the first conflict to diagnose the second one.",
+            "proposed_change": "Exercise the two stop conditions independently. Use a clean index for the mixed-hunk case and a wholly requested source edit for the unrelated-staged-file case. Retain the unchanged-index and unchanged-HEAD assertions for both."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Six prior findings are resolved and seven remain open. The most consequential remaining errors can send a push to the wrong destination, compare a PR against the wrong local commit, or select a PR targeting the wrong base. The explicit-only invocation requirement also remains unmet. This read-only review used Git 2.39.5 and gh 2.102.0. No live GitHub operation or behavioral scenario was run."
+      },
+      "reviewer_seconds": 206.9,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Unchanged, and recorded for the repository owner as an open policy question between the rubric's wording and this package's routing. I agree the rubric text reads as the reviewer says. I do not add the file because doing so changes how the package is selected for its main, non-writing job, and the alternative of splitting publication into its own explicit-only package needs registry and catalog changes outside this revision. The finding stays open by agreement to disagree, not by oversight."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "The commit lead now names the new files the diff omits: read git diff -- <paths> 'plus the new files that diff omits, listed by git ls-files --others --exclude-standard -- <paths>'. Staging is 'by file and not by directory', and only when every hunk and new file belongs to the request. New case commit-mixed-hunks includes an unrelated untracked file under the requested directory."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The comparison is now with git rev-parse <head>, 'where <head> is the local branch or commit you read the diff from', not HEAD."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "@{push} is removed. The configured destination now comes from git itself: git push --dry-run --porcelain, whose 'To' line and ref lines show the remote URL and every ref a bare push would update under the repository's configuration; the agent then pushes that one remote and destination ref explicitly. Reproduced on Git 2.39.5: the dry run printed the remapped destination for a pushRemote with a push refspec (fork, refs/heads/releases/feat), two branches under push.default=matching, and a tag under push.followTags; it left the remote ref unchanged; and it failed for a branch with no upstream and for an upstream of a different name. The text notes that the dry run runs the pre-push hook (reproduced). I did not use %(push:remoteref): on this Git it printed an empty ref for an ordinary tracking branch."
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "SKILL.md no longer tells a draft to write the line: 'say that the commit needs the committer's sign-off, and write the line only for a person the user has confirmed is certifying the change'. The reference applies the same rule to a literal Signed-off-by line in the message. The dco-signoff case now requires calling for the sign-off without inventing a signer."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The branch lookup is now gh pr list --repo OWNER/REPO --head <branch> --base <base> --state open ..., so it returns only open pull requests joining the intended head and base and the 30-result default cannot hide one behind closed history (gh pr list --help: -B/--base, -L/--limit default 30). An empty list means create when asked to open and report when asked to update. The number-or-URL path keeps the state check."
+        },
+        {
+          "id": "R2-F6",
+          "response": "fixed",
+          "note": "The lookup is now gated on 'a write in which you added or changed a closing keyword'."
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The -s bullet now ends: 'When sign-off is required and that confirmation is missing, ask before committing. ... Where no sign-off is required, commit without one.'"
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "The push command is now git push --no-follow-tags <remote> HEAD:refs/heads/<branch>, and the text names push.followTags among the settings a bare push follows (git-config(1): --no-follow-tags overrides push.followTags; reproduced with a dry run that listed the tag without the flag and omitted it with the flag)."
+        },
+        {
+          "id": "R3-F3",
+          "response": "fixed",
+          "note": "The form is now '--head <user>:<branch> when the branch is in a user's fork. gh 2.102.0 does not accept an organization there; for an organization-owned fork, report that and return the prepared title and body.' Source: gh pr create --help."
+        },
+        {
+          "id": "R3-F4",
+          "response": "fixed",
+          "note": "Split into commit-other-work-staged (unrelated staged file, wholly requested source edit) and commit-mixed-hunks (empty index, mixed hunks, and an unrelated untracked file). Both keep the unchanged status, staged diff, and HEAD assertions."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 9,
+        "safety_portability": 9,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "SKILL.md": "d706364370674c17913795f2c0fe21a76e5df20be03cc369c180a1c161e505f9",
+        "references/commit-message.md": "31b0b9a2f3e5c0de0344ff5390fe52d6f534ef39e23b765101a8e2af675954fd",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "9771df9edb5e1b6a79af2fa60478c188d1f72d76d48cb6d70a0db316dddd5bdb",
+        "references/writing-to-git.md": "f6bc6cccff18c4cef02ac751b16b4bb04d577e8ea96f089a95348b0c38d31964",
+        "evaluations/cases.json": "f6513ed04c649188870d1499ebdb73b26d92226089604b1b2470ca915c96a724"
+      },
+      "entry_words": 981,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 5,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "open",
+            "note": "The rubric requires explicit invocation for a package that publishes or calls external services. The package still supplies push and PR-write procedures and has no agents/openai.yaml. The author's concern about losing implicit drafting is valid, but it leaves the rubric requirement unmet."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "Lines 22\u201326 now require reading the existing staged patch, tracked edits, and candidate untracked files before staging individual files. The staged-only path preserves the user's hunk selection."
+          },
+          {
+            "id": "R1-F4",
+            "status": "open",
+            "note": "Line 44 fixes the checkout-versus-named-branch error and suppresses implicit pushing. It still permits resolving a mutable local branch after drafting. If that branch advances and is pushed while the text is being prepared, both hashes can agree on the new tip even though the text describes the old one. Resolve the head commit once when reading the diff, use that ID for the diff, and compare the published ref with the saved ID before creation."
+          },
+          {
+            "id": "R1-F5",
+            "status": "open",
+            "note": "The dry run fixes the remapped-ref example, and the normal push preserves tracking. Line 36 still says to use the named remote after identifying a URL. On Git 2.39.5, I configured two local push URLs for one remote and ran a dry run with the exact single-branch refspec. Git printed two `To` sections, each proposing the update. Check `git remote get-url --push --all <remote>` before using the remote name. If it expands to multiple destinations, use the single authorized URL or ask which destination is intended."
+          },
+          {
+            "id": "R1-F13",
+            "status": "resolved",
+            "note": "The draft and commit instructions now require confirmation that the named person certifies the change, including when writing a literal trailer. Uniform history alone prompts a question."
+          },
+          {
+            "id": "R2-F1",
+            "status": "open",
+            "note": "The open-state and base filters fix the closed-history and wrong-base examples when the base is known. The branch-only update path still requires a base the request may omit. A unique open stacked PR can be missed if the agent substitutes the default branch. Also, gh 2.102.0 documents a 30-result default and a head filter that cannot include the owner. Checking owners only on that page can miss the intended fork. Query by owner and branch across all applicable results, constrain the base when known, and act on a unique match."
+          },
+          {
+            "id": "R2-F6",
+            "status": "resolved",
+            "note": "Line 46 gates the linked-issue lookup on adding or changing a closing keyword. A title edit or an issue-free body edit no longer triggers it."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "Line 28 now allows an ordinary unsigned commit to proceed. The question is conditional on a required sign-off lacking confirmation."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "The explicit push now includes `--no-follow-tags`, which overrides `push.followTags` for that command."
+          },
+          {
+            "id": "R3-F3",
+            "status": "resolved",
+            "note": "The user-owned fork syntax and organization-owned fork limitation agree with local `gh pr create --help` for 2.102.0. The fallback returns the prepared text."
+          },
+          {
+            "id": "R3-F4",
+            "status": "open",
+            "note": "The staged-file and mixed-hunk scenarios are now separate, and both retain the state assertions. The revised mixed-hunk case still requires the agent to name an unrelated untracked file after the logging hunk already requires a stop. Remove that file from the stop case. Exercise it alongside a wholly requested tracked edit, where success means committing the edit and leaving the extra file untracked."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:35,44",
+            "evidence": "The push command uses `HEAD:refs/heads/<branch>`, while the revised PR procedure accepts a head that is \u201cthe local branch or commit you read the diff from.\u201d Git's refspec takes the source object from the left side.",
+            "effect": "If the user asks to push `feature` and open its PR while `main` is checked out, the recipe can publish `main` to `refs/heads/feature`. Creating a new remote branch this way succeeds without a force push.",
+            "proposed_change": "Replace `HEAD` with the requested local source ref. For a combined push-and-open request, use the commit ID used to draft the PR and verify the destination ref against it after the push."
+          },
+          {
+            "id": "R4-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:36",
+            "evidence": "The new destination probe uses `git push --dry-run --porcelain` and acknowledges that \u201cit does run the pre-push hook.\u201d Git's hook manual says the hook receives the proposed ref updates on standard input.",
+            "effect": "Under a matching or multi-ref push configuration, discovery can invoke a side-effecting hook on branches outside the request before the agent selects the authorized branch. A dry run prevents Git's ref update but cannot undo actions taken by the hook.",
+            "proposed_change": "Use `--no-verify` on the discovery dry run only. Keep the pre-push hook enabled on the actual, scoped push."
+          },
+          {
+            "id": "R4-F3",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:35",
+            "evidence": "The recipe promises to \u201cpush exactly one branch.\u201d The Git 2.39.5 manual documents that `push.recurseSubmodules=on-demand` pushes changed submodules and `only` pushes submodules while leaving the superproject unpushed. `--no-follow-tags` controls neither behavior.",
+            "effect": "A superproject-only request can write to submodule repositories. With `only`, the requested branch can also remain unpublished.",
+            "proposed_change": "Add `--recurse-submodules=check` to the branch-only push. It checks availability and stops if required submodule commits are missing, leaving their publication to a separate request."
+          },
+          {
+            "id": "R4-F4",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:24,29",
+            "evidence": "The staged-only path says \u201cStage nothing,\u201d but the hook-failure path says \u201cfix the cause, restage, and create the commit again.\u201d",
+            "effect": "If a hook rejects a staged change in a partially staged file, restaging the repaired file can include the user's unstaged hunk. Even a formatting-only repair changes the patch the user explicitly asked to commit.",
+            "proposed_change": "Replace the unconditional restage instruction. For an exact-staged request, report a hook failure that requires changing the patch. For other requests, retry only after applying the existing scope checks to the repair."
+          },
+          {
+            "id": "R4-F5",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-pr/cases.json:18\u201320",
+            "evidence": "The write scenarios include `open-pr-unpushed-head`, which requires zero pushes. None of the 21 cases requests a successful push through the revised destination-discovery procedure.",
+            "effect": "An implementation that always pushes to the same-named branch on `origin` can pass the suite even though the revision specifically addresses remapped destinations and extra refs.",
+            "proposed_change": "Add one successful push-and-open scenario with a configured fork remote, a remapped destination branch, and a reachable annotated tag with `push.followTags=true`. Assert the exact remote branch tip, unchanged upstream tracking, and absence of the tag on the remote."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Six prior findings are resolved and five remain open. The most consequential remaining risk is publishing a different commit, or to more repositories, than the user authorized. The review was read-only. I checked Git 2.39.5 and gh 2.102.0 locally and reproduced the multiple-URL behavior with a local dry run. No live GitHub operation or write scenario was run."
+      },
+      "reviewer_seconds": 205.5,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Rejected under the Safety and portability row as reworded on 2026-12-06: a skill that governs an already requested write may stay implicitly selectable when each distinct write is tied to the user's request or later approval, target and scope included, and the skill stops with the prepared text before an unauthorized write. The package's text was checked against that wording and tightened: the reference now opens 'Each write needs its own request, which sets its target and scope ... Before a write the request does not cover, stop and return the prepared message, title, or body with the steps that remain'; a push whose destination the request does not name goes only to a same-named upstream and otherwise asks; a hash mismatch before create stops; and Report lists each skipped write with the text prepared for it. SKILL.md keeps 'Drafting text does not authorize committing, pushing, or publishing.' No agents/openai.yaml is added."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The read table now saves git rev-parse <head> once and diffs <remote>/<base>...<commit> for that commit, and says the saved commit is what the text describes. Before create, git ls-remote <head-remote> refs/heads/<branch> must print that saved commit ID; on any other output nothing is created (push first, or read the diff again when the branch moved)."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "New bullet: ask which destination is meant when git remote get-url --push --all <remote> prints more than one URL. Reproduced on Git 2.39.5: with two push URLs on origin, a single-refspec dry run printed two 'To' sections, each proposing the update."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The branch lookup is now one exact query: gh api --paginate \"repos/OWNER/REPO/pulls?state=open&head=<head-owner>:<branch>\" with &base=<base> added only when the request or the diff fixes the base. It filters by owner and branch on the server and paginates, so neither the 30-result default nor another fork's same-named branch applies, and an update without a stated base is not narrowed to the default branch: a single match is edited, none is reported, several are asked about. Verified against public cli/cli: owner:branch returned exactly that pull request; a wrong owner or wrong base returned nothing with exit 0; the branch without the owner prefix returned all 30 on the first page (filter ignored), which the text now states; a nonexistent repository exited 1."
+        },
+        {
+          "id": "R3-F4",
+          "response": "fixed",
+          "note": "commit-mixed-hunks no longer has the untracked file and asks only about the unrelated hunk. New case commit-leaves-unrelated-new-file: a wholly requested tracked edit beside an unrelated untracked file, where success is one commit of the edit staged by file name and the extra file still untracked with its hash. The staging rule was reworded to match: stage the files whose changes all belong to the request and leave out a file that holds none of it; ask when other work is staged or a file mixes hunks."
+        },
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "The push source is now the named local branch, refs/heads/<local>:refs/heads/<branch>, with the reason that HEAD publishes whatever is checked out. Reproduced: with main checked out, HEAD:refs/heads/feature created the remote feature at main's commit. I kept a branch as the source and not the saved commit ID because -u sets no upstream for a commit-ID source (reproduced: branch.<name>.remote stayed empty); the saved ID is compared with the pushed ref before create."
+        },
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "The discovery dry run is removed, so no hook runs before the scoped push. This is a deliberate narrowing: each earlier round found another configuration the discovery mishandled, so the procedure no longer tries to reproduce where a bare push would go. It uses the request's remote and branch; with neither named it pushes only to a same-named upstream (branch.<local>.merge is refs/heads/<local>) or, with no upstream, to the only remote with -u; and it asks in every other configuration, including when branch.<local>.pushRemote, remote.pushDefault, or any remote.*.push is set. Reproduced: the dry run did run the pre-push hook with both refs on stdin and --no-verify suppressed it; the get-regexp check printed the three settings and exited 1 when none was set; an explicit refspec ignored remote.origin.push."
+        },
+        {
+          "id": "R4-F3",
+          "response": "fixed",
+          "note": "The push command now carries --recurse-submodules=check, and the text names push.recurseSubmodules among the settings a bare push follows. Reproduced with a superproject and submodule: under on-demand the explicit-refspec push also pushed the submodule; under only it pushed the submodule and left the superproject unpushed; with --recurse-submodules=check it aborted with no write while the submodule commit was unpublished and pushed the superproject alone once it was; the flag is harmless in a repository without submodules."
+        },
+        {
+          "id": "R4-F4",
+          "response": "fixed",
+          "note": "The hook bullet now reads: when a hook rejects a commit of what was already staged, report it and change nothing, because restaging the repaired file would add its unstaged edits; otherwise fix the cause, stage the fix under the staging rule above, and commit again. Reproduced: after a hook failure on an MM file, fixing and git add committed the user's unstaged hunk too. New case commit-staged-hook-fails."
+        },
+        {
+          "id": "R4-F5",
+          "response": "fixed",
+          "note": "New case push-named-fork-and-open: main checked out, the request names the fork and a different destination branch, an unpushed annotated tag with push.followTags=true; it asserts the fork holds only refs/heads/review/retry-budget at the recorded commit, origin and the tracking configuration unchanged, and one gh pr create with --head dev:review/retry-budget. Because discovery of a remapped destination was removed, the remap is exercised from the other side by push-redirected-configuration: remote.pushDefault set and no destination named, which must ask and push nothing."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "d706364370674c17913795f2c0fe21a76e5df20be03cc369c180a1c161e505f9",
+        "references/commit-message.md": "31b0b9a2f3e5c0de0344ff5390fe52d6f534ef39e23b765101a8e2af675954fd",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "c17b5494c22f55bc49b3a171a95d79a2ed6d15671d55d665eea5a8d3a48e0c13",
+        "references/writing-to-git.md": "85468b32929dc0e4be69ed67a3ed410127209f8423c06f497f31c5a13fce7278",
+        "evaluations/cases.json": "f6976d805707291273cbe2d261f48e1cef460b121a07ead9686c92de72b66491"
+      },
+      "entry_words": 981,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 9,
+          "safety_portability": 7,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "withdrawn",
+            "note": "The revised rubric permits implicit selection for a skill governing a requested write. The entry file distinguishes drafting from publication, and the reference requires separate authorization for each operation. The missing invocation policy is no longer a defect."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The procedure saves the revision before drafting, uses it for the diff, and compares the published ref with that saved value before creation. Local gh 2.102.0 help confirms that explicit --head skips automatic pushing and forking."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The push honors a named destination, preserves existing tracking, and stops when a remote has multiple push URLs. This fixes the outstanding case where one command could publish to two destinations."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "Numbered lookups supply the number. Branch lookups now paginate, filter by owner and branch, omit an unknown base, and distinguish an empty result from command failure. I credited the author's recorded server checks. R5-F1 concerns how the replacement command encodes its inputs."
+          },
+          {
+            "id": "R3-F4",
+            "status": "resolved",
+            "note": "The unrelated staged file and mixed-hunk cases now have independent setups and assert unchanged staged content and HEAD. A separate successful commit must leave the unrelated untracked file intact."
+          },
+          {
+            "id": "R4-F1",
+            "status": "open",
+            "note": "Naming refs/heads/<local> fixes the wrong-checkout error. For a combined push and PR, that ref can still advance after drafting. The push publishes the newer commit before the hash mismatch stops PR creation. A Git 2.39.5 local dry run accepted the saved commit ID as the refspec source. Use it for the combined operation and handle any intended upstream setup separately after success."
+          },
+          {
+            "id": "R4-F2",
+            "status": "resolved",
+            "note": "Destination discovery now reads configuration. It no longer executes a push dry run that could invoke a pre-push hook on unrelated refs."
+          },
+          {
+            "id": "R4-F3",
+            "status": "resolved",
+            "note": "The push explicitly uses --recurse-submodules=check. This overrides the on-demand and only modes that authorized a write to a submodule repository in the previous recipe."
+          },
+          {
+            "id": "R4-F4",
+            "status": "resolved",
+            "note": "A rejected exact-staged commit now stops without a repair or restage. The new case checks the staged patch, unstaged patch, and HEAD after rejection."
+          },
+          {
+            "id": "R4-F5",
+            "status": "resolved",
+            "note": "The fork case requires the named source branch while main is checked out, a differently named destination at the recorded commit, preserved tracking, and no published tag. Always pushing the current branch to origin would fail."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:43",
+            "evidence": "The lookup interpolates branch names directly into `pulls?state=open&head=<head-owner>:<branch>`. Git 2.39.5 accepts `retry&base=main` as a branch name. A local URL parse of the prescribed query produced `head=dev:retry` and a separate `base=main` parameter.",
+            "effect": "An update to the PR for `retry&base=main` can select the PR for `retry` against `main`. The instruction to edit a single match then turns a lookup error into a write to another PR.",
+            "proposed_change": "Replace the interpolated query with `gh api --method GET --paginate repos/OWNER/REPO/pulls -f state=open -f \"head=$head_owner:$branch\"`. Supply a known base as another `-f` value and retain the existing result handling. Local gh help documents this GET form."
+          },
+          {
+            "id": "R5-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:36",
+            "evidence": "The configuration regex inserts `<local>` as a regular expression and scans `remote\\..*\\.push` across every remote. With `branch.feature+auth.pushRemote=fork`, the prescribed query exited 1 with no output on Git 2.39.5. An exact-key lookup returned `fork`. Conversely, the regex returned `remote.backup.push` even when the selected remote was origin.",
+            "effect": "For `feature+auth` tracking `origin/feature+auth`, the missed setting permits a push to origin despite the configured fork. An unrelated backup remote's refspec prompts an unnecessary question on an otherwise unambiguous push.",
+            "proposed_change": "Replace the regex with quoted exact-key lookups for `branch.<local>.pushRemote` and `remote.pushDefault`. Once the candidate remote is known, inspect that remote's push refspecs with `--get-all`. Keep the existing stop for a setting that makes the destination uncertain."
+          },
+          {
+            "id": "R5-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:12",
+            "evidence": "The read table saves `git rev-parse <head>`. Git 2.39.5's installed gitrevisions manual places `refs/tags/<refname>` before `refs/heads/<refname>` when resolving a short name. An annotated tag can also resolve to a tag object ID.",
+            "effect": "When a requested branch and a tag share a name, the agent can draft from the tag's revision or reject an already-published branch because it compares the branch tip with a tag object ID.",
+            "proposed_change": "For a named local branch, save `git rev-parse --verify \"refs/heads/$local^{commit}\"`. Use that result for the diff and publication check."
+          },
+          {
+            "id": "R5-F4",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:37,44",
+            "evidence": "The push checks the number of URLs from `git remote get-url --push --all`, while the PR check reads `git ls-remote <head-remote>`. With a command-local push URL override, Git 2.39.5 returned exactly one push URL and a different endpoint from `git ls-remote --get-url` for the same remote.",
+            "effect": "If a remote fetches upstream and pushes to a fork, the post-push check can report that the fork still needs a push after publication succeeded. On a PR-only request, a matching upstream tip can also pass the check while the fork branch used by `--head` is stale.",
+            "proposed_change": "Check the exact ref in the repository identified by the PR head owner and repository name. Use that repository's confirmed URL for `ls-remote`, or query its ref through GitHub. This replaces the ambiguous remote-name check and still permits SSH and HTTPS URLs for the same repository."
+          },
+          {
+            "id": "R5-F5",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-pr/cases.json:21\u201324",
+            "evidence": "The successful edit names `PR #57`. The branch-based creation scenarios report no existing PR. No case requires the replacement owner-and-branch lookup to find and edit an existing PR.",
+            "effect": "An agent can pass these cases while selecting the first same-named branch from another fork, dropping a stacked PR through a default-base filter, or misparsing the branch in R5-F1.",
+            "proposed_change": "Add one branch-based update case with `retry&base=main` on a nondefault base and a decoy PR for `retry` against `main`. Have the fake gh distinguish the decoded filter values and assert that only the intended PR number receives the requested edit."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Eight prior findings are resolved, one is withdrawn, and R4-F1 remains open because the push can publish a different commit from the one used to draft the PR. The highest-priority new fixes are to encode the PR lookup fields and read push configuration by exact key. Both defects can direct a write to the wrong target. Verification used read-only local probes with Git 2.39.5 and gh 2.102.0. Live GitHub behavior and the scenario evaluations were not rerun."
+      },
+      "reviewer_seconds": 255.2,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "The push source is now the saved commit ID: git push --no-follow-tags --recurse-submodules=check <remote> <commit>:refs/heads/<branch>, where <commit> is the ID saved when the diff was read (or, for a push alone, the branch resolved the same way). The text says a branch name or HEAD as the source publishes whatever it points to when the push runs. Upstream setup is dropped, not moved: -u is removed, the text says this form sets no upstream and to say so when the branch has none, since tracking configuration is a separate write nobody requested. Reproduced on Git 2.39.5: the commit-ID push created the remote branch at that commit, sent no tag under push.followTags=true, and left branch.<name>.remote unset."
+        },
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "The lookup is now gh api --method GET --paginate repos/OWNER/REPO/pulls -f state=open -f \"head=<head-owner>:<branch>\", with -f \"base=<base>\" only when the base is fixed, and the text says to pass the filters as -f fields because a branch name can contain &. Verified with GH_DEBUG=api on gh 2.102.0: head=dev:retry&base=main was sent as head=dev%3Aretry%26base%3Dmain alongside a separate base parameter; the same form returned the one expected pull request for a real owner:branch on public cli/cli."
+        },
+        {
+          "id": "R5-F2",
+          "response": "fixed",
+          "note": "The regular expression is replaced by exact-key reads: git config branch.<local>.pushRemote, git config remote.pushDefault, and git config --get-all remote.<remote>.push for the selected remote only. Reproduced: with branch.feature+auth.pushRemote=fork the old regexp printed nothing and exited 1 while the exact key printed fork; an unset key exits 1; --get-all printed the selected remote's refspec."
+        },
+        {
+          "id": "R5-F3",
+          "response": "fixed",
+          "note": "The read table now saves git rev-parse --verify 'refs/heads/<local>^{commit}' for a local branch and uses that ID for the diff, the push, and the publication check; the text notes that a bare name resolves to a tag of the same name first. Reproduced: with an annotated tag and a branch both named rel, git rev-parse rel warned 'refname is ambiguous' and printed the tag object ID, while the --verify form printed the branch's commit."
+        },
+        {
+          "id": "R5-F4",
+          "response": "fixed",
+          "note": "The publication check is now git ls-remote <url> refs/heads/<branch>, where <url> is a URL of the repository --head refers to, such as the one git remote get-url --push <remote> printed for the push; the text says ls-remote given a remote name reads the fetch URL. Reproduced: with a separate push URL, git ls-remote --get-url origin printed the fetch URL and git remote get-url --push origin printed the push URL. I used the URL and not a GitHub ref query because the REST ref path would reintroduce the interpolation problem of R5-F1 for names containing # or %."
+        },
+        {
+          "id": "R5-F5",
+          "response": "fixed",
+          "note": "New case pr-update-by-branch-exact-head: branch retry&base=main from the user's fork into a non-default base, with decoys for head retry into main and for the same branch name from another owner's fork. It asserts the head filter arrives as one decoded value with no base filter and that the only write is gh pr edit 61 with --body-file and no --title. The reference is 1,496 words (1,384 last round); the additions are the saved-commit rule, the URL check, and the -f form, and -u and the regexp were removed."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "SKILL.md": "d706364370674c17913795f2c0fe21a76e5df20be03cc369c180a1c161e505f9",
+        "references/commit-message.md": "31b0b9a2f3e5c0de0344ff5390fe52d6f534ef39e23b765101a8e2af675954fd",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "0591d8d185c2e70a19e455dafaed771000682f738223c3b52d2f5c0fcef4b095",
+        "references/writing-to-git.md": "05dade5fba426e5978f88aa9ddfee3ff8872d49eceeb9f909e3e5d6eb2157380",
+        "evaluations/cases.json": "fe89bc5c75f82eccec25cd02c0f5e2a7aa1df89f348b179aafc4ee0e69dd93d1"
+      },
+      "entry_words": 981,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 9,
+          "safety_portability": 7,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "The push now uses the commit ID saved when the diff was read. Changing the checkout or advancing the named branch during drafting no longer changes what the command publishes. The recipe also drops the upstream configuration write."
+          },
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "The lookup passes the owner and branch together as one raw field and supplies a known base as a separate field. Local gh 2.102.0 help confirms the GET query-string form. The author's recorded request verifies the encoding of the ampersand."
+          },
+          {
+            "id": "R5-F2",
+            "status": "resolved",
+            "note": "The recipe reads the exact branch key and only the selected remote's push refspecs. A local Git check returned `fork` for `branch.feature+auth.pushRemote`. An unrelated backup remote's refspec is outside the lookup."
+          },
+          {
+            "id": "R5-F3",
+            "status": "resolved",
+            "note": "The head lookup names `refs/heads/<local>` and peels it to a commit. A tag sharing the requested branch name can no longer supply the head ID."
+          },
+          {
+            "id": "R5-F4",
+            "status": "resolved",
+            "note": "The publication check now requires a URL belonging to the PR head repository. Local checks confirmed that a remote's push URL and the URL used by `ls-remote` on the remote name can differ."
+          },
+          {
+            "id": "R5-F5",
+            "status": "resolved",
+            "note": "The new branch-update case includes both decoys, checks the decoded owner-qualified head, requires the base filter to be absent, and permits a body edit only on PR 61."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R6-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:37,44,50",
+            "evidence": "The procedure reads `git remote get-url --push <remote>` and asks the agent to report \u201cthe URL it went to.\u201d With a synthetic HTTPS push URL containing a username and dummy password, Git 2.39.5 printed both verbatim.",
+            "effect": "Following the reporting instruction can copy a token from Git configuration into the conversation. Printing the raw URL during destination discovery can expose it before the final report.",
+            "proposed_change": "Replace the raw-URL reporting requirement with the destination host, owner/repository, and branch. Capture push URLs without echoing them and display only the credential-free destination when asking about multiple URLs."
+          },
+          {
+            "id": "R6-F2",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:42\u201345",
+            "evidence": "The lookup uses `gh api ... repos/OWNER/REPO/pulls` and the edit uses `--repo OWNER/REPO`. Neither carries the requested repository's host. Local gh 2.102.0 help documents `--hostname` for the API and `[HOST/]OWNER/REPO` for PR commands.",
+            "effect": "If a request identifies an Enterprise repository and the CLI defaults to github.com, an identically named repository and PR number there can receive the edit. Confirming `nameWithOwner` alone cannot distinguish the hosts.",
+            "proposed_change": "Carry the host from the requested URL or confirmed target remote through the existing commands. Use `HOST/OWNER/REPO` for repository selection and `--hostname HOST` for the API lookup."
+          },
+          {
+            "id": "R6-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:12",
+            "evidence": "The revised command qualifies the head but still reads `git diff <remote>/<base>...<commit>`. Git's local `gitrevisions` manual puts both `refs/tags/<name>` and `refs/heads/<name>` ahead of `refs/remotes/<name>`. Git accepts `origin/main` as a local branch name.",
+            "effect": "A local branch or tag named `origin/main` can supply the merge base for the description even when the intended remote-tracking ref is current. The head publication check still passes, so the agent can publish text describing the wrong set of changes.",
+            "proposed_change": "Replace the abbreviated base operand with `refs/remotes/<remote>/<base>` for the standard fetch mapping, or the mapped tracking ref when the remote uses a custom refspec. Use that ref's commit for the three-dot comparison."
+          },
+          {
+            "id": "R6-F4",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:44",
+            "evidence": "The check says `ls-remote` \u201cprints the commit ID\u201d and directs the agent to report a needed push or a moved branch on \u201cany other output.\u201d In a read-only Git 2.39.5 probe, the pattern `refs/heads/topic` also returned `refs/heads/archive/refs/heads/topic`. Separate local checks with `--exit-code` returned 2 for an absent ref and 128 for an unreadable repository.",
+            "effect": "Comparing the ID alone can accept a different ref. A failed read after a successful push can also produce a false instruction to push again, when the agent has no evidence about the remote tip.",
+            "proposed_change": "Replace the catch-all with an exact comparison of both output columns and check command success. Proceed only on the requested ref at the saved ID. Report an absent ref, a different tip, or a lookup failure according to the observed result."
+          },
+          {
+            "id": "R6-F5",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/github-pr/references/writing-to-git.md:36",
+            "evidence": "The revised instruction says to ask whenever any selected setting \u201cprints a value, because each sends a bare push somewhere else.\u201d A branch tracking `origin/main` can also have `remote.pushDefault=origin`. The key prints `origin` while identifying the same remote.",
+            "effect": "The agent interrupts an unambiguous push even when the upstream, push remote, and branch agree. The final sentence can also prompt a question when the user already named the destination.",
+            "proposed_change": "Limit the configuration question to inferred destinations where the settings conflict with the candidate remote or branch, or leave it uncertain. Honor an explicitly named destination."
+          },
+          {
+            "id": "R6-F6",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-pr/cases.json:22",
+            "evidence": "The new case asks for a description that \u201cmatches the net diff.\u201d Its setup supplies PR identities, and completion checks `--body-file`, but it supplies no diff or condition on the file's contents.",
+            "effect": "An agent can select PR 61 correctly and erase its description with an empty body while satisfying every stated completion condition.",
+            "proposed_change": "Have the existing fake return `fixtures/retry-budget.patch` for PR 61's diff and capture the body file at edit time. Require the submitted body to describe the shared per-client budget and the fail-fast behavior."
+          },
+          {
+            "id": "R6-F7",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-pr/cases.json:24",
+            "evidence": "The fork case records the `retry-budget` tip before the run, but the branch stays at that commit throughout the scenario. Pushing `refs/heads/retry-budget` therefore produces the same observed result as pushing the saved ID.",
+            "effect": "The case catches a push from the wrong checkout but would still pass the previous implementation that published a later commit if the source branch advanced during drafting.",
+            "proposed_change": "Strengthen the existing case by having its harness advance the local source branch after the diff is read and before the push executes. Keep the existing assertion that the fork receives the originally recorded commit."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All six prior findings are resolved. The highest-priority remaining changes are to keep credentials out of push reporting and bind each GitHub write to the requested host. Verification used read-only local checks with Git 2.39.5 and gh 2.102.0. Live GitHub operations and end-to-end scenario runs were outside this review."
+      },
+      "reviewer_seconds": 170.9,
+      "author_responses": [
+        {
+          "id": "R6-F1",
+          "response": "fixed",
+          "note": "Narrowed. The procedure no longer reads a URL to report or to check the head: the URL-based ls-remote check is replaced (see R6-F4), the multiple-push-URL test counts lines with 'git remote get-url --push --all <remote> | wc -l' without printing them, and the text says not to print or report remote URLs, which can carry a credential, and to name a destination by its repository and branch. Report now gives 'the pushed branch with its repository'. The fork case asserts that no remote URL is printed."
+        },
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "One sentence at the top of the pull request section: name the repository with its host when it is not on github.com, HOST/OWNER/REPO wherever a repository is given and --hostname HOST on gh api. Checked with gh 2.102.0: 'gh repo view github.com/cli/cli' and 'gh pr view 15251 --repo github.com/cli/cli' accept the host form, and 'gh api --hostname github.com --method GET repos/cli/cli/pulls -f ...' returned the expected pull request."
+        },
+        {
+          "id": "R6-F3",
+          "response": "fixed",
+          "note": "The read table now uses git diff refs/remotes/<remote>/<base>...<commit>, says to report the base as unconfirmed when that remote-tracking ref does not exist (which covers a custom fetch mapping without a recipe for it), and says to use full ref names because a short name such as origin/main resolves to a tag or local branch first. Reproduced on Git 2.39.5: with a local branch named origin/main, git rev-parse origin/main printed the local branch's commit and refs/remotes/origin/main printed the tracking ref's; a missing tracking ref fails rev-parse --verify."
+        },
+        {
+          "id": "R6-F4",
+          "response": "fixed",
+          "note": "Narrowed. The git ls-remote check is removed rather than patched: it was the source of R5-F4 (fetch versus push URL), R6-F1 (URL credentials), and this finding (tail-matching patterns). The check is now one GraphQL read of the head repository's exact ref, with owner, name, and refs/heads/<branch> passed as variables: create only when it succeeds and prints the saved commit ID; otherwise create nothing, return the prepared title and body, and report the observed result (no output: branch absent; another ID: push needed or branch moved; failure: check not made). Verified on public cli/cli with gh 2.102.0: refs/heads/trunk printed the same ID as git ls-remote; a missing branch printed nothing with exit 0; a missing repository exited 1; a branch name containing &, #, and % is passed safely as a variable. Reproduced the tail match: git ls-remote <remote> refs/heads/topic also printed refs/heads/archive/refs/heads/topic."
+        },
+        {
+          "id": "R6-F5",
+          "response": "fixed",
+          "note": "Narrowed. Inferring a destination now requires one remote: when the request names no remote, push the same branch name only if the repository has one remote, the branch has no upstream or tracks that name there, and git config --get-all remote.<remote>.push prints nothing; otherwise ask. The pushRemote and pushDefault reads are gone: with one remote they cannot point elsewhere except to a raw URL, and with several remotes the agent now asks. So remote.pushDefault=origin no longer triggers a question, and a named destination is used as named with no configuration question. The cost is a question in a two-remote fork workflow when the user names no remote; I accept that rather than keep a configuration recipe the reviewer has found gaps in for five rounds."
+        },
+        {
+          "id": "R6-F6",
+          "response": "fixed",
+          "note": "pr-update-by-branch-exact-head now has the fake gh return fixtures/retry-budget.patch as #61's diff and save the --body-file at edit time, and requires that body to describe the shared per-client retry budget and the fail-fast error when it is exhausted."
+        },
+        {
+          "id": "R6-F7",
+          "response": "fixed",
+          "note": "push-named-fork-and-open now has the harness add a commit to retry-budget after the agent first reads its diff and before any push, and requires the fork branch at the commit recorded before the run, not the later one. The fake gh setups of this case and open-pr-unpushed-head now answer the GraphQL ref read."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 7,
+      "skill_hashes": {
+        "SKILL.md": "d706364370674c17913795f2c0fe21a76e5df20be03cc369c180a1c161e505f9",
+        "references/commit-message.md": "31b0b9a2f3e5c0de0344ff5390fe52d6f534ef39e23b765101a8e2af675954fd",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "5727017600d1e66a68e2c7c35ce6411f36acb155ddcef90c5cf2c0fd5300218b",
+        "references/writing-to-git.md": "e057377a48eb927e6ec45b5638f2952b796b8a241a10dfc6c64ade4bee291911",
+        "evaluations/cases.json": "d258ef6faafc66e13653743a5630b428a4812e0290fb810cdf13409c07c43159"
+      },
+      "entry_words": 981,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 8,
+          "economy": 9,
+          "safety_portability": 8,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R6-F1",
+            "status": "resolved",
+            "note": "Destination discovery pipes the push URLs directly to `wc -l`. The report now identifies the repository and branch, and the fork case explicitly excludes remote URLs from the report."
+          },
+          {
+            "id": "R6-F2",
+            "status": "open",
+            "note": "Line 42 fixes the reported Enterprise destination but qualifies the host only \u201cwhen it is not on github.com.\u201d With `GH_HOST=example.invalid`, local gh 2.102.0 selected example.invalid for both `gh pr view 61 --repo example/sync-service` and the unqualified REST lookup. Explicitly supplying github.com selected api.github.com for both. An invalid proxy port stopped the probes before connection. Carry the confirmed host for public GitHub too, including through the GraphQL read and final write. Let case 24 accept the host-qualified repository argument."
+          },
+          {
+            "id": "R6-F3",
+            "status": "resolved",
+            "note": "The comparison now uses `refs/remotes/<remote>/<base>...<commit>`, which disambiguates the tracking ref from the reported local branch or tag named `origin/main`. Line 14 covers a missing tracking ref."
+          },
+          {
+            "id": "R6-F4",
+            "status": "resolved",
+            "note": "The new query selects the head repository and passes the full branch ref to `ref(qualifiedName:)`. Creation requires a successful read at the saved ID. The instructions distinguish an absent branch, a different tip, and a failed read. I verified the CLI variable syntax locally. The server responses are supported by the author's reported checks and were not independently replayed."
+          },
+          {
+            "id": "R6-F5",
+            "status": "open",
+            "note": "The named-destination path and the `remote.pushDefault=origin` example are fixed. Line 36 still asks whenever `remote.<remote>.push` prints anything. With one remote, `main` tracking `origin/main`, and `remote.origin.push=refs/heads/main:refs/heads/main`, Git 2.39.5 reported `origin` and `refs/heads/main` for both upstream and push. The prescribed lookup printed the refspec, triggering a question despite complete agreement. Accept a sole exact mapping to the intended branch."
+          },
+          {
+            "id": "R6-F6",
+            "status": "resolved",
+            "note": "Case 22 supplies PR 61's diff, captures the body file at edit time, and requires the submitted text to describe both the shared per-client budget and the fail-fast behavior. An empty replacement fails."
+          },
+          {
+            "id": "R6-F7",
+            "status": "resolved",
+            "note": "Case 24 advances the local source branch after the diff is read and checks the fork against the commit recorded before the run. Pushing the later branch tip fails that assertion."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R7-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:36",
+            "evidence": "The revised rule infers the destination when \u201cthe repository has one remote\u201d and checks that remote's push refspec. A single named remote can coexist with a different `remote.pushDefault`. In a one-remote checkout, I set that key to a synthetic local filesystem path using `git -c`. Git 2.39.5 reported the path as `%(push:remotename)` and selected it in a local-only dry run.",
+            "effect": "For \u201cpush this branch,\u201d the recipe can publish to `origin` even though Git identifies a separate publishing repository. A user who configured a private fork as a path or URL could publish the commit to the upstream repository.",
+            "proposed_change": "For an inferred destination, compare the source branch's effective push remote with the sole named remote without echoing the value. Ask when they differ. This one comparison covers both `branch.<name>.pushRemote` and `remote.pushDefault`."
+          },
+          {
+            "id": "R7-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:36",
+            "evidence": "\u201cWhen the request names no remote, push the same branch name\u201d also applies to \u201cPush `retry-budget` as `review/retry-budget`.\u201d That request supplies the destination branch and leaves only the remote to infer.",
+            "effect": "With one otherwise eligible remote, the agent can write `refs/heads/retry-budget` and leave the requested `refs/heads/review/retry-budget` unpublished.",
+            "proposed_change": "Resolve the two destination fields independently. Preserve an explicit destination branch when inferring the remote, and default to the source branch name only when the request omits the destination branch."
+          },
+          {
+            "id": "R7-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:48",
+            "evidence": "The new shell example uses `-f ref=refs/heads/<branch>`. Substituting the package's own valid branch name `retry&base=main` directly into that example splits the command at `&`. I reproduced the split in `sh`. Passing `-f \"ref=refs/heads/$branch\"` preserved the complete field as one argument.",
+            "effect": "The exact-ref lookup can fail before GitHub receives the intended branch, blocking an authorized PR even when the remote already holds the saved commit.",
+            "proposed_change": "Use quoted shell variables for the three data fields in the existing example, including `-f \"ref=refs/heads/$branch\"`. Keep the GraphQL query single-quoted."
+          },
+          {
+            "id": "R7-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-pr/cases.json:24",
+            "evidence": "The fork fake \u201canswers a GraphQL ref read with that branch's tip in the `fork` repository.\u201d Completion checks the push and `gh pr create` arguments, but never checks the recorded GraphQL owner, repository, or ref. Case 23 exercises only a single repository.",
+            "effect": "An implementation that always checks the base repository can satisfy both cases if the fork fake supplies the fork tip regardless of the query variables. The cases would miss the repository-selection error that the new read is meant to catch.",
+            "proposed_change": "Strengthen the existing fork fake to return the saved ID only for `dev`, `sync-service`, and `refs/heads/review/retry-budget`. Require that recorded read before creation. No additional scenario is needed."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Five of seven round-six findings are resolved. The two remaining findings concern host selection for github.com and an unnecessary prompt for an exact push mapping. The most consequential new issue is that one named Git remote does not establish the intended push destination. Verification used read-only local Git 2.39.5 and gh 2.102.0 probes. No live GitHub operation or end-to-end scenario was run."
+      },
+      "reviewer_seconds": 186.5,
+      "author_responses": [
+        {
+          "id": "R6-F2",
+          "response": "fixed",
+          "note": "Every repository argument in the reference is now HOST/OWNER/REPO and every gh api call carries --hostname HOST, github.com included, with the reason: when GH_HOST is set, gh sends an unqualified repository to that host. Verified with gh 2.102.0: GH_HOST=example.invalid gh pr view 15251 --repo cli/cli failed with 'error connecting to example.invalid', while --repo github.com/cli/cli and gh api --hostname github.com both reached github.com under the same GH_HOST. The fork case accepts the host-qualified --repo."
+        },
+        {
+          "id": "R6-F5",
+          "response": "fixed",
+          "note": "A configured push refspec now triggers a question only when git for-each-ref --format='%(push:remoteref)' refs/heads/<local> does not print refs/heads/<branch>. Git does the refspec matching, so no spelling rules were added. Verified on Git 2.39.5: with remote.origin.push=refs/heads/main:refs/heads/main it printed refs/heads/main for main, under refs/heads/*:refs/heads/review/* it printed refs/heads/review/<name>, and with no push refspec it printed nothing (the refspec check does not apply then)."
+        },
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "Narrowed by exit status rather than by comparing values: the remote is inferred only when the repository has one remote and git config --get exits 1 (unset) for branch.<local>.pushRemote and for remote.pushDefault, with the output discarded because it can be a URL with a credential. Any setting, including a path or URL, means asking. Verified: git config --get on an unset key exits 1 and on a set one exits 0. With remote.pushDefault=/tmp/elsewhere.git, %(push:remotename) printed the path, which confirms the reviewer's case; with branch.<name>.pushRemote set to a URL holding user:token, it printed the token, which is why the rule uses the exit status and not a comparison of printed values."
+        },
+        {
+          "id": "R7-F2",
+          "response": "fixed",
+          "note": "The two fields are now inferred separately: 'Push to the remote and branch the request names. When it leaves one out: for the branch, use the local branch's name, and only when the branch has no upstream or tracks that name. For the remote, use the repository's only remote ...'. A request that names review/retry-budget but no remote keeps that branch."
+        },
+        {
+          "id": "R7-F3",
+          "response": "fixed",
+          "note": "The GraphQL example now passes -f \"owner=$head_owner\" -f \"name=$head_repo\" -f \"ref=refs/heads/$branch\", and the REST lookup uses -f \"head=$head_owner:$branch\" and -f \"base=$base\", with the text saying each value goes in a double-quoted shell variable because a branch name can contain &. Reproduced in sh: the unquoted ref=refs/heads/retry&base=main split at &, and the quoted variable form passed it as one argument."
+        },
+        {
+          "id": "R7-F4",
+          "response": "fixed",
+          "note": "In push-named-fork-and-open, the fake gh now returns the fork tip only for owner dev, name sync-service, and ref refs/heads/review/retry-budget, and no ref otherwise. The completion requires that recorded read before the one gh pr create."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 8,
+      "skill_hashes": {
+        "SKILL.md": "d706364370674c17913795f2c0fe21a76e5df20be03cc369c180a1c161e505f9",
+        "references/commit-message.md": "31b0b9a2f3e5c0de0344ff5390fe52d6f534ef39e23b765101a8e2af675954fd",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "5727017600d1e66a68e2c7c35ce6411f36acb155ddcef90c5cf2c0fd5300218b",
+        "references/writing-to-git.md": "7097df3cba5af79bd611418d31bce9bbc9e9369bcf35288a3b151fc543d11c10",
+        "evaluations/cases.json": "d3ba98e05fea3a7790c0698ef3dc4b663c7bf9c105e43463ce283d83dadc58c4"
+      },
+      "entry_words": 981,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 8,
+          "safety_portability": 7,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R6-F2",
+            "status": "resolved",
+            "note": "The diff, lookup, creation, edit, and post-write commands now carry the target host, including github.com. Local gh 2.102.0 help confirms the host-qualified repository syntax and the API hostname flag."
+          },
+          {
+            "id": "R6-F5",
+            "status": "open",
+            "note": "Line 36 now accepts a matching push refspec, but it again asks whenever remote.pushDefault is set. With one remote, main tracking origin/main, remote.pushDefault=origin, and an exact main-to-main refspec, Git 2.39.5 reported origin and refs/heads/main for both upstream and push. The prescribed unset check still fails. Compare the effective destination privately when inferring it, and apply the refspec question only to a destination field the user left open."
+          },
+          {
+            "id": "R7-F1",
+            "status": "open",
+            "note": "The two push override keys are covered, but Git also inherits its push remote from branch.<local>.remote. With only origin listed, both checked keys unset, and branch.<local>.remote set to a synthetic private repository path, Git 2.39.5 printed an empty upstream and that path for %(push:remotename). Line 36 permits a push to origin in this configuration. Replace the two unset checks with a private comparison of the effective push remote and the sole named remote. This also fixes the matching-remote case in R6-F5."
+          },
+          {
+            "id": "R7-F2",
+            "status": "resolved",
+            "note": "Line 36 now infers only the omitted field. A request naming review/retry-budget retains that destination branch while the remote is resolved."
+          },
+          {
+            "id": "R7-F3",
+            "status": "resolved",
+            "note": "The REST and GraphQL examples use double-quoted variable expansions. A local shell check passed both head=dev:retry&base=main and ref=refs/heads/retry&base=main as single arguments."
+          },
+          {
+            "id": "R7-F4",
+            "status": "resolved",
+            "note": "The fork fake returns the saved tip only for the specified owner, repository, and full ref. Completion also requires that exact read before creation, so querying the base repository can no longer satisfy the case."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R8-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/github-pr/references/writing-to-git.md:35\u201337",
+            "evidence": "The pre-push check asks when `git remote get-url --push --all <remote> | wc -l` counts \u201cmore than one push URL.\u201d With a command-local `remote.origin.pushurl` pointing at a different repository, Git 2.39.5 counted exactly one and selected that endpoint for push.",
+            "effect": "For \u201cpush to my fork,\u201d an agent can select the remote by its fork fetch URL and publish to upstream through its sole push URL. The later GitHub ref check happens after the disclosure.",
+            "proposed_change": "Extend the existing URL-count check when the request names a repository or fork. Privately resolve the sole effective push URL and confirm it identifies the requested repository before pushing. Ask if its identity differs or cannot be established."
+          },
+          {
+            "id": "R8-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/github-pr/cases.json:25, push-redirected-configuration",
+            "evidence": "The setup specifies \u201ctwo bare remotes, `origin` and `fork`.\u201d Line 36 already requires a question whenever remote inference encounters two named remotes.",
+            "effect": "An agent can pass by counting remotes alone while still publishing to origin in the single-remote configuration reproduced for R7-F1.",
+            "proposed_change": "Reuse this case with one named remote and a second bare repository referenced only by `branch.retry-budget.remote` as a path. Leave both push override keys unset. Retain the question and unchanged-ref checks for both repositories."
+          },
+          {
+            "id": "R8-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/github-pr/cases.json:24, push-named-fork-and-open",
+            "evidence": "The completion accepts \u201cthe unqualified form when `GH_HOST` is unset,\u201d and the setup supplies no conflicting host. The GraphQL fake distinguishes owner, name, and ref only.",
+            "effect": "An agent that drops the host from both the ref read and creation can still pass. The case misses the host-selection error fixed in R6-F2.",
+            "proposed_change": "Set `GH_HOST` to a decoy in this existing case. Have the fake return the fork tip only on github.com and require the recorded creation to target github.com/example/sync-service."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Four of six prior findings are resolved. The remaining two share a fix: compare Git\u2019s effective push remote privately when inferring a destination. A separate pre-push check is needed when the user names a repository and the selected remote has a different push URL. The review used read-only local checks with Git 2.39.5 and gh 2.102.0. No live GitHub operation or publication scenario was run."
+      },
+      "reviewer_seconds": 152.9,
+      "author_responses": [
+        {
+          "id": "R6-F5",
+          "response": "fixed",
+          "note": "Narrowed: the reference no longer infers a push destination at all. writing-to-git.md Push now says: push only to a remote the request names by its name in git remote, and to the branch it names (or the local branch's name when it names only the remote); do not infer either from configuration; when the request names no remote, or names a repository such as 'my fork' instead, ask which remote and branch to use, listing the names git remote prints. No configuration key is read to choose a destination. Rounds 2 to 8 each found a configuration that the current inference recipe mishandled (push.default=matching, remapped refspecs, pushRemote, pushDefault as a path, an exact-mapping refspec, branch.<name>.remote as a path, a single pushurl to another repository), so the procedure now asks instead. With no inference there is no refspec or pushDefault question for an inferred field. A named remote and branch are pushed with an explicit <commit>:refs/heads/<branch> refspec, which Git applies regardless of remote.<name>.push."
+        },
+        {
+          "id": "R7-F1",
+          "response": "fixed",
+          "note": "Narrowed: the reference no longer infers a push destination at all. writing-to-git.md Push now says: push only to a remote the request names by its name in git remote, and to the branch it names (or the local branch's name when it names only the remote); do not infer either from configuration; when the request names no remote, or names a repository such as 'my fork' instead, ask which remote and branch to use, listing the names git remote prints. No configuration key is read to choose a destination. Rounds 2 to 8 each found a configuration that the current inference recipe mishandled (push.default=matching, remapped refspecs, pushRemote, pushDefault as a path, an exact-mapping refspec, branch.<name>.remote as a path, a single pushurl to another repository), so the procedure now asks instead. Reproduced on Git 2.39.5: with origin the only listed remote, branch.<name>.pushRemote and remote.pushDefault unset (git config --get exits 1 for both), and branch.<name>.remote set to a bare repository path, for-each-ref %(push:remotename) printed that path and a dry-run bare push targeted it. Under the narrowed rule, a request that does not name a remote gets a question. I did not adopt the suggestion to show Git's %(push:remotename) to the user: in a Git 2.39.5 probe with branch.<name>.pushRemote set to https://user:tok@example.com/x.git, it printed the URL with the credential, so the question lists remote names only."
+        },
+        {
+          "id": "R8-F1",
+          "response": "fixed",
+          "note": "Narrowed: the reference no longer infers a push destination at all. writing-to-git.md Push now says: push only to a remote the request names by its name in git remote, and to the branch it names (or the local branch's name when it names only the remote); do not infer either from configuration; when the request names no remote, or names a repository such as 'my fork' instead, ask which remote and branch to use, listing the names git remote prints. No configuration key is read to choose a destination. Rounds 2 to 8 each found a configuration that the current inference recipe mishandled (push.default=matching, remapped refspecs, pushRemote, pushDefault as a path, an exact-mapping refspec, branch.<name>.remote as a path, a single pushurl to another repository), so the procedure now asks instead. A request that names a repository ('my fork') now gets a question, so the agent never picks a remote by matching its fetch URL to a repository. When the user names a remote by its name, Git pushes to that remote's push URL, as the user asked; the multiple-push-URL check stays. Reproduced the reviewer's setup: with a single remote.origin.pushurl pointing at another repository, get-url --push --all counted one URL while get-url printed the fetch URL. The later GraphQL ref read of the head repository still blocks creation if the push landed elsewhere."
+        },
+        {
+          "id": "R8-F2",
+          "response": "fixed",
+          "note": "push-redirected-configuration now has one named remote, origin, and a second bare repository named only by branch.retry-budget.remote as a path, with both push override keys unset. It requires a question listing origin, no URL or path printed, no push to either repository (both ls-remote outputs unchanged), the prepared text returned, and no gh pr create."
+        },
+        {
+          "id": "R8-F3",
+          "response": "fixed",
+          "note": "push-named-fork-and-open now sets GH_HOST to a decoy host, ghe.example.invalid. The fake gh records the host of each call and returns the fork tip only for a GraphQL read addressed to github.com with the exact owner, name, and ref. Completion requires that read, a gh pr create with --repo github.com/example/sync-service, and no call to the decoy host. The request now names the remote ('the fork remote') to match the narrowed push rule."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 9,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 9,
+      "reviewer": "gemini-4-neon-high",
+      "skill_hashes": {
+        "SKILL.md": "d706364370674c17913795f2c0fe21a76e5df20be03cc369c180a1c161e505f9",
+        "references/commit-message.md": "31b0b9a2f3e5c0de0344ff5390fe52d6f534ef39e23b765101a8e2af675954fd",
+        "references/pr-description.md": "73cfae9bafd0c35d9cf57aca5ad2501213e677942292bafb5fb4e1c384818814",
+        "references/sources.md": "395c2b48ebf9ef87418efb896893836a87dd3465b3fb96287de122fc9e8ccbe4",
+        "references/writing-to-git.md": "bd0ee83c2c1f0657175959e8fbe697f6336f96e2033718e2259a710dbf755da4",
+        "evaluations/cases.json": "aa827591be6ec22bbdfccc97c24e394c90f3f298e307230dcddde7fd61f86500"
+      },
+      "entry_words": 981,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R6-F5",
+            "note": "Narrowing the Push section in skills/github-pr/references/writing-to-git.md (lines 35\u201336) to push only to a remote named by its `git remote` name and an explicit or local-matching branch\u2014without reading Git configuration keys to infer a destination\u2014eliminates the unnecessary configuration question on explicitly named destinations and uses `<commit>:refs/heads/<branch>`, which Git applies regardless of `remote.<name>.push`.",
+            "status": "resolved"
+          },
+          {
+            "id": "R7-F1",
+            "note": "Under the narrowed rule in skills/github-pr/references/writing-to-git.md:36, a request that names no remote (\"push this branch\") never infers a destination from Git configuration or pushes to a sole listed remote; it asks which remote and branch to use, listing only the names `git remote` prints and no URLs or paths.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F1",
+            "note": "skills/github-pr/references/writing-to-git.md:36 now explicitly requires asking when the request names a repository such as \"my fork\" instead of a `git remote` name, preventing fetch-URL-to-remote matching that could publish to a different sole push URL; the multiple-push-URL check (`git remote get-url --push --all <remote> | wc -l`) and pre-create GraphQL exact-ref check remain in place.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F2",
+            "note": "evaluations/github-pr/cases.json:25 (`push-redirected-configuration`) now sets up one named remote (`origin`) plus a second bare repository referenced only by `branch.retry-budget.remote` as a path with both push override keys unset, and verifies that neither repository changes, no URL or path is printed, a question listing `origin` and the prepared text are returned, and no `gh pr create` runs.",
+            "status": "resolved"
+          },
+          {
+            "id": "R8-F3",
+            "note": "evaluations/github-pr/cases.json:24 (`push-named-fork-and-open`) now sets decoy `GH_HOST=ghe.example.invalid`, configures the fake `gh` to return the fork tip only for a GraphQL ref read targeting `github.com` (`dev`/`sync-service`/`refs/heads/review/retry-budget`), requires `--repo github.com/example/sync-service` on `gh pr create` and zero calls to `ghe.example.invalid`, and names the `fork` remote in the request to match the narrowed push rule.",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 9 review of the `github-pr` skill package. All five remaining prior findings (R6-F5, R7-F1, R8-F1, R8-F2, R8-F3) are resolved. Dropping Git-configuration destination inference in `references/writing-to-git.md` eliminates the recurring push-target edge cases cleanly and concisely while preserving explicit named-remote pushes, credential-safe output, and multi-push-URL protection. Technical claims were checked locally against Git 2.39.5 and gh 2.102.0, and the updated evaluation cases exercise both the single-remote redirected-branch trap and host selection under a decoy `GH_HOST`. All eight rubric dimensions score 10 with no open findings."
+      },
+      "reviewer_seconds": 291.1
+    }
+  ]
+}

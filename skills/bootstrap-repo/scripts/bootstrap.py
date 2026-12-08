@@ -2,8 +2,11 @@
 """Preview or install a curated selection into a repository or host catalog."""
 
 import argparse
+import contextlib
+import decimal
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -18,10 +21,25 @@ NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 # name and replace a lock still stored under the original name.
 LOCK, LEGACY_LOCK = "skills.lock.json", "skill-repo.lock.json"
 MAX_LOCK_BYTES = 1024 * 1024
+# Held for the duration of one apply; a leftover file means an install was killed.
+WRITER_LOCK = ".engineering-skills.lock"
+INTERRUPTED = ("Another install is writing this catalog, or one was killed: {}; "
+               "follow the recovery steps before changing anything")
 
 
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def exact_float(token):
+    value = float(token)
+    if not math.isfinite(value) or decimal.Decimal(str(value)) != decimal.Decimal(token):
+        raise ValueError(f"Lock number cannot be preserved exactly: {token}")
+    return value
+
+
+def reject_constant(token):
+    raise ValueError(f"Unsupported JSON constant in installation lock: {token}")
 
 
 def package_name(path):
@@ -40,7 +58,12 @@ def snapshot(root, ignore_caches=True):
     if root.is_symlink() or not root.is_dir():
         raise ValueError(f"Expected a real skill directory: {root}")
     files = {}
-    for directory, dirs, names in os.walk(root, followlinks=False):
+
+    def fail(error):
+        # os.walk skips unreadable directories by default, which would hash an incomplete package.
+        raise error
+
+    for directory, dirs, names in os.walk(root, followlinks=False, onerror=fail):
         here = Path(directory)
         for name in dirs:
             if (here / name).is_symlink():
@@ -59,6 +82,26 @@ def snapshot(root, ignore_caches=True):
 
 def hashes(files):
     return {name: hashlib.sha256(data).hexdigest() for name, (data, _) in files.items()}
+
+
+def version_conflict(name, source_version, recorded):
+    """Why the source must not replace a recorded version, or None. An unusable recorded value is repaired."""
+    def usable(version):
+        return isinstance(version, str) and version.strip()
+
+    if not usable(source_version):
+        raise ValueError(f"Invalid version for {name} in the source registry")
+    if not usable(recorded) or recorded == source_version:
+        return None
+    try:
+        lower = tuple(map(int, source_version.split("."))) < tuple(map(int, recorded.split(".")))
+    except ValueError:
+        return (f"{name}: the catalog records version {recorded} and the source has {source_version}; "
+                "the installer cannot order them, so it will not replace one with the other")
+    if lower:
+        return (f"{name}: the catalog records version {recorded}, newer than the source's {source_version}; "
+                "use a source checkout at least that new")
+    return None
 
 
 def select(registry, profile, requested):
@@ -97,25 +140,26 @@ def catalog_conflicts(records, destination, selected):
             continue
         roles, cues = record.get("roles"), record.get("cues")
         use_when = record.get("use_when")
-        if not (
-            isinstance(roles, list) and roles
-            and all(role in ("actor", "reviewer") for role in roles)
-            and isinstance(use_when, str) and use_when.strip()
-            and isinstance(cues, list) and cues
-            and all(isinstance(cue, str) and cue.strip() for cue in cues)
-        ):
+        invalid = [field for field, valid in (
+            ("roles", isinstance(roles, list) and roles and all(role in ("actor", "reviewer") for role in roles)),
+            ("use_when", isinstance(use_when, str) and use_when.strip()),
+            ("cues", isinstance(cues, list) and cues and all(isinstance(cue, str) and cue.strip() for cue in cues)),
+        ) if not valid]
+        if invalid:
             remedy = (f"include --skill {name} in this upgrade"
                       if name not in selected else "fix the source registry entry")
-            conflicts.append(f"{name}: missing or invalid selection metadata; {remedy}")
+            # Name the fields: a repair is authorized for these and no others.
+            conflicts.append(f"{name}: missing or invalid {', '.join(invalid)}; {remedy}")
         if "upstream" in record and not isinstance(record["upstream"], dict):
             remedy = (f"include --skill {name} in this upgrade"
                       if name not in selected else "fix the source registry entry")
             conflicts.append(f"{name}: upstream must be an object; {remedy}")
         dependencies = record.get("dependencies", [])
-        if not (isinstance(record.get("version"), str) and record["version"].strip()
-                and isinstance(dependencies, list)
+        if not (isinstance(record.get("version"), str) and record["version"].strip()):
+            conflicts.append(f"{name}: invalid version")
+        if not (isinstance(dependencies, list)
                 and all(isinstance(dep, str) and NAME.fullmatch(dep) for dep in dependencies)):
-            conflicts.append(f"{name}: invalid version or dependencies")
+            conflicts.append(f"{name}: invalid dependencies")
         if name not in selected:
             try:
                 root = destination / name
@@ -133,7 +177,46 @@ def catalog_conflicts(records, destination, selected):
     return conflicts
 
 
-def install(source, target, registry, selected, profile, apply, host=False):
+@contextlib.contextmanager
+def catalog_lock(agents):
+    """Serialize applies to one catalog, from re-reading its lock to publishing the new one."""
+    path = agents / WRITER_LOCK
+    try:
+        descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        raise ValueError(
+            f"Another install is writing this catalog, or one was killed: remove {path} if none is running"
+        ) from None
+    try:
+        os.write(descriptor, str(os.getpid()).encode("ascii"))
+        os.close(descriptor)
+        yield
+    finally:
+        # A marker that cannot be removed must not fail a published install; the next apply reports it.
+        with contextlib.suppress(OSError):
+            os.unlink(path)
+
+
+def leftovers(agents, marker=True):
+    """Paths left by an install that is running or was killed."""
+    if not agents.is_dir():
+        return []
+    found = [agents / WRITER_LOCK] if marker and (agents / WRITER_LOCK).exists() else []
+    return [str(path) for path in found + sorted(agents.glob(".engineering-skills-stage-*"))]
+
+
+def current_lock(lock_path, legacy_path):
+    path = lock_path if lock_path.exists() else legacy_path if legacy_path.exists() else None
+    if path is None:
+        return None, None
+    with path.open("rb") as handle:
+        data = handle.read(MAX_LOCK_BYTES + 1)
+    if len(data) > MAX_LOCK_BYTES:
+        raise ValueError(f"Installation lock exceeds 1 MiB: {path}")
+    return path, data
+
+
+def install(source, target, registry, selected, profile, apply, host=False, expect=None):
     agents = target if host else target / ".agents"
     destination = agents / "skills"
     lock_path, legacy_path = agents / LOCK, agents / LEGACY_LOCK
@@ -145,14 +228,15 @@ def install(source, target, registry, selected, profile, apply, host=False):
             raise ValueError(f"Expected a directory: {path}")
     if lock_path.exists() and legacy_path.exists():
         raise ValueError(f"Both {LOCK} and {LEGACY_LOCK} exist in {agents}; remove the stale one")
-    current = lock_path if lock_path.exists() else legacy_path if legacy_path.exists() else None
-    if current and current.stat().st_size > MAX_LOCK_BYTES:
-        raise ValueError(f"Installation lock exceeds 1 MiB: {current}")
-    lock = read_json(current) if current else {"schema_version": 1, "skills": {}}
-    if lock.get("schema_version") != 1 or not isinstance(lock.get("skills"), dict):
+    current, lock_bytes = current_lock(lock_path, legacy_path)
+    lock = (json.loads(lock_bytes.decode("utf-8"), parse_float=exact_float, parse_constant=reject_constant)
+            if current else {"schema_version": 1, "skills": {}})
+    # JSON true equals 1 in Python; the lock is republished as loaded, so only the integer will do.
+    if type(lock.get("schema_version")) is not int or lock["schema_version"] != 1 or not isinstance(lock.get("skills"), dict):
         raise ValueError(f"Unsupported or invalid installation lock: {current}")
 
     actions, conflicts, packages, records = [], [], {}, dict(lock["skills"])
+    planned_against = {}  # hashes of each installed copy as planned, or None where no folder existed
     for name in selected:
         root = source / "skills" / name
         if root.parent.is_symlink() or package_name(root / "SKILL.md") != name:
@@ -161,8 +245,9 @@ def install(source, target, registry, selected, profile, apply, host=False):
         current_hashes = hashes(packages[name])
         dest = destination / name
         action = "install"
+        planned_against[name] = None
         if dest.exists() or dest.is_symlink():
-            installed_hashes = hashes(snapshot(dest, ignore_caches=False))
+            installed_hashes = planned_against[name] = hashes(snapshot(dest, ignore_caches=False))
             prior = lock["skills"].get(name)
             if prior is not None and installed_hashes != prior.get("files"):
                 conflicts.append(f"{name}: managed copy has local edits")
@@ -184,6 +269,22 @@ def install(source, target, registry, selected, profile, apply, host=False):
             record["upstream"]["path"] = entry["upstream_path"]
         records[name] = record
         actions.append({"skill": name, "action": action, "path": str(dest), "files": len(current_hashes)})
+        recorded = lock["skills"].get(name)
+        if isinstance(recorded, dict):
+            # A source older than what the catalog holds would undo another install's work, whatever the action.
+            problem = version_conflict(name, entry["version"], recorded.get("version"))
+            if problem:
+                conflicts.append(problem)
+            # Every other lock field this run would rewrite, so nothing changes unseen. Each entry holds
+            # the recorded value and the new one; a side that lacks the field lacks the key. Values are
+            # compared as JSON, which tells 1 from true.
+            fields = {}
+            for key in sorted((set(recorded) | set(record)) - {"files"}):
+                sides = {side: value[key] for side, value in (("recorded", recorded), ("new", record)) if key in value}
+                if len(sides) < 2 or json.dumps(sides["recorded"], sort_keys=True) != json.dumps(sides["new"], sort_keys=True):
+                    fields[key] = sides
+            if fields:
+                actions[-1]["record"] = fields
 
     conflicts.extend(catalog_conflicts(records, destination, selected))
 
@@ -201,11 +302,30 @@ def install(source, target, registry, selected, profile, apply, host=False):
                 if duplicate:
                     conflicts.append(f"Duplicate selected skill in existing folder: {folder}")
 
+    # Size the prospective lock before reporting, so a preview cannot look clean for an impossible install.
+    # Leftovers of an install that is running or was killed explain differences that would
+    # otherwise look like local edits, so report them with the other conflicts.
+    if leftovers(agents):
+        conflicts.append(INTERRUPTED.format(", ".join(leftovers(agents))))
+
+    # Encode once: these exact bytes are sized, published, and compared, on every platform.
+    # Keep top-level fields this installer does not know: version 1 lets other tools add them.
+    lock_data = (json.dumps(dict(lock, skills=records), indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+    if len(lock_data) > MAX_LOCK_BYTES:
+        raise ValueError("The catalog lock would exceed 1 MiB")
+    # Names the catalog, the lock it starts from, the actions, and the lock they lead to,
+    # so an apply can be held to the preview someone approved.
+    steps = json.dumps([str(agents), current.name if current else None,
+                        [[action["skill"], action["action"]] for action in actions]]).encode("utf-8")
+    plan_id = hashlib.sha256(b"\0".join((steps, lock_bytes or b"", lock_data))).hexdigest()[:16]
+    if expect is not None and expect != plan_id:
+        conflicts.append(f"The plan is no longer the previewed one ({expect}); read these actions again before applying")
+
     profile_entry = registry["profiles"].get(profile, {})
     report = {
         "mode": "apply" if apply else "preview", "target": str(target),
         "catalog": "host" if host else "project",
-        "profile": profile, "actions": actions, "conflicts": conflicts,
+        "profile": profile, "plan": plan_id, "actions": actions, "conflicts": conflicts,
         "optional_not_selected": [s for s in profile_entry.get("optional", []) if s not in selected],
         "note": profile_entry.get("note", "Custom selection; existing repository policy remains in charge."),
     }
@@ -215,52 +335,127 @@ def install(source, target, registry, selected, profile, apply, host=False):
         print(json.dumps(report, indent=2))
         return 2
     if apply:
+        cleanup_error = None
         destination.mkdir(parents=True, exist_ok=True)
-        new_lock = {"schema_version": 1, "skills": records}
-        lock_text = json.dumps(new_lock, indent=2, sort_keys=True) + "\n"
-        if len(lock_text.encode("utf-8")) > MAX_LOCK_BYTES:
-            raise ValueError("The catalog lock would exceed 1 MiB")
-        if current == legacy_path:
-            # Migrate by an atomic rename before any other write, so the catalog
-            # always has exactly one valid lock and a later failure leaves it readable.
-            os.replace(legacy_path, lock_path)
-        changed = [a for a in actions if a["action"] in ("install", "update")]
-        # Stage on the target filesystem. Restore moved folders if publishing fails.
-        with tempfile.TemporaryDirectory(prefix=".engineering-skills-stage-", dir=agents) as tmp:
-            stage = Path(tmp)
-            for action in changed:
-                name = action["skill"]
-                for relative, (data, mode) in packages[name].items():
-                    path = stage / "new" / name / relative
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(data)
-                    path.chmod(mode)
-            staged_lock = stage / "lock.json"
-            staged_lock.write_text(lock_text, encoding="utf-8")
-            moved, published = [], []
+        with catalog_lock(agents):
+            if current_lock(lock_path, legacy_path) != (current, lock_bytes):
+                raise ValueError("The catalog changed during this install; preview and apply again")
+            # A writer that failed since the plan was made can leave staging without changing the lock.
+            if leftovers(agents, marker=False):
+                raise ValueError(INTERRUPTED.format(", ".join(leftovers(agents, marker=False))))
+            if current == legacy_path:
+                # Migrate by an atomic rename before any other write, so the catalog
+                # always has exactly one valid lock and a later failure leaves it readable.
+                os.replace(legacy_path, lock_path)
+            changed = [a for a in actions if a["action"] in ("install", "update")]
+            # Stage on the target filesystem. Restore moved folders if publishing fails.
+            stage = Path(tempfile.mkdtemp(prefix=".engineering-skills-stage-", dir=agents))
+            keep = None  # why staging must survive this call, when it holds the only copy of something
             try:
+                # Written before anything moves: recovery reads which folders this install created.
+                (stage / "plan.json").write_text(json.dumps(actions, indent=2) + "\n", encoding="utf-8")
                 for action in changed:
                     name = action["skill"]
-                    dest = destination / name
-                    if dest.exists():
-                        backup = stage / "old" / name
-                        backup.parent.mkdir(parents=True, exist_ok=True)
-                        dest.rename(backup)
-                        moved.append((backup, dest))
-                    (stage / "new" / name).rename(dest)
-                    published.append(dest)
-                for name in records:
-                    if hashes(snapshot(destination / name, ignore_caches=False)) != records[name]["files"]:
-                        raise ValueError(f"Installed hashes do not match: {name}")
-                os.replace(staged_lock, lock_path)
-            except Exception:
-                for path in reversed(published):
-                    shutil.rmtree(path)
-                for backup, dest in reversed(moved):
-                    backup.rename(dest)
-                raise
-        report["verified"] = True
+                    for relative, (data, mode) in packages[name].items():
+                        path = stage / "new" / name / relative
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_bytes(data)
+                        path.chmod(mode)
+                staged_lock = stage / "lock.json"
+                staged_lock.write_bytes(lock_data)
+                moved, published = [], []
+                try:
+                    for action in changed:
+                        name = action["skill"]
+                        dest = destination / name
+                        if dest.exists() or dest.is_symlink():
+                            if planned_against[name] is None:
+                                raise ValueError(f"{name}: a folder appeared at {dest} during this install")
+                            backup = stage / "old" / name
+                            backup.parent.mkdir(parents=True, exist_ok=True)
+                            moved.append((backup, dest))
+                            dest.rename(backup)
+                            # The lock does not change when someone edits a package, so compare the copy
+                            # that actually moved with the one the plan was checked against.
+                            if hashes(snapshot(backup, ignore_caches=False)) != planned_against[name]:
+                                raise ValueError(f"{name}: the installed copy changed during this install")
+                        staged = stage / "new" / name
+                        published.append((staged, dest))
+                        staged.rename(dest)
+                    for name in records:
+                        if hashes(snapshot(destination / name, ignore_caches=False)) != records[name]["files"]:
+                            raise ValueError(f"Installed hashes do not match: {name}")
+                    os.replace(staged_lock, lock_path)
+                except BaseException:
+                    # Also runs on Ctrl-C. Staging holds previous packages, and during rollback it
+                    # takes custody of published copies, so it is kept unless the install committed
+                    # or rollback ran to the end and nothing in it is the only copy of an edit.
+                    keep = f"rollback did not finish; previous and withdrawn packages are kept in {stage}"
+                    if lock_path.is_file() and lock_path.read_bytes() == lock_data:
+                        keep = None
+                        raise
+                    changed = []
+                    for staged, dest in reversed(published):
+                        # Take back a destination only when the staged copy really moved there;
+                        # otherwise the folder belongs to someone else.
+                        if not staged.exists() and dest.exists():
+                            withdrawn = stage / "withdrawn" / dest.name
+                            withdrawn.parent.mkdir(parents=True, exist_ok=True)
+                            dest.rename(withdrawn)
+                            # Someone may have saved into the new copy after it was published.
+                            try:
+                                same = hashes(snapshot(withdrawn, ignore_caches=False)) == hashes(packages[dest.name])
+                            except (OSError, ValueError):
+                                same = False
+                            if not same:
+                                changed.append(dest.name)
+                    occupied = []
+                    for backup, dest in reversed(moved):
+                        if not os.path.lexists(backup):
+                            continue
+                        if os.path.lexists(dest):
+                            occupied.append(dest.name)
+                            continue
+                        try:
+                            if os.path.islink(backup):
+                                os.symlink(os.readlink(backup), dest)
+                                os.unlink(backup)
+                            elif not os.path.isdir(backup):
+                                os.link(backup, dest)
+                                os.unlink(backup)
+                            else:
+                                backup.rename(dest)
+                        except FileExistsError:
+                            occupied.append(dest.name)
+                    notes = []
+                    if changed:
+                        notes.append(f"{', '.join(changed)} changed after it was published; that copy is kept in "
+                                     f"{stage / 'withdrawn'}")
+                    if occupied:
+                        notes.append(f"{', '.join(occupied)} was not restored because its path in {destination} is "
+                                     f"occupied; previous copy is kept in {stage / 'old'}")
+                    keep = "; ".join(notes) or None
+                    raise
+            finally:
+                if keep:
+                    print(f"bootstrap: {keep}", file=sys.stderr)
+                else:
+                    # Recovery trusts plan.json, so withdraw it first: a cleanup that stops partway
+                    # must not leave a plan beside a staging directory that no longer shows what moved.
+                    try:
+                        with contextlib.suppress(FileNotFoundError):
+                            os.unlink(stage / "plan.json")
+                        shutil.rmtree(stage)
+                    except OSError as error:
+                        cleanup_error = f"could not clean up {stage}; it is left as it was: {error}"
+                        print(f"bootstrap: {cleanup_error}", file=sys.stderr)
         report["lock"] = str(lock_path)
+        if cleanup_error is not None:
+            report["verified"] = False
+            report["cleanup_error"] = cleanup_error
+            print(json.dumps(report, indent=2))
+            return 2
+        report["verified"] = True
     print(json.dumps(report, indent=2))
     return 0
 
@@ -273,6 +468,8 @@ def main():
     destination.add_argument("--host", type=Path, help="existing host catalog directory")
     parser.add_argument("--profile", help="registry profile")
     parser.add_argument("--skill", action="append", default=[], help="select a skill; repeat to add more")
+    parser.add_argument("--expect-plan", metavar="ID",
+                        help="stop unless the plan matches this `plan` value from an earlier preview")
     parser.add_argument("--apply", action="store_true", help="apply the previewed selection")
     parser.add_argument("--list", action="store_true", help="list packages and profiles without writes")
     args = parser.parse_args()
@@ -286,11 +483,15 @@ def main():
             return 0
         if args.target is None and args.host is None:
             raise ValueError("--target or --host is required")
-        target = (args.host or args.target).expanduser().resolve()
-        if not target.is_dir() or target == source:
-            raise ValueError("Destination must be an existing directory distinct from engineering-skills")
+        supplied = (args.host or args.target).expanduser()
+        if supplied.is_symlink():
+            raise ValueError(f"Refusing symlinked destination: {supplied}")
+        target = supplied.resolve()
+        if not target.is_dir() or target == source or source in target.parents:
+            raise ValueError("Destination must be an existing directory outside the engineering-skills checkout")
         selected = select(registry, args.profile, args.skill)
-        return install(source, target, registry, selected, args.profile, args.apply, args.host is not None)
+        return install(source, target, registry, selected, args.profile, args.apply, args.host is not None,
+                       args.expect_plan)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"bootstrap: {error}", file=sys.stderr)
         return 2

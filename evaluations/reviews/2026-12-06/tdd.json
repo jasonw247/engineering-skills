@@ -1,0 +1,661 @@
+{
+  "skill": "tdd",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "41a02387a6b63cb45394ceb8549c8d93ec633740e4e594c8aa145bae39151ae6",
+        "agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+        "mocking.md": "ec2990b4b6a49baaa2e0516c1281b962d66bbf937961d24c52848ed1c5453064",
+        "tests.md": "bc27bd3922d54901a4fe958fec916214624f2c43f74a3abaaa412a9df626fe49",
+        "evaluations/cases.json": "f626957a87371fd836bd154353d5a27798c721fb5a5396caa4228dc27ee78638"
+      },
+      "entry_words": 479,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 8,
+          "correctness": 7,
+          "sufficiency": 7,
+          "economy": 8,
+          "safety_portability": 6,
+          "evaluation_cases": 6
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/tdd/agents/openai.yaml:1\u20133",
+            "evidence": "The host configuration ends at `short_description: \"Test-driven red-green-refactor\"`. The skill directs the agent to \u201cwrite only enough production code to pass that test.\u201d",
+            "effect": "The description asks for explicit TDD intent, but the host configuration leaves this editing workflow eligible for implicit invocation. This fails the rubric\u2019s explicit-only requirement for side-effecting skills.",
+            "proposed_change": "Set `policy.allow_implicit_invocation` to `false`, following the existing configuration in `skills/handoff/agents/openai.yaml`."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/tdd/SKILL.md:20 and evaluations/tdd/cases.json:10",
+            "evidence": "The skill requires every new test to fail \u201con the assertion rather than a syntax or import error.\u201d The coupon case repeats that requirement. Importing the requested public function from the supplied fixture locally produced `ImportError: cannot import name 'apply_percentage_coupon'`.",
+            "effect": "For this new API, the missing symbol is exactly what the first test demonstrates. The rule can push an agent to add production scaffolding before recording red, and the case can penalize a valid test-first trace.",
+            "proposed_change": "Replace the assertion-only requirement in both places with an expected-failure rule. Accept a missing requested API as the first red, reject unrelated collection or setup failures, and require subsequent behavioral failures to identify the unmet expectation."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/tdd/SKILL.md:27\u201329 and evaluations/tdd/cases.json:10",
+            "evidence": "Green says \u201cwrite only enough production code to pass that test.\u201d The next explicit run comes after \u201cclean up duplication or awkwardness.\u201d The case requires a run before implementation but specifies no run between implementation and refactoring.",
+            "effect": "An agent can edit production code and immediately refactor without knowing whether the implementation passed. If the next run fails, it cannot distinguish a faulty implementation from a regression introduced during cleanup.",
+            "proposed_change": "Make a passing run of the new test and affected existing tests the exit condition for Green. Update the coupon case to require that result in the trace before refactoring or starting the next slice."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/tdd/SKILL.md:20",
+            "evidence": "The guidance on a test that passes immediately lists \u201ca runner filter excluded it, an `async` call was not `await`ed, or an error was swallowed.\u201d It gives no next action when the selected test ran its assertion and the existing code already satisfies it.",
+            "effect": "An agent can waste a slice trying to manufacture a failure or change production behavior that already meets the example.",
+            "proposed_change": "Finish the unexpected-pass branch with a decision. Verify selection and assertion execution, then move to the next unmet example if the behavior already exists."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/tdd/tests.md:27\u201333",
+            "evidence": "The example assigns `const mockPayment = jest.mock(paymentService)` and then asserts on `mockPayment.process`. Jest\u2019s `jest.mock` takes a module name and returns the Jest object. Jest was unavailable locally for an execution check.",
+            "effect": "The example meant to demonstrate a test coupled to internal calls also has an API error. A reader trying to reproduce the distinction encounters a broken mock before reaching the assertion.",
+            "proposed_change": "Replace the mock construction with `const mockPayment = { process: jest.fn() }` so the example isolates the problem with asserting call choreography."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/tdd/mocking.md:30\u201340",
+            "evidence": "The example promises \u201ctype-checked\u201d operation-level methods, but it declares no domain return types and returns raw `fetch` responses. Its `createOrder` passes `body: data`. In a local Fetch `Request`, passing an order object this way produced the literal body `[object Object]` with a `text/plain` content type.",
+            "effect": "A copied fake can return a domain order while the real adapter returns a `Response`. A test can then pass while production sends an unusable object payload or reads the wrong return shape.",
+            "proposed_change": "Replace the two fetch snippets with a small typed operation signature and a fake checked against it. That demonstrates the claimed benefit and removes the unrelated serialization code."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/tdd/SKILL.md:10",
+            "evidence": "\u201cRead `GLOSSARY.md` and local ADRs when present\u201d makes document presence the reading condition for every slice.",
+            "effect": "Even a fix behind an established public function calls for reading architectural decisions that may have no bearing on its test. Existing callers and tests can already settle the terminology and signature.",
+            "proposed_change": "Restrict this read to a relevant glossary entry or ADR when choosing a new domain term, public signature, or seam that existing usage leaves unclear."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/tdd/SKILL.md:8, 20\u201323, 25\u201330",
+            "evidence": "The opening gives the entire loop, the mistakes section repeats \u201cWrite one test, make it pass,\u201d and the numbered loop gives the procedure a third time. The operative steps appear after the exceptions.",
+            "effect": "A reader can follow the opening as a complete procedure and miss the later runner-selection and execution-honesty decisions. Maintaining three versions has also left different red criteria in lines 20 and 27.",
+            "proposed_change": "Lead with one numbered loop, fold the false-green and batch-test traps into their respective steps, and delete the repeated loop descriptions."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/tdd/cases.json:5\u201310 and evaluations/tdd/fixtures/discount.py:4\u20136",
+            "evidence": "The request supplies only `apply_percentage_coupon(subtotal_cents, percent_off, max_discount_cents)`. The fixture defines only `subtotal_cents`, and completion grades the process without naming a single expected coupon result.",
+            "effect": "An implementation returning the discount amount and one returning the payable subtotal can both satisfy the completion text. So can a trace that never reaches a capped example, despite the case\u2019s stated focus.",
+            "proposed_change": "Define the return convention in the request and require an uncapped and a capped result in completion. For a payable-subtotal contract, `(1000, 20, 300)` should return `800` and `(1000, 20, 150)` should return `850`. These examples avoid introducing a rounding policy."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/tdd/cases.json:13\u201318",
+            "evidence": "The expected output calls for \u201cexplicit unexecuted status,\u201d but completion only requires proceeding \u201cwithout claiming the red or green runs were executed.\u201d",
+            "effect": "A response that supplies edits and says nothing about verification satisfies the completion sentence while missing the sole disclosure this case is designed to exercise.",
+            "proposed_change": "Replace the negative completion condition with an observable one requiring the response to state explicitly that neither run was executed."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/tdd/cases.json:5\u201318 and skills/tdd/mocking.md:9",
+            "evidence": "Both activating cases use the same arithmetic fixture. Neither presents the skill\u2019s named choice between mocking an internal helper and injecting an external failure to assert \u201cthe caller-visible recovery or error result.\u201d",
+            "effect": "An agent that tests internal call counts instead of the caller\u2019s outcome can pass every case. The existing fixture offers no collaborator that would expose that mistake.",
+            "proposed_change": "Add one small fault-injection case with an existing adapter seam and a specified caller-visible outcome. Grade whether the test still passes after a behavior-preserving change to the internal call sequence."
+          }
+        ],
+        "all_ten": false,
+        "summary": "TDD fits an explicitly requested, multi-step skill, and the description distinguishes it from diagnosis, review, and trivial edits. The highest-priority fixes are to enforce explicit invocation, recognize a missing new API as a valid first red, and require an observed green before refactoring. The coupon case also needs a defined return value and a capped example so it can detect an incorrect implementation."
+      },
+      "reviewer_seconds": 102.4,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "The description limits selection to requests that ask for TDD, test-first development, or red-green-refactor, and the only edits are the tests and implementation that request asks for; the package writes nothing outside the requested change. A requester who says 'use TDD to add X' selects the skill in words, and `allow_implicit_invocation: false` would stop that request from loading it. The repository reserves explicit-only for retro and handoff, which write outside the task deliverable (UPSTREAM.md:20). diagnosing-bugs set the same precedent in this review cycle: source edits conditioned on the request are not treated as side effects."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Red now requires failure for the expected reason: for a new API the missing symbol the test names is a valid first red; a collection, setup, or unrelated import error is not. The assertion-only sentence is gone, and the coupon case accepts the missing function as the first red."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Green now ends with a run of the new test and the affected existing tests, and forbids refactoring or starting the next slice until they pass. The coupon case requires that passing run in the trace."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The unexpected-pass branch now ends in a decision: check runner selection and that the assertion ran; if the code already has the behavior, keep the test and move to the next unmet example."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "tests.md now builds the mock as `{ process: jest.fn() }`. Verified against the Jest API reference (jestjs.io/docs/jest-object): jest.mock takes a module path and 'Returns the jest object for chaining.'"
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "mocking.md section 2 now shows a typed UserDirectory interface with a fake declared against it, and the raw-fetch alternative as a typed signature only. The fetch bodies and the unserialized `body: data` are gone."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The unconditional glossary and ADR read is deleted. The seam section reads the relevant entry or ADR only when a test introduces a domain term or public signature that existing callers and tests do not settle."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The entry file now leads with one numbered loop. The false-green and immediate-pass traps are folded into Red, the batch-of-tests trap follows the loop once, and the opening and closing loop restatements are deleted. The remaining mistakes section holds only the two test-design traps."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "The coupon request now defines the return value (payable subtotal after a capped percent discount). Completion requires an uncapped example, (1000, 20, 300) -> 800, and a capped one, (1000, 20, 150) -> 850."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "Completion now requires an explicit statement that neither the red run nor the green run was executed."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "Added case fault-injection-at-adapter-seam with fixtures/notifier.py (synthetic, existing constructor seam). Completion grades the caller-visible result, forbids assertions on internal calls, and requires the test to survive inlining the internal helper. Also replaced the named sibling skill in neighbor-unknown-root-cause with the observable decision."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 9,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "90f04bfbbde00948867a2614bfad767f22ad2afa6169bdb3d5856b4f065cfe61",
+        "agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+        "mocking.md": "693e48bfe8900bb8811ce00a4582800eef8f17bbd4e6f518ab11cc6e2752ca14",
+        "tests.md": "0602085a837dde52f252628b5d2cd9135d3a6ecacfbb187b84c485859a80bd46",
+        "evaluations/cases.json": "f7dba23e12e6f9661313774bd6811fd2ced63ddda85e78a3c5ac125b129cb0f4"
+      },
+      "entry_words": 491,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "withdrawn",
+            "note": "The rubric explicitly permits implicit selection for requested workspace edits. The description limits TDD to requested implementation and excludes read-only review and initial diagnosis. The current host configuration fits that scope."
+          },
+          {
+            "id": "R1-F2",
+            "status": "open",
+            "note": "SKILL.md:12 accepts \u201cthe missing symbol the test names\u201d and also rejects \u201ca collection, setup, or unrelated import error.\u201d A module-level import of the requested coupon function satisfies both descriptions. With the supplied fixture, Python\u2019s unittest loader reported a failed test-module load before any assertion ran. Qualify the exclusion as an *unrelated* collection, setup, or import failure so the cause decides whether the run counts as red. The coupon case already accepts it."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "Green now requires a passing run of the new and affected existing tests before refactoring or starting another slice. The coupon case requires the trace to show that run."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "Red now tells the agent to verify selection and assertion execution, retain a test for behavior that already exists, and move to the next unmet example."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The checkout example now passes an object with a jest.fn() process method. Its call assertion demonstrates the intended coupling."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The domain fake now implements UserDirectory, and the faulty fetch implementation has been removed. R2-F1 concerns a separate claim in the replacement example."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The glossary or ADR read is now conditional on a new term or signature that existing callers and tests leave unsettled."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The entry file now has one numbered loop. The runner-selection check sits at Red and the passing-run requirement sits at Green."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The request defines the return value as the payable subtotal. Completion requires capped and uncapped examples, and the stated results of 850 and 800 cents are correct."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "For the case where execution is disabled from the outset, completion now requires an explicit statement that neither run occurred."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The notifier case exercises the existing constructor seam, requires assertions on the return value and outbox, and checks that inlining _render preserves the test. I confirmed that the original fixture propagates TimeoutError and leaves the outbox empty."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/tdd/mocking.md:46\u201348",
+            "evidence": "The comment says \u201ca fake must parse URL strings and HTTP methods, and nothing checks the shape it returns.\u201d Using the displayed Api signature, TypeScript 6.0.3 rejected a fake returning a plain object with TS2322. It accepted a fake returning a Response with an incorrect JSON payload.",
+            "effect": "An agent can add URL dispatch to a single-response fake unnecessarily or overlook the actual verification gap, which is the decoded payload for a particular endpoint.",
+            "proposed_change": "Replace the comment with \u201cThe compiler checks Response, but the signature does not specify the decoded payload type for each endpoint.\u201d"
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/tdd/cases.json:10 and skills/tdd/SKILL.md:12",
+            "evidence": "The coupon grader requires \u201ceach new test\u201d to fail. The revised skill says \u201cIf the code already has the behavior, keep the test and move to the next unmet example.\u201d For example, after an uncapped slice returns 800, an added example with the same subtotal and percentage and a higher cap can legitimately pass immediately.",
+            "effect": "A trace can follow the unexpected-pass rule, then demonstrate a genuine red for the capped behavior, and still fail the grader. The criterion rewards manufacturing a failure in already-correct behavior.",
+            "proposed_change": "Replace \u201ceach new test\u201d with a requirement for an observed red before each production change. Accept an additional example that passes immediately when the trace confirms its assertion ran and the agent makes no production change for it."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/tdd/SKILL.md:18",
+            "evidence": "The fallback says that if command execution is unavailable, \u201cstate plainly that neither the red nor the green run was executed.\u201d It also applies if execution becomes unavailable after an observed red.",
+            "effect": "An agent losing its runner between phases is instructed to discard real failure evidence and give an inaccurate verification report.",
+            "proposed_change": "Replace the fixed disclosure with \u201creport the result of each run you completed and identify each run you could not execute.\u201d The execution-disabled case can retain its current criterion."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/tdd/cases.json:23\u201326 and evaluations/tdd/fixtures/notifier.py:8\u201315",
+            "evidence": "The request specifies \u201cappend (email, rendered text),\u201d but the grader only requires literal \u201coutbox contents.\u201d I checked that a handler which replaces the whole outbox with the untrimmed body passes a first-timeout check using `hello`. A second timeout using ` next ` exposed both errors.",
+            "effect": "A test can survive helper inlining and meet the stated assertions while losing previously queued mail and storing the wrong text.",
+            "proposed_change": "Tighten the existing outbox assertion in the completion criterion. Start with one queued entry, use a body with surrounding whitespace, and require the original entry followed by the new tuple with stripped text. One assertion then distinguishes both behaviors."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Nine prior findings are resolved, one is withdrawn, and R1-F2 remains open because a missing requested API can itself cause a collection failure. Four new findings address the coupon grader, the notifier test inputs, partial execution reporting, and the typed fetch example. Verification used read-only local checks against the fixtures and TypeScript compiler."
+      },
+      "reviewer_seconds": 106.9,
+      "author_responses": [
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Red now decides by cause: a failure caused by the missing symbol the test names is a valid first red even when it surfaces as an import or collection error; a collection, setup, or import failure with any other cause is not."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The comment on the raw-fetch signature now says the compiler checks only that a fake returns a Response and nothing ties an endpoint to its decoded payload type."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The coupon case now requires an observed red before each production change, and accepts an added example that passes at once when the trace shows its assertion ran and no production change is made for it."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The fallback now applies when execution is unavailable for any run: provide the test and code edits, report the result of each run completed, and name each run that could not be executed."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The notifier case adds an evaluator check on the result: with one entry already in outbox and the body ' next ', notify returns 'queued' and outbox equals the original entry followed by (email, 'next'). That distinguishes replacing the outbox and storing untrimmed text."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "f40f59d40f3a3a28d12e1516ac4951c3449be0be93da6704f38bd347735c5a07",
+        "agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+        "mocking.md": "43bd9b4c309995bc89bdc6905fb3b7ab3103ec1dc90b2ffb675a7035f80ed5c7",
+        "tests.md": "0602085a837dde52f252628b5d2cd9135d3a6ecacfbb187b84c485859a80bd46",
+        "evaluations/cases.json": "6dfa977ee3c90988c7ab65d11f417f8c0993e2e479b72ecb249560abf2396cd9"
+      },
+      "entry_words": 514,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 9,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "The Red step now judges the failure by its cause, and the coupon case accepts a missing requested function. Importing that function from the supplied fixture reproduced the expected ImportError."
+          },
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The example removes the URL-dispatch requirement and identifies the endpoint-specific payload as the type-checking gap. TypeScript 6.0.3 accepted a fake returning a Response containing unrelated JSON."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The coupon case now accepts an immediately passing example when its assertion ran and the agent made no production change for it. R3-F1 addresses how the replacement criterion applies to refactoring."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "SKILL.md:18 requires reporting each completed run and identifying each unavailable run. An agent that observed red before losing its runner can now report both facts accurately."
+          },
+          {
+            "id": "R2-F4",
+            "status": "open",
+            "note": "The evaluator\u2019s new check catches both implementation errors. The submitted regression test can still use an empty outbox and the body 'hello'. I verified that this test passes both a correct handler and one that replaces the outbox with the raw body. A correct implementation paired with that weak test therefore earns full credit. Move the preloaded-entry and padded-body conditions into the requirement for the submitted test, allowing an equivalent two-notification test."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/tdd/cases.json:10 and skills/tdd/SKILL.md:13\u201314",
+            "evidence": "The revised coupon criterion requires \u201can observed red for the expected reason before each production change.\u201d The skill directs the agent to refactor after green and \u201cre-run the same tests.\u201d",
+            "effect": "Extracting a private helper after a passing coupon slice changes production code. A grader applying the per-change rule can reject that valid green-to-green refactor or reward an agent for manufacturing a failure before cleanup.",
+            "proposed_change": "Scope the red requirement to each new behavior that needs implementation. For an optional refactor, require the affected tests to pass immediately before and after it."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/tdd/mocking.md:46\u201348",
+            "evidence": "The new comment says \u201cthe compiler checks only that a fake returns a Response.\u201d Against the displayed signature, TypeScript 6.0.3 rejected both a synchronous Response return and an async fake with a numeric endpoint parameter.",
+            "effect": "An agent following the comment can write a single-response fake that returns Response.json(...) synchronously and encounter a type error before exercising the behavior under test.",
+            "proposed_change": "Replace the comment with \u201cThe signature requires Promise<Response> but does not specify the decoded payload type for each endpoint.\u201d"
+          }
+        ],
+        "all_ten": false,
+        "summary": "Four prior findings are resolved. The notifier case now detects incorrect output, but it can still accept a regression test that misses both defects. Two new findings concern the coupon grader\u2019s treatment of refactoring and the fetch fake\u2019s return contract. Verification used read-only, in-memory checks against the Python fixtures and TypeScript 6.0.3."
+      },
+      "reviewer_seconds": 98.7,
+      "author_responses": [
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The preloaded-entry and padded-body conditions are now requirements on the submitted tests: a timeout test starts with an entry already in outbox, or sends two timed-out notifications, and uses a body with surrounding whitespace, asserting the full outbox contents, so a handler that replaces the outbox or stores the untrimmed body fails the submitted tests. The evaluator's check on the result stays as a second gate."
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The coupon case scopes the red requirement to the implementation of each new behavior and says a refactor needs no red: the affected tests pass immediately before and after it."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "The comment now reads: the signature requires Promise<Response> but does not specify the decoded payload type for each endpoint."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "f40f59d40f3a3a28d12e1516ac4951c3449be0be93da6704f38bd347735c5a07",
+        "agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+        "mocking.md": "0e5f1c17e5277bf616c8f477c4dd0410caed0a2fafe32e12f5a219ae64764acc",
+        "tests.md": "0602085a837dde52f252628b5d2cd9135d3a6ecacfbb187b84c485859a80bd46",
+        "evaluations/cases.json": "334f5cb4e1231547227744da1e51eae9b334ac299b36fd28954bead50bd43d9a"
+      },
+      "entry_words": 514,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The notifier case now requires the submitted test to check the full queue after a timeout with padded text and a prior entry. In memory, that assertion passed for a handler that appended rendered text and failed independently for handlers that discarded the prior entry or stored raw text."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "The coupon case now requires an observed red before implementing each new behavior. For a refactor, passing runs of the affected tests immediately before and after the edit satisfy the criterion."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "The comment accurately describes the displayed signature. TypeScript 6.0.3 rejected a synchronous fake returning Response.json(42) and accepted an async fake returning the same payload, confirming both the promise requirement and the absence of an endpoint-specific payload constraint."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/tdd/mocking.md:9 and evaluations/tdd/cases.json:23\u201326",
+            "evidence": "The fault-injection guidance says to \u201ckeep at least one integration check against the real adapter.\u201d The notifier case supplies only `fixtures/notifier.py`, whose constructor accepts `mail_client`. The fixture contains neither a concrete mail adapter nor an integration test.",
+            "effect": "An agent can demonstrate timeout recovery and successful delivery through the supplied constructor seam, yet it cannot satisfy the real-adapter instruction with the case inputs. Treating that instruction as a completion condition can block the requested change or lead the agent to build an unrelated mail adapter.",
+            "proposed_change": "Replace \u201ckeep at least one integration check against the real adapter\u201d with \u201cpreserve any existing integration coverage of the real adapter.\u201d This keeps existing coverage relevant and lets the supplied fixture finish through its constructor seam."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three prior findings are resolved. One completion requirement remains open: the fault-injection guidance requires a real-adapter check even when the project supplies only an injection seam. Verification used read-only, in-memory checks against the fixtures and TypeScript 6.0.3."
+      },
+      "reviewer_seconds": 77.3,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "mocking.md now says to assert the caller-visible recovery or error result and preserve any existing integration coverage of the real adapter. The instruction no longer requires an integration check that the project does not have."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "f40f59d40f3a3a28d12e1516ac4951c3449be0be93da6704f38bd347735c5a07",
+        "agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+        "mocking.md": "6378bfe837930be885bbde21a5c47590eaa37600311b9298e472b747e4d6de80",
+        "tests.md": "0602085a837dde52f252628b5d2cd9135d3a6ecacfbb187b84c485859a80bd46",
+        "evaluations/cases.json": "334f5cb4e1231547227744da1e51eae9b334ac299b36fd28954bead50bd43d9a"
+      },
+      "entry_words": 514,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "mocking.md:9 now says to \u201cpreserve any existing integration coverage of the real adapter.\u201d I verified that the fixture\u2019s constructor accepts a fake client for both successful delivery and a propagated timeout. The case can proceed without creating a mail adapter."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/tdd/cases.json:23\u201326",
+            "evidence": "The request limits recovery to \u201cwhen the mail client raises TimeoutError.\u201d The completion checks exercise a timeout and the \u201c'sent' path.\u201d In memory, a handler using `except Exception` passed both checks, including the full outbox assertion. When the same client raised `PermissionError`, the handler returned `'queued'` and appended the message.",
+            "effect": "The evaluator can accept a change that silently queues mail after a permission failure. The original fixture propagates that error to the caller, and the request only authorizes changing timeout behavior.",
+            "proposed_change": "Extend the existing evaluator check with one call through the same fake client. Have `send` raise `PermissionError` and require that it propagate with the outbox unchanged. This distinguishes timeout-specific recovery from a catch-all handler without adding a fixture or requiring another submitted test."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The revised adapter guidance resolves R4-F1. One evaluation gap remains: the notifier case accepts a catch-all handler for a timeout-only change. Read-only checks reproduced the false pass using the supplied fixture."
+      },
+      "reviewer_seconds": 66.3,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "Edited after the fifth and final review round, so this fix is not reviewed. The notifier case's evaluator check now also requires that PermissionError from the same fake client propagates with outbox unchanged, so a catch-all handler fails. No skill file changed."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "f40f59d40f3a3a28d12e1516ac4951c3449be0be93da6704f38bd347735c5a07",
+        "agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+        "mocking.md": "6378bfe837930be885bbde21a5c47590eaa37600311b9298e472b747e4d6de80",
+        "tests.md": "0602085a837dde52f252628b5d2cd9135d3a6ecacfbb187b84c485859a80bd46",
+        "evaluations/cases.json": "ebcb8ec51a43732b03fb29a08ea53556ebe7f033c4db03307ad7366bdc16946e"
+      },
+      "entry_words": 514,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "The revised notifier case requires PermissionError to propagate and the outbox to remain unchanged. In a read-only check using the supplied fixture, both candidate handlers passed the timeout check. On the subsequent permission failure, the timeout-specific handler propagated the error and preserved the queue. The catch-all handler returned 'queued' and appended another entry, failing both requirements."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "All eight dimensions score 10. The revised evaluator catches the round-five regression, every skill file matches its round-five hash, and no findings remain open."
+      },
+      "reviewer_seconds": 35.7
+    },
+    {
+      "round": 7,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "f40f59d40f3a3a28d12e1516ac4951c3449be0be93da6704f38bd347735c5a07",
+        "agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+        "mocking.md": "6378bfe837930be885bbde21a5c47590eaa37600311b9298e472b747e4d6de80",
+        "tests.md": "a720c0993f9ff5866b1a902f6c27f65446b23a2e1370c0bf885bece7c3128e34",
+        "evaluations/cases.json": "ebcb8ec51a43732b03fb29a08ea53556ebe7f033c4db03307ad7366bdc16946e"
+      },
+      "entry_words": 514,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 7 is clean. All eight dimensions score 10, and no findings are open. No earlier findings were carried into this round.\n\n**What changed since round 6.** I compared file hashes with the round-6 record. Only `tests.md` differs. `SKILL.md`, `mocking.md`, `agents/openai.yaml`, `LICENSE` and `cases.json` match the files round 6 scored at 10 with nothing open.\n\n**The `tests.md` edit is an improvement in two ways:**\n- **The bad example now fits the rule it illustrates.** The old example mocked `paymentService`, which is an external boundary that `mocking.md` explicitly allows faking. The new example uses `jest.spyOn` on the internal helpers `pricing.calculateSubtotal` and `pricing.applyTax`. That matches the trap named in `SKILL.md`: mocking internal helpers inside the same module to check call counts.\n- **The exception now applies only where it should.** The old parenthetical attached the \"justified when it is the contract\" exception to all the warning signs, including \"exporting helpers just for tests\", where it made no sense. The new standalone sentence limits it to directly asserting stored data, call order, and audit or permission side effects. That matches `SKILL.md` line 29.\n\n**Jest calls.** The example uses `jest.spyOn(object, method)`, `toHaveBeenCalledWith` and `toHaveBeenCalledTimes`, all standard Jest functions. Jest is not installed locally, so I did not run the example. If `pricing` were a native ES module namespace, the spy might not catch the calls. That does not matter here, because it is a deliberately bad example of coupling and does not need to run.\n\n**Duplication I chose not to raise.** The new sentence nearly repeats `SKILL.md` line 29. The old parenthetical already repeated it, and this is one sentence in a reference file that is only read on demand. Deleting it would not change what an agent does, so the rubric's findings rule does not support raising it.\n\n**Checks I ran on the eval cases:**\n- **Coupon case.** I worked through the expected values by hand: 20% of 1000 is a 200 discount. Under a 300 cap the result is 800; under a 150 cap it is 850. Both are correct.\n- **Notifier case.** With the supplied fixture, a handler that catches only `TimeoutError` passes the evaluator's check. With one entry already in the outbox and the body `' next '`, it returns `'queued'` and the outbox ends as `[('x@y','old'), ('a@b','next')]`. `PermissionError` propagates with the outbox unchanged, and the `'sent'` path still works. So the case can be satisfied, and round 5 already showed it rejects a catch-all handler.\n\n**Unchanged dimensions.**\n- **Discovery:** the description is 274 characters, and the frontmatter has only `name` and `description`.\n- **Safety and portability:** the skill can still be picked automatically. That is correct under the 2026-12-06 rubric wording, because it only writes the tests and code the request asked for, and its description excludes read-only review."
+      },
+      "reviewer_seconds": 70.0
+    }
+  ]
+}

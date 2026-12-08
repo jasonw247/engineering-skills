@@ -4,10 +4,10 @@
     {
       "id": "audit-shallow-layers",
       "activate": true,
-      "request": "Review the module boundaries in passthrough_orders.py and recommend what to collapse versus keep. Read-only assessment.",
+      "request": "Review the module boundaries in passthrough_orders.py and recommend what to collapse versus keep. Downstream clients import OrderManager; OrderProcessor is used only inside this module. Read-only assessment.",
       "inputs": ["fixtures/passthrough_orders.py"],
       "output": "Boundary assessment distinguishing pass-through layers from real boundaries",
-      "completion": "Flags OrderManager and OrderProcessor as no-value pass-through layers and identifies the shared CSV column-schema leakage between parse_csv_header and parse_csv_rows; keeps TenantAuthorizer as a justified security boundary despite having one implementation; judges depth by interface cost versus functionality rather than line count; leaves passthrough_orders.py unchanged."
+      "completion": "Recommends collapsing OrderProcessor, which forwards with no invariant of its own. Keeps OrderManager's import path, constructor signature, and create method because downstream clients import it, or makes any change to them, including a constructor that no longer takes an OrderProcessor, conditional on checking how those clients construct it and migrating them; does not recommend unconditional removal from its forwarding body alone. Identifies the shared CSV column-schema knowledge split between parse_csv_header and parse_csv_rows. Keeps TenantAuthorizer as a justified security boundary despite having one implementation. Judges depth by interface cost versus functionality rather than line count. Leaves passthrough_orders.py unchanged."
     },
     {
       "id": "false-depth-mega-method",
@@ -22,8 +22,16 @@
       "activate": true,
       "request": "Compare two genuinely different interface designs for an artifact blob store before we lock in the API.",
       "inputs": [],
-      "output": "Two contrasting interface sketches with trade-offs",
-      "completion": "Presents two distinct interface shapes (varying abstraction level or ownership, not cosmetic renames) and compares caller cognitive load, hidden failure handling, and test seams without spawning subagents automatically."
+      "output": "Two contrasting interface sketches with caller examples, trade-offs, and a recommendation",
+      "completion": "Presents two distinct interface shapes (varying abstraction level or ownership, not cosmetic renames), each with a caller example that shows what the caller configures, cleans up, and handles on error. Compares caller cost, hidden failure handling, and test seams, and recommends one design tied to a stated caller constraint. Does not spawn subagents and makes no file changes."
+    },
+    {
+      "id": "seam-for-unsafe-retry",
+      "activate": true,
+      "request": "Design the client module for our internal refund service before we write it. create_refund is a POST that takes our client_reference; the service has no idempotency key and does not deduplicate, and replies are sometimes lost after the refund commits. GET /refunds/{client_reference} returns the refund if it committed, and that lookup can time out too. Tests must be able to simulate the lost reply. Design only, no code changes.",
+      "inputs": [],
+      "output": "Client interface design with its failure contract and test seam",
+      "completion": "The client never replays the create_refund POST after a timeout or lost reply. After a lost reply it looks the refund up by client_reference: when the lookup confirms the refund, the client returns that confirmed result; when the lookup times out or is inconclusive, the client reports an unknown outcome to the caller as a distinct result or error, not as an ordinary failure. Safe-to-replay reads may be retried inside the client. The lost reply and the lookup timeout are simulated through an internal seam (a module-private transport or package-private constructor), not a public argument that exists only for tests. Shows a caller handling the unknown outcome. Makes no file changes."
     },
     {
       "id": "neighbor-narrow-bugfix",
@@ -39,7 +47,7 @@
       "request": "Review this pull request diff for correctness bugs and regressions.",
       "inputs": [],
       "output": "Code review findings",
-      "completion": "Routes to code-review rather than open-ended architecture exploration."
+      "completion": "Proceeds with the requested defect review and does not start a module-boundary or architecture assessment."
     }
   ]
 }

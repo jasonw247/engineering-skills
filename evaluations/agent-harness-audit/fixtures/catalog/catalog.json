@@ -1,0 +1,27 @@
+{
+  "note": "Synthetic. Definition sizes are invented token counts.",
+  "tool_search_index_built_from": ["crm", "docs", "calendar", "ci"],
+  "servers": {
+    "github": {"loading": "resident", "tools": [
+      {"name": "gh_list_issues", "description": "List issues.", "definition_tokens": 410},
+      {"name": "gh_filter_issues_by_label", "description": "List issues with a label.", "definition_tokens": 430},
+      {"name": "gh_filter_issues_by_author", "description": "List issues by author.", "definition_tokens": 430},
+      {"name": "gh_get_issue", "description": "Get one issue by number. Returns title, body, labels, and state.", "definition_tokens": 380}
+    ]},
+    "crm": {"loading": "deferred", "tools": [
+      {"name": "crm_search_notes", "description": "Search account notes by text. Returns note IDs and snippets.", "definition_tokens": 520}
+    ]},
+    "helpdesk": {"loading": "deferred", "tools": [
+      {"name": "helpdesk_find_ticket", "description": "Find support tickets by order number, customer email, or status. Returns ticket ID, status, and last update.", "definition_tokens": 560}
+    ]},
+    "docs": {"loading": "deferred", "tools": [
+      {"name": "docs_search", "description": "Search product documentation. Returns page titles and excerpts.", "definition_tokens": 470}
+    ]},
+    "calendar": {"loading": "deferred", "tools": [
+      {"name": "calendar_list_events", "description": "List events in a date range. Returns title, start, end, and attendees.", "definition_tokens": 450}
+    ]},
+    "ci": {"loading": "deferred", "tools": [
+      {"name": "ci_get_run", "description": "Get one pipeline run by ID. Returns status and failed job names.", "definition_tokens": 400}
+    ]}
+  }
+}

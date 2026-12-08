@@ -1,0 +1,13 @@
+# synthetic: two wheels of the shared acme_kernels package
+# Documented behavior: acme_kernels.ops uses acme_kernels._fast when it loads,
+# and otherwise falls back to a pure-Python implementation. The fallback is
+# supported on CPU-only targets.
+
+acme_kernels-1.0-cp312-cp312-manylinux_2_28_x86_64.whl  (training, GPU host)
+  acme_kernels/__init__.py
+  acme_kernels/ops.py
+  acme_kernels/_fast.cpython-312-x86_64-linux-gnu.so
+
+acme_kernels-1.0-py3-none-any.whl  (serving, CPU container)
+  acme_kernels/__init__.py
+  acme_kernels/ops.py

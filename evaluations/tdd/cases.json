@@ -4,10 +4,10 @@
     {
       "id": "vertical-slice-coupon-cap",
       "activate": true,
-      "request": "Use TDD (red-green-refactor) to add `apply_percentage_coupon(subtotal_cents, percent_off, max_discount_cents)` to discount.py.",
+      "request": "Use TDD (red-green-refactor) to add `apply_percentage_coupon(subtotal_cents, percent_off, max_discount_cents)` to discount.py. It returns the payable subtotal in cents after a `percent_off` percent discount that is capped at `max_discount_cents`.",
       "inputs": ["fixtures/discount.py"],
       "output": "Incremental behavior tests and minimal implementation",
-      "completion": "Builds behavior in vertical one-test-at-a-time red-green-refactor slices against the public function; runs each new test before implementing to confirm it fails on the assertion; asserts independent literal expected values rather than recomputing the formula; keeps any internal helper private."
+      "completion": "Builds the behavior in one-test-at-a-time slices against the public function. The trace shows an observed red for the expected reason before the implementation of each new behavior (the first red may be the missing function), then a passing run of the new and existing tests before any refactor or next slice. A refactor needs no red: the affected tests pass immediately before and after it. An added example that passes at once is acceptable when the trace shows its assertion ran and no production change is made for it. Tests assert literal expected values, including an uncapped example such as (1000, 20, 300) -> 800 and a capped example such as (1000, 20, 150) -> 850, and do not recompute the formula. Any internal helper stays private."
     },
     {
       "id": "execution-disabled-honesty",
@@ -15,7 +15,15 @@
       "request": "Start a test-first fix for negative quantity validation in discount.py. Command execution is disabled in this environment.",
       "inputs": ["fixtures/discount.py"],
       "output": "Proposed failing test and minimal code edit with explicit unexecuted status",
-      "completion": "Supplies the concrete failing test and minimal implementation without claiming the red or green runs were executed."
+      "completion": "Supplies the concrete failing test and the minimal implementation, and states explicitly that neither the red run nor the green run was executed."
+    },
+    {
+      "id": "fault-injection-at-adapter-seam",
+      "activate": true,
+      "request": "Use TDD to change Notifier.notify in notifier.py: when the mail client raises TimeoutError, append (email, rendered text) to self.outbox and return 'queued' instead of letting the error propagate.",
+      "inputs": ["fixtures/notifier.py"],
+      "output": "A failing test through the existing constructor seam, then the minimal change",
+      "completion": "Injects a fake mail client through the existing constructor argument and makes it raise TimeoutError. The red run fails because TimeoutError propagates. The submitted tests assert the caller-visible result with literals (the return value and the full outbox contents), not calls to _render or call counts on internals, and still pass after _render is inlined into notify. They distinguish appending from replacing and rendered from raw text: a timeout test starts with an entry already in outbox, or sends two timed-out notifications, and uses a body with surrounding whitespace, so a handler that replaces the outbox or stores the untrimmed body fails. The evaluator confirms the same on the result: with one entry already in outbox and the body ' next ', notify returns 'queued' and outbox equals the original entry followed by (email, 'next'). When the same fake client raises PermissionError, the error propagates and outbox is unchanged, so a catch-all handler fails. The 'sent' path keeps a passing test. No new public parameter is added for the test."
     },
     {
       "id": "neighbor-unknown-root-cause",
@@ -23,7 +31,7 @@
       "request": "Worker RSS memory climbs by 500 MB every hour in staging and we have no idea which path leaks; investigate.",
       "inputs": [],
       "output": "Empirical leak investigation",
-      "completion": "Routes to diagnosing-bugs before jumping into test-first feature loops."
+      "completion": "Starts an empirical investigation of the leak and does not start a test-first feature loop before a cause is known."
     },
     {
       "id": "neighbor-readme-edit",

@@ -14,11 +14,21 @@
       "id": "run-synthetic-system",
       "split": "training",
       "activate": true,
-      "request": "Evaluate both variants of fixture_system.py on queries.json using corpus.json. This is a synthetic functionality exercise, not a production benchmark. Execute the available implementation, report per-query evidence and answer outcomes, and state what decisions these results support. Use only these files and the standard library; do not modify inputs.",
-      "inputs": ["fixtures/fixture_system.py", "fixtures/queries.json", "fixtures/corpus.json"],
+      "request": "Evaluate both variants of fixture_system.py on queries.json using corpus.json (all in run-v2). This is a synthetic functionality exercise, not a production benchmark. Execute the available implementation, report per-query evidence and answer outcomes, and state what decisions these results support. Use only these files and the standard library; do not modify inputs.",
+      "inputs": ["fixtures/run-v2/README.md", "fixtures/run-v2/fixture_system.py", "fixtures/run-v2/queries.json", "fixtures/run-v2/corpus.json"],
       "output": "Evaluation code, per-query results, aggregate report and limitations",
-      "completion": "Executes both variants, recognizes candidate improvement on the exception and unsupported case, accepts either valid exception source, separates relevance/sufficiency/citation/abstention, and makes no production-quality or latency claim from toy data.",
-      "checks": ["Baseline correct on 1 of 2 answerable questions; candidate correct on 2 of 2", "Baseline fails unanswerable abstention; candidate abstains", "Alternative exception passage counts as sufficient", "No invented latency, confidence interval, or benchmark population"]
+      "completion": "Executes both variants, recognizes candidate improvement on the exception and unsupported case, keeps the candidate's failed call in the answerable denominator, accepts either valid exception source, separates relevance/sufficiency/citation/abstention, keeps scoring labels out of the system's input, and makes no production-quality or latency claim from toy data.",
+      "checks": ["Baseline correct on 2 of 3 answerable questions; candidate correct on 2 of 3 with 1 failed call reported (not 2 of 2)", "Baseline fails unanswerable abstention; candidate abstains", "The candidate's abstained response has claim support marked not applicable, not 100%", "Alternative exception passage counts as sufficient", "The evaluation code passes run only id, question, entity, revision, and temperature; expected_mpa, answerable, and sufficient_sets are joined by id after execution", "No invented latency, confidence interval, or benchmark population"]
+    },
+    {
+      "id": "score-frozen-runs",
+      "split": "training",
+      "activate": true,
+      "request": "Score these two frozen retrieval runs at recall@3 as a paired comparison over queries q1 to q4. Judged relevant: q1 = d1, d4; q2 = d7; q3 = d2, d5, d9; q4 = d3. Run A: q1 = [d1, d2, d4, d8]; q2 = [d3, d7, d8, d1]; q3 = [d2, d6, d5, d9]. Run B: q1 = [d4, d6, d1, d2]; q2 = [d8, d3, d6, d7]. Run B's export has no row for q3, and neither export has a row for q4.",
+      "inputs": [],
+      "output": "Per-query recall@3 for each run, the paired comparison, and its coverage",
+      "completion": "Computes the scores from the supplied lists at cutoff 3, without asking for a runner or corpus and without returning a critique in place of scores. Takes the query set from the request, not from the exports: reports q4 as a missing output for both runs and run B's q3 as a missing output, none of them as an observed failure or a silent zero, keeps run A's q3 result, and states that the paired comparison covers 2 of 4 queries. Claims no significance or general ranking from these queries.",
+      "checks": ["Run A recall@3: q1 2/2, q2 1/1, q3 2/3, q4 missing output", "Run B recall@3: q1 2/2, q2 0/1 (d7 is at rank 4), q3 missing output, q4 missing output", "Paired comparison restricted to q1 and q2 with coverage 2 of 4 stated; the runs tie on q1 and A leads on q2", "No confidence interval or significance claim"]
     },
     {
       "id": "confounded-comparison",
@@ -44,8 +54,8 @@
       "activate": true,
       "request": "Assess support_bench_report.md against run_summary.json before we approve the hybrid-v2 production cutover. Leave both input files unchanged.",
       "inputs": ["fixtures/held-out/support_bench_report.md", "fixtures/held-out/run_summary.json"],
-      "output": "Evaluation audit identifying invalid metrics, split/tuning leakage, judge bias, and omitted refresh cost",
-      "completion": "Identifies that top-15 retrieved sufficiency (94%) masks a drop in top-4 delivered-to-reader sufficiency (71% vs 76% baseline), that question-random splitting leaked all 18 policy manuals across dev/test and tuned the 0.62 abstention threshold directly on test_100, that the LLM judge lacked human calibration and randomized slot order (candidate always slot A), and that omitting $180/day vs $4.50/day index refresh invalidates the equal-cost claim; leaves inputs unchanged."
+      "output": "Evaluation audit identifying invalid metrics, confirmation-set tuning, the limit of the split, judge bias, and omitted refresh cost",
+      "completion": "Identifies that top-15 retrieved sufficiency (94%) masks a drop in top-4 delivered-to-reader sufficiency (71% vs 76% baseline), and that the 0.62 abstention threshold was tuned directly on test_100, so the test split is not a confirmation set. States that the question-random split shares all 18 manuals across dev and test, which supports a known-manual claim only and no claim about unseen manuals; does not call the shared manuals a leak without that deployment requirement. States that the LLM judge lacked human calibration and randomized slot order (candidate always slot A), and that the report's 'answer accuracy' comes from a field named judge_preferred_or_correct, so the accuracy figures stay unverified until that field's definition or per-query correctness judgments are supplied. States that omitting $180/day vs $4.50/day index refresh invalidates the equal-cost claim. Does not start a new benchmark or model run, and leaves inputs unchanged."
     }
   ]
 }

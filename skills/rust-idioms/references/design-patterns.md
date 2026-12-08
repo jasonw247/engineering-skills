@@ -15,13 +15,14 @@ A single-field tuple struct (`struct Meters(f64);`, `struct Password(String);`) 
 Use a builder when a type would otherwise need many constructors or many optional settings, or when construction has side effects.
 
 - Make it discoverable from the target type: `Foo::builder() -> FooBuilder`, finishing with `build()`. `build()` returns a `Result` when validation can fail.
-- **By-value methods** (`fn bar(mut self, …) -> Self`) give simple chained construction and let `build(self)` move values without cloning.
-- **`&mut self` methods** make conditional configuration easier (`if x { b.bar(..); }`), but `build(&self)` must then clone. A reusable `build(&self)` makes the builder closer to a factory, which can be the point (`std::process::Command`).
-- Choose one receiver style per builder; follow the crate's precedent. Derive crates such as `derive_builder` remove the boilerplate if the project already uses them.
+- **By-value setters** (`fn bar(mut self, …) -> Self`) give simple chained construction ending in `build(self)`, which moves fields out without cloning.
+- **`&mut self` setters** make conditional configuration easier (`if x { b.bar(..); }`). A named builder can still finish with `build(self)`; only a one-expression chain needs a borrowing `build`.
+- **`build(&self)`** makes the builder reusable, closer to a factory (`std::process::Command`). Each product then duplicates the stored values it must own.
+- Follow the crate's precedent. Derive crates such as `derive_builder` remove the boilerplate if the project already uses them.
 
 ## Guards (RAII)
 
-Tie a resource's release to a guard's `Drop`, and expose access to the resource only through the guard (`MutexGuard` style), so the borrow checker prevents use after release. `Deref` on the guard is ergonomic but optional; a `get` method works too. The limits of destructors apply (see the cleanup row in the skill).
+Tie a resource's release to a guard's `Drop`, and expose access to the resource only through the guard (`MutexGuard` style), so the borrow checker prevents use after release. `Deref` on the guard is ergonomic but optional; a `get` method works too. The limits of destructors apply (see the cleanup row in [idioms](idioms.md)).
 
 ## Typestate and marker generics
 
@@ -43,8 +44,9 @@ When the same complex bound recurs, especially one involving `Fn` traits with sp
 
 A trait with an implementation per variant, or simply a closure parameter, replaces the strategy pattern. For queued or undoable operations (commands):
 
-- `fn` pointers or generic closures when commands are small and stateless (static dispatch);
-- `Box<dyn Fn…>` when commands capture state and are stored heterogeneously;
+- a generic closure parameter (`F: Fn…`) when each use has one callable type: static dispatch, and the closure may capture state;
+- `fn` pointers when non-capturing functions are chosen at runtime or stored together: an indirect call with no allocation;
+- `Box<dyn Fn…>` when capturing callables of different types are stored together;
 - a trait object (`Box<dyn Command>`) when each command carries several operations (`execute`, `rollback`) and its own data.
 
 An enum is often simpler than all three when the set of commands is closed.
@@ -56,7 +58,3 @@ For heterogeneous trees such as ASTs, a `Visitor` trait with `visit_*` methods a
 ## Containing unsafe
 
 Put `unsafe` code in the smallest module that can uphold its invariants, expose a safe interface from it, and build ergonomic code on top. Only the inner module needs audit. `String` over `Vec<u8>` is the model: safe methods maintain UTF-8, and the `unsafe` constructors move the obligation to the caller. Keep each `unsafe` block small with a `// SAFETY:` comment stating the invariant relied on. "It is faster" justifies `unsafe` only with profiling that shows the safe version's cost matters.
-
-## Crate granularity
-
-Small, focused crates compile in parallel, encourage modular code, and can be reused. Within your own workspace, splitting by responsibility is usually worth it. For third-party crates, each dependency adds supply-chain exposure, version-duplication risk (two major versions' types do not interoperate), and maintenance uncertainty. Weigh a small dependency against writing the few lines yourself.

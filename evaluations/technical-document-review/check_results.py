@@ -44,6 +44,11 @@ def main():
                 text = (dest / "final.md").read_text().strip()
                 text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
                 decisions = json.loads(text)
+                # Runs recorded before 2026-12-06 sent case ids to the routing actor; later runs send
+                # opaque rows and record the mapping.
+                opaque = record.get("routing_ids")
+                if opaque:
+                    decisions = [dict(d, id=opaque[d["id"]]) for d in decisions]
                 assert len(decisions) == len(cases), dest
                 assert {d["id"] for d in decisions} == set(cases), dest
                 assert all(type(d["select"]) is bool for d in decisions), dest
@@ -54,7 +59,7 @@ def main():
                 continue
             case = cases[record["id"]]
             names = [Path(p).name for p in case["inputs"]]
-            editable = names[:1] if case["id"].startswith("edit-") else []
+            editable = names[:1] if case["id"].startswith(("edit-", "heldout-edit-")) else []
             for name in names:
                 artifact = dest / "artifacts" / name
                 actual = hashlib.sha256(artifact.read_bytes()).hexdigest()

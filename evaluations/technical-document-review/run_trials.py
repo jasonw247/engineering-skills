@@ -57,7 +57,10 @@ def run_one(args, case, routing=False):
         if routing:
             entry = (args.skill_package / "SKILL.md").read_text()
             metadata = entry.split("---", 2)[1].strip()
-            rows = [{"id": c["id"], "request": c["request"]} for c in args.cases]
+            # Case ids name the expected answer ("neighbor-..."), so the routing actor sees opaque rows.
+            routing_ids = {"row-%02d" % (i + 1): c["id"] for i, c in enumerate(args.cases)}
+            rows = [{"id": row, "request": c["request"]}
+                    for (row, _), c in zip(routing_ids.items(), args.cases)]
             prompt = (
                 "Decide whether the following skill should be selected for each request, "
                 "using only its name and description. Do not perform the tasks, read files, "
@@ -116,7 +119,7 @@ def run_one(args, case, routing=False):
         elapsed = time.monotonic() - tick
         after = hashes(work)
         unchanged = {name: before[name] == after.get(name) for name in raw_names}
-        allowed_edits = raw_names[:1] if not routing and case["id"].startswith("edit-") else []
+        allowed_edits = raw_names[:1] if not routing and case["id"].startswith(("edit-", "heldout-edit-")) else []
         integrity = all(ok for name, ok in unchanged.items() if name not in allowed_edits)
         protected = None
         protection = {
@@ -156,7 +159,7 @@ def run_one(args, case, routing=False):
         commands = [e["item"] for e in events if e.get("type") == "item.completed"
                     and e.get("item", {}).get("type") == "command_execution"]
         record = {
-            "id": label, "arm": args.arm, "repeat": args.repeat,
+            "id": label, "routing_ids": routing_ids if routing else None, "arm": args.arm, "repeat": args.repeat,
             "started_at": started, "execution": execution, "exit_code": exit_code,
             "elapsed_seconds": round(elapsed, 3), "model_requested": args.model,
             "reasoning_effort": "high", "timeout_seconds": args.timeout,

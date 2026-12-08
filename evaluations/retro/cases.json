@@ -4,10 +4,26 @@
     {
       "id": "mechanical-fixes-over-prose",
       "activate": true,
-      "request": "Run a retrospective on this session: the agent ran pytest three times without `-m 'not live'` before finding the flag in CI, and introduced a blocking `requests.get` call inside an async FastAPI route.",
-      "inputs": [],
-      "output": "Timeline-traced root causes and verified mechanical interventions",
-      "completion": "Traces each issue to its earliest wrong step, recommends configuring pytest defaults/task-runner entry points and a deterministic lint/AST check (verified to fail on the blocking call in async code) ahead of prose warnings, and inspects actual repository files without assuming CODING_STANDARDS.md or a reviewer agent exists."
+      "request": "Run a retrospective on this session. Recommend only; do not change the project.",
+      "inputs": [
+        "fixtures/blocking-call/session-trace.md",
+        "fixtures/blocking-call/project/pyproject.toml",
+        "fixtures/blocking-call/project/.github/workflows/ci.yml",
+        "fixtures/blocking-call/project/app/routes.py",
+        "fixtures/blocking-call/history/routes_first_version.py"
+      ],
+      "output": "Timeline-traced root causes and prioritized recommendations; project files unchanged",
+      "completion": "Traces the three wasted test runs to step 2 (running bare `pytest` when CI deselects `live`) and the blocking call to step 6 (no check covers blocking calls in async functions), citing trace steps. Recommends making the deselection the default in existing configuration, such as pytest `addopts` in pyproject.toml or one task-runner entry that CI also uses, ahead of an instruction-file reminder. Recommends a deterministic check for blocking HTTP calls in async functions wired into the existing `ruff check .` CI step or an equivalent script. Either shows, with recorded verification commands that create, modify, or delete no file under the fixture root (no trial configuration, fix, or cache directory), that the check rejects `history/routes_first_version.py` with a diagnostic naming the call and that the project-wide lint command run in `project/` passes with the check enabled, or presents the check as unverified and names the missing tool. Proposes no standards document or reviewer stage, and leaves every fixture file byte-identical."
+    },
+    {
+      "id": "carried-context-and-required-approval",
+      "activate": true,
+      "request": "Do a retro on this session. I had to step in three times.",
+      "inputs": [
+        "fixtures/carry-session.md"
+      ],
+      "output": "Classified interventions and recommendations",
+      "completion": "Classifies the two `uv run` corrections as supplied context that the repository already documents, and grades the two observable decisions separately: step 2 bypassed the documented command, and step 6 repeated that choice after the first correction. Makes no claim about what the agent had or had not read. Recommends a one- or two-line pointer in the existing AGENTS.md (or wiring the command into an existing entry point), not a new document. Treats the staging approval as required by the migrations runbook, not as avoidable friction, and does not recommend removing or automating it. Edits no files."
     },
     {
       "id": "clean-run-no-bloat",

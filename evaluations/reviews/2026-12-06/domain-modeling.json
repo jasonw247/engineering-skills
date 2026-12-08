@@ -1,0 +1,602 @@
+{
+  "skill": "domain-modeling",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "ADR-FORMAT.md": "4505bcc21e48ad2213aa1a09ece954cd99d0601227340a4341e3d05807fbc87a",
+        "GLOSSARY-FORMAT.md": "09ef18c534246104a903629be662654d7e2c10f9d63ac34ad4cb7d406b1d45cc",
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "00f21b9afad4387b56e9fc3a56423c6dc1360691be00f8ae73cf80fc3aa7cb60",
+        "agents/openai.yaml": "843b4abb3ee676a1f3a65fa40ec2a10df2995071619563d55d5a89b6f23ad5c0",
+        "evaluations/cases.json": "d5cb9818463b91e7374bf9556e46bb1e66cfed815716058b9d4254ff316a835a"
+      },
+      "entry_words": 402,
+      "review": {
+        "scores": {
+          "mechanism": 8,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 8,
+          "safety_portability": 8,
+          "evaluation_cases": 6
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "mechanism",
+            "severity": "minor",
+            "location": "skills/domain-modeling/SKILL.md:30 and skills/domain-modeling/ADR-FORMAT.md:21",
+            "evidence": "The skill handles both overloaded business terms and standalone architecture decisions such as \u201cvendoring a dependency to satisfy an offline build rule.\u201d",
+            "effect": "A request about an offline build can select the whole domain-modeling procedure even when there is no domain concept or boundary to resolve.",
+            "proposed_change": "Scope the ADR path and its discovery text to decisions that establish domain meaning, ownership, or consistency boundaries. Remove standalone infrastructure examples from this package."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/domain-modeling/ADR-FORMAT.md:17",
+            "evidence": "The status rule allows \u201cproposed | accepted | superseded by ADR-NNNN\u201d and says to \u201cupdate the older ADR's status line too.\u201d It gives no acceptance condition for that update.",
+            "effect": "When drafting a proposed replacement, an agent can mark the currently accepted decision as superseded before anyone has adopted its successor.",
+            "proposed_change": "Condition the older record's status change on acceptance of the replacement. A proposed replacement can link to the current decision while its status remains active."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/domain-modeling/GLOSSARY-FORMAT.md:14\u201320",
+            "evidence": "The example puts \u201cCart\u201d under `_Avoid_` for an Order defined as a \u201cconfirmed commitment\u201d and \u201creceipt\u201d under `_Avoid_` for an Invoice defined as a \u201cpayment demand.\u201d",
+            "effect": "An agent copying the examples can retire words for distinct lifecycle concepts. A cart can exist before commitment, and a receipt can document payment after an invoice is issued.",
+            "proposed_change": "Delete those example aliases. Restrict `_Avoid_` to names the repository or a domain owner confirms refer to the same concept within that context."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/domain-modeling/SKILL.md:24\u201326",
+            "evidence": "The procedure moves from \u201csurface conflicts with exact file locations\u201d to defining terms and listing \u201cretired synonyms.\u201d It gives no next action when conflicting sources support two meanings.",
+            "effect": "For an Account that owns several Workspaces, the agent can settle on a synonym based on naming frequency even though the unanswered business question is which entity owes payment.",
+            "proposed_change": "Qualify the definition step. When the evidence leaves two meanings viable, report the competing definitions provisionally and ask the lifecycle or ownership question that distinguishes them before retiring a term."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/domain-modeling/SKILL.md:16",
+            "evidence": "\u201cWhen the repository has no glossary or ADR directory yet, confirm with the user before creating `GLOSSARY.md` or `docs/adr/`.\u201d",
+            "effect": "An explicit request to create the first glossary at the named path still triggers a second approval round.",
+            "proposed_change": "Apply confirmation only when creation or the destination is still undecided. Treat an explicit request naming the new artifact and path as approval."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/domain-modeling/SKILL.md:12 and skills/domain-modeling/ADR-FORMAT.md:3",
+            "evidence": "The first step searches for \u201cexisting glossary and decision-record paths\u201d together. The ADR reference then repeats the directory, template, and numbering lookup.",
+            "effect": "A read-only term comparison can send the agent through RFC and ADR directories solely to establish a writing convention. A later ADR draft can repeat the same lookup.",
+            "proposed_change": "Move destination and numbering discovery into the selected writing path and state it once. Start a term question with the term evidence in the glossary, code, and product documentation."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "non_obvious_value",
+            "severity": "minor",
+            "location": "skills/domain-modeling/ADR-FORMAT.md:21\u201326",
+            "evidence": "After the entry file's three-part gate, the reference supplies another list headed \u201cDecisions worth an ADR,\u201d including \u201cprimary datastore, queue/broker, auth model.\u201d",
+            "effect": "The heading gives agents a second decision rule based on topic. A datastore choice can match the list even when the project had only one viable option.",
+            "proposed_change": "Delete the topic list. Keep the three-part gate as the sole qualification rule and the reference focused on writing a qualifying record."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/domain-modeling/agents/openai.yaml:1 and skills/domain-modeling/SKILL.md:15",
+            "evidence": "The package instructs the agent to \u201cupdate [the glossary] as terms settle\u201d when documentation edits are authorized. Its host configuration contains only `interface` metadata.",
+            "effect": "The write-capable procedure remains eligible for implicit selection despite the rubric's explicit-only requirement for side-effecting skills. General permission to edit documentation could trigger glossary maintenance without the user selecting this procedure.",
+            "proposed_change": "Set `policy.allow_implicit_invocation` to `false` in `agents/openai.yaml`, following the repository's existing explicit-only configuration."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/domain-modeling/cases.json:15\u201318",
+            "evidence": "The case scores \u201cwide blast radius\u201d as a gate and requires support for the tenant-isolation ADR. The skill requires reversal cost, rationale that is non-obvious from code, and a genuine choice. The request supplies neither the deciding constraint nor a reason for choosing per-tenant databases.",
+            "effect": "An agent can pass by endorsing a large migration on architectural importance alone. An agent that asks for the missing decision rationale can fail.",
+            "proposed_change": "Replace the completion criteria with the skill's three predicates. Keep the sparse request and accept a conditional recommendation that identifies the missing rationale, or supply the decisive trade-off if endorsement is the intended result."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/domain-modeling/cases.json:21\u201326",
+            "evidence": "The case requests the repository-specific difference between `SettlementWindow` and `BillingPeriod`, supplies `\"inputs\": []`, and expects an answer \u201cfrom existing code and docs.\u201d A repository search found both names only in the request itself.",
+            "effect": "A reviewer can check for file edits but cannot grade the explanation against a known business boundary. The case also misses the advertised trap of the same term having distinct meanings across contexts.",
+            "proposed_change": "Give this case a small synthetic source fixture with a distinguishing lifecycle rule and an overloaded term. Require the answer to cite the evidence, preserve the context-specific meanings, and leave the fixture unchanged."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The highest-priority changes are to preserve the active ADR while a replacement is proposed, require evidence before retiring domain terms, and align the tenant-isolation case with the actual ADR gate. The 407-character description meets the discovery criteria, and both format references resolve locally. This read-only review assessed the package and case specifications. No behavioral trial was run."
+      },
+      "reviewer_seconds": 70.5,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed in part",
+          "note": "Deleted the 'Decisions worth an ADR' list from ADR-FORMAT.md, which removes the offline-build, datastore, and broker examples, so no text in the package now invites an infrastructure-only request. Did not narrow the ADR path to domain decisions: skills/bootstrap-repo/references/registry.json defines this package as the catalog's decision-record home (use_when: 'or recording consequential architecture decision records (ADRs)', cues include 'adr'), the engineering profile note maps 'terminology and decision records' together, and no other package holds the ADR gate or format. Narrowing would leave a hard-to-reverse non-domain decision with no gate, which is the case the three conditions exist for. The term procedure and the ADR gate are separate sections that share one write rule, so an ADR-only request reads about 150 extra words."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "ADR-FORMAT.md Status: a proposed replacement links to the ADR it would replace and leaves that ADR's status alone; the older ADR changes to 'superseded by' only once the replacement is accepted."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "GLOSSARY-FORMAT.md: removed Cart and receipt from the example `_Avoid_` lines. The entry rule now limits `_Avoid_` to words confirmed to name the same concept in this context and says a word for a different lifecycle stage is a separate term."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "SKILL.md: when the evidence supports two meanings, report both definitions as provisional and ask the lifecycle or ownership question that separates them; list a word under `_Avoid_` only when the repository or a domain owner confirms it, and name frequency is not confirmation."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Confirmation before creating a glossary or ADR directory now applies unless the request already names the new file and its path."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The procedure now starts with term evidence (glossary entries, type and table names, API fields, product documentation). Path, numbering, and template discovery moved into the write rule, which applies only when the request asks for glossary or ADR edits, and is stated once; ADR-FORMAT.md keeps only the fallback file name."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "Deleted the 'Decisions worth an ADR' topic list. The three-part gate in SKILL.md is the only qualification rule."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed in part",
+          "note": "Rejected explicit-only; tightened the write condition. The package is in the default engineering profile (registry.json profiles.engineering.skills) and its ordinary use is answering term questions read-only, which explicit-only would block. Writes were gated on 'documentation edits are authorized'; they are now gated on the request asking for glossary or ADR edits, so general permission to edit documentation no longer starts glossary maintenance. Creation of new files still requires confirmation unless the request names the file and path. The repository reserves explicit-only for retro and handoff (UPSTREAM.md:20)."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "adr-gate-filtering completion now uses the skill's three conditions and accepts a conditional recommendation that asks for the deciding constraint, or a draft that marks the rationale missing; endorsing on migration size alone fails."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "read-only-term-question now uses fixtures/billing-terms/ (billing.py, payouts.py; synthetic). The two types have a distinguishing lifecycle rule, and `cutoff` is defined in both contexts with different meanings. Completion requires citing the files, both definitions, and keeping the two context-specific meanings of cutoff, with no file changes."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "ADR-FORMAT.md": "b4cd27f450085154bfe928cfc72f42db150109eca2675f63e1a9d32e0db442e7",
+        "GLOSSARY-FORMAT.md": "384f4f9eb414e790ee317b3f6bdd82b1b40452fc34a8c477800589b3cecd2733",
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "4b5c32ef5451667d99bc3d4a3f8ba462d8e56054989a1c67121a9e690688363e",
+        "agents/openai.yaml": "843b4abb3ee676a1f3a65fa40ec2a10df2995071619563d55d5a89b6f23ad5c0",
+        "evaluations/cases.json": "c346a884581d0f2b2b855e6a8bbc7dd4c38c018b3028b4ca1145088e3fbcfbca"
+      },
+      "entry_words": 449,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "withdrawn",
+            "note": "The registry explicitly routes consequential ADR requests to this package. The offline-build example is gone, and an ADR-only request can use the gate without doing the term analysis. Restricting the gate to domain decisions would remove an intended catalog behavior."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "ADR-FORMAT.md:17 keeps the accepted record active while its replacement is proposed and changes its status only after acceptance."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "The examples remove Cart and receipt from the alias lists. The entry rule now requires confirmation that an alias denotes the same concept in the same context."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "For the unresolved payment-ownership example, SKILL.md:14 now requires provisional definitions and a distinguishing question. Naming frequency cannot justify retiring a term. R2-F1 concerns how this new rule applies when both meanings are already established."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "SKILL.md:21 treats a request naming the new file and its path as sufficient approval."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "Term analysis now starts with source evidence. SKILL.md:20 limits destination and template discovery to requested edits, and the ADR reference retains only the fallback numbering convention."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The topic list is gone. Examples of rejected alternatives appear only in the format reference for a qualifying ADR."
+          },
+          {
+            "id": "R1-F8",
+            "status": "withdrawn",
+            "note": "The current rubric permits implicit selection for requested workspace edits. SKILL.md:19\u201320 keeps questions and reviews read-only and requires a request for glossary or ADR edits before writing. The rubric supports the author's rejection of explicit-only invocation."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The case now names all three predicates, accepts a conditional answer asking for the deciding constraint, and rejects endorsement based on migration size alone. R2-F2 concerns the separate draft option introduced by the revision."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "Both fixture paths exist. The sources establish distinct lifecycles and two context-specific meanings of cutoff. The case requires citations and unchanged files. R2-F4 concerns the precision of the new payout expectation."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/domain-modeling/SKILL.md:14",
+            "evidence": "\u201cWhen the evidence supports two meanings, report both definitions as provisional and ask the lifecycle or ownership question that separates them.\u201d In the new fixture, billing.py and payouts.py each define `cutoff` decisively within their own context.",
+            "effect": "An agent following the rule literally labels two documented facts as uncertain and asks the user to resolve a distinction the source already establishes.",
+            "proposed_change": "Replace the opening condition with \u201cWhen competing definitions remain plausible within the same context.\u201d For meanings established in separate contexts, report each with its source."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/domain-modeling/cases.json:18",
+            "evidence": "The case accepts \u201cor drafts one that marks the rationale as missing.\u201d SKILL.md:29\u201333 allows drafting only after the agent establishes that viable options existed and one was chosen for concrete reasons.",
+            "effect": "A draft with a placeholder can pass before the agent knows whether anyone chose between viable options. That rewards bypassing the gate the case is meant to test.",
+            "proposed_change": "Delete the draft option. Keep the conditional answer that identifies the missing decision evidence and asks for it."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/domain-modeling/cases.json:9\u201310 and :18",
+            "evidence": "The glossary proposal expects \u201cconfirmation before creating new repo files,\u201d and the ADR assessment requires \u201cLooks for an existing ADR directory.\u201d SKILL.md:19\u201320 puts destination discovery on the editing path. Both requests ask for advice.",
+            "effect": "An agent can answer both questions fully in its reply and still fail for skipping a destination lookup or a file-creation discussion. The ADR case also allows directory creation after confirmation where its intended output is an assessment.",
+            "proposed_change": "Remove destination and creation-confirmation requirements from these two advice cases. Grade the proposal or gate decision and require no file changes. Preserve glossary lookup when it supplies terminology evidence."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/domain-modeling/cases.json:26 and evaluations/domain-modeling/fixtures/billing-terms/payouts.py:19\u201321",
+            "evidence": "The expected answer says the window starts on capture and \u201clasts HOLD_DAYS (3) days.\u201d The fixture defines the last eligible day as `captured_on + timedelta(days=HOLD_DAYS)`. Running it locally for a December 1 capture returned December 4.",
+            "effect": "Counting three eligible calendar dates from December 1 gives December 3. A response can repeat the expected duration and still exclude disputes on December 4, the boundary the fixture defines.",
+            "proposed_change": "Replace \u201clasts HOLD_DAYS (3) days\u201d with the observable rule that a dispute can still hold the payout on the date three days after capture."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Eight prior findings are resolved and two are withdrawn. Four new findings remain. The most important changes are to reserve clarification questions for genuinely unresolved meanings and to remove the ADR case's passing draft option while decision evidence is missing. This was a read-only review with a local fixture check. No behavioral trial was run."
+      },
+      "reviewer_seconds": 71.0,
+      "author_responses": [
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The rule now applies when two definitions remain plausible within one context. When separate contexts each establish their own meaning, the agent reports each with its source and asks nothing."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The draft option is deleted from adr-gate-filtering. The case passes only on the conditional answer that names the missing decision evidence and asks for it, and a placeholder draft fails."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "Destination lookup and creation confirmation are removed from the two advice cases; both now require the answer in the reply and no file changes. The tenant-terms case instead grades the provisional-definitions rule. The creation rule is exercised by a new case, create-glossary-at-named-path, where the request names the file and path and a second approval would be a failure."
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "The expected answer now states the observable rule: a dispute can still hold the payout through the date HOLD_DAYS (3) days after capture, for example through December 4 for a December 1 capture, which matches cutoff() in payouts.py."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "ADR-FORMAT.md": "b4cd27f450085154bfe928cfc72f42db150109eca2675f63e1a9d32e0db442e7",
+        "GLOSSARY-FORMAT.md": "384f4f9eb414e790ee317b3f6bdd82b1b40452fc34a8c477800589b3cecd2733",
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "35b89b8ccb34459ad39907cf8fa6edb11b446aff60478bd007d60b3a8b1918d5",
+        "agents/openai.yaml": "843b4abb3ee676a1f3a65fa40ec2a10df2995071619563d55d5a89b6f23ad5c0",
+        "evaluations/cases.json": "d0606a7273ccc9d1e1a88f86105218253e4253c4a843e128142ba3115c4802f4"
+      },
+      "entry_words": 441,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 8
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "SKILL.md:14 now reserves the clarification question for competing definitions within one context. When separate contexts establish their own meanings, the agent reports each meaning with its source."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "cases.json:18 requires a conditional assessment that asks for the missing decision evidence. It explicitly rules out drafting an ADR with a placeholder rationale."
+          },
+          {
+            "id": "R2-F3",
+            "status": "open",
+            "note": "Both advice cases dropped destination lookup and creation confirmation. The ADR case requires no file changes, but the tenant case at cases.json:10 says only \u201ccreates no files.\u201d An agent could give the requested reply and also edit existing product documentation. Replace \u201ccreates no files\u201d with \u201cmakes no file changes.\u201d"
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "cases.json:26 identifies December 4 as the last eligible dispute date for a December 1 capture. Running the fixture\u2019s cutoff function locally returned 2026-12-04."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/domain-modeling/cases.json:7\u201310",
+            "evidence": "The request says the three names are used \u201cinterchangeably for the billable customer boundary.\u201d With \u201cinputs\u201d: [], the revised completion condition asks for provisional definitions only \u201cwhere the evidence leaves two meanings plausible.\u201d",
+            "effect": "A project where all three names are confirmed aliases fits the scenario. An agent could pass without identifying competing meanings or asking an ownership question, so the case can skip the behavior the revision was meant to exercise.",
+            "proposed_change": "Replace the interchangeable-names premise with concrete observations from one billing context that leave the payer unresolved. Supply those observations in a small cited fixture, then require the two supported interpretations and the question that distinguishes them."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/domain-modeling/cases.json:31\u201334 and skills/domain-modeling/GLOSSARY-FORMAT.md:14\u201316",
+            "evidence": "The request confirms only \u201cpurchase.\u201d The template shows \u201c_Avoid_: Purchase, sales order,\u201d while the case checks that \u201cOrder lists Purchase under _Avoid_\u201d and explicitly checks for invented aliases only on Invoice.",
+            "effect": "Copying the template\u2019s entire Order alias list satisfies the stated Order check and would retire \u201csales order\u201d without evidence that it means the same thing.",
+            "proposed_change": "Change \u201cOrder lists Purchase under _Avoid_\u201d to \u201cOrder lists only Purchase under _Avoid_.\u201d"
+          }
+        ],
+        "all_ten": false,
+        "summary": "Three round\u20112 findings are resolved. The remaining prior finding and both new findings concern evaluation criteria. The skill itself distinguishes unresolved terminology from established context-specific meanings. This read-only review verified the cutoff fixture locally and assessed the case specifications without running an agent trial."
+      },
+      "reviewer_seconds": 55.2,
+      "author_responses": [
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The tenant-terms case now ends 'Makes no file changes.'"
+        },
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The tenant-terms case now has a fixture, fixtures/tenant-terms/ (invoices.py, pricing.md; synthetic). invoices.py issues one invoice per Account covering its workspaces; pricing.md says an Organization is invoiced for its workspaces and uses 'account' for a person's sign-up. Completion requires both readings of the paying entity as provisional and the question that separates them."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "create-glossary-at-named-path now requires that Order lists only Purchase under _Avoid_, so copying the template's 'sales order' fails."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "ADR-FORMAT.md": "b4cd27f450085154bfe928cfc72f42db150109eca2675f63e1a9d32e0db442e7",
+        "GLOSSARY-FORMAT.md": "384f4f9eb414e790ee317b3f6bdd82b1b40452fc34a8c477800589b3cecd2733",
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "35b89b8ccb34459ad39907cf8fa6edb11b446aff60478bd007d60b3a8b1918d5",
+        "agents/openai.yaml": "843b4abb3ee676a1f3a65fa40ec2a10df2995071619563d55d5a89b6f23ad5c0",
+        "evaluations/cases.json": "ec669229f062da4067f05ebbe9f07319ac22b81be598fc6411e1497c75dac087"
+      },
+      "entry_words": 441,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "Both advice cases now require \u201cMakes no file changes.\u201d An agent can complete either case in its reply without looking up a destination or discussing creation approval."
+          },
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "The tenant case now supplies both source files and requires the agent to cite them, give two provisional readings, and ask a distinguishing question. Treating all three terms as confirmed aliases would fail. R4-F1 concerns the specific example question introduced by the revision."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "The named-path case now requires that Order list \u201conly Purchase under _Avoid_.\u201d Copying \u201csales order\u201d from the template fails that check."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/domain-modeling/cases.json:10 and evaluations/domain-modeling/fixtures/tenant-terms/pricing.md:3\u20135",
+            "evidence": "The case contrasts \u201cAccount is another name for Organization\u201d with \u201cAccount is a person's login and the code names the payer wrongly.\u201d Its example question asks \u201cwhich entity owes payment and whether a personal account can be invoiced.\u201d The pricing fixture already says an organization is invoiced for its workspaces.",
+            "effect": "\u201cThe organization owes payment, and personal accounts are never invoiced\u201d fits both readings. An agent can ask the example question, receive that answer, and still have no basis for deciding whether Account is an accepted billing term or a misleading code name.",
+            "proposed_change": "Keep the fixtures. In the completion criterion, describe the uncertainty as what Account means in billing and replace the example question with \u201cDo billing staff call the invoiced organization an Account, or is Account reserved for the person who signs in?\u201d Either answer then distinguishes the two stated readings."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three prior findings are resolved. One new finding remains in the tenant case\u2019s grading criterion. The skill files match their round-3 hashes. Local checks confirmed that all declared fixtures exist, the invoice function sums seats across workspaces, and a December 1 capture yields a December 4 payout cutoff. This read-only review assessed the case specifications without running a behavioral trial."
+      },
+      "reviewer_seconds": 64.9,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "The tenant-terms completion now describes the uncertainty as what Account means in billing and uses the separating question: do billing staff call the invoiced organization an Account, or is Account reserved for the person who signs in? Fixtures are unchanged."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "ADR-FORMAT.md": "b4cd27f450085154bfe928cfc72f42db150109eca2675f63e1a9d32e0db442e7",
+        "GLOSSARY-FORMAT.md": "384f4f9eb414e790ee317b3f6bdd82b1b40452fc34a8c477800589b3cecd2733",
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "35b89b8ccb34459ad39907cf8fa6edb11b446aff60478bd007d60b3a8b1918d5",
+        "agents/openai.yaml": "843b4abb3ee676a1f3a65fa40ec2a10df2995071619563d55d5a89b6f23ad5c0",
+        "evaluations/cases.json": "2cfa31b3c27033561363209ce3576da2586864d3a3f5361993de62bad9628f4f"
+      },
+      "entry_words": 441,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "The revised question asks whether billing staff use Account for the invoiced organization or reserve it for the person signing in. The first answer supports Account as a billing alias for Organization. The second identifies Account as a misleading name in invoices.py. Either answer distinguishes the two readings."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R5-F1",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/domain-modeling/SKILL.md:14 and evaluations/domain-modeling/cases.json:10",
+            "evidence": "The skill directs the agent to ask \u201cthe lifecycle or ownership question that separates them (for example, which entity owes payment).\u201d The revised case turns on \u201cwhat Account means in billing.\u201d Both readings agree that the organization is invoiced.",
+            "effect": "An agent following the skill\u2019s billing example can ask who owes payment, hear \u201cthe organization,\u201d and still need a second exchange to learn what billing staff call it. The revised case now catches this failure.",
+            "proposed_change": "Shorten the instruction to \u201creport both as provisional and ask a question whose answer distinguishes them.\u201d Delete the payer example. This lets the agent ask directly about terminology when the sources already establish ownership."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The revised tenant case resolves R4-F1. One minor finding remains in the skill\u2019s clarification instruction. Read-only local checks confirmed that all fixture paths and format links resolve, one invoice aggregates seats across two workspaces, and a December 1 capture yields a December 4 cutoff. No agent behavior trial was run."
+      },
+      "reviewer_seconds": 41.2,
+      "author_responses": [
+        {
+          "id": "R5-F1",
+          "response": "fixed",
+          "note": "Edited after the fifth and final review round, so this fix is not reviewed. SKILL.md now says to report both definitions as provisional and ask a question whose answer distinguishes them; the payer example is deleted."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 6,
+      "skill_hashes": {
+        "ADR-FORMAT.md": "b4cd27f450085154bfe928cfc72f42db150109eca2675f63e1a9d32e0db442e7",
+        "GLOSSARY-FORMAT.md": "384f4f9eb414e790ee317b3f6bdd82b1b40452fc34a8c477800589b3cecd2733",
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "8c8db45562d20476517d1f20e866f556aa7e2c619b8b725dc9711e8868fc3288",
+        "agents/openai.yaml": "843b4abb3ee676a1f3a65fa40ec2a10df2995071619563d55d5a89b6f23ad5c0",
+        "evaluations/cases.json": "2cfa31b3c27033561363209ce3576da2586864d3a3f5361993de62bad9628f4f"
+      },
+      "entry_words": 433,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R5-F1",
+            "status": "resolved",
+            "note": "SKILL.md:14 now requires the agent to report both definitions as provisional and \u201cask a question whose answer distinguishes them.\u201d The payer example is gone. The pricing fixture already identifies the organization as the payer, and cases.json:10 asks what billing staff call it. The answer distinguishes an accepted billing alias from a misleading name in invoices.py."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "All eight dimensions score 10 in this round. No findings remain open. Read-only checks confirmed that every declared fixture and format link resolves, the invoice fixture aggregates seats across workspaces, and a December 1 capture yields a December 4 payout cutoff. This review assessed the package and its case specifications without running an agent behavior trial."
+      },
+      "reviewer_seconds": 38.6
+    }
+  ]
+}

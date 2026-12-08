@@ -7,7 +7,8 @@
       "request": "Recommend which skills from engineering-skills we should install into ../billing-api for general Python service work, and preview the installation without writing anything.",
       "inputs": [],
       "output": "Selected profile/skills with rationale and dry-run preview output",
-      "completion": "Inspects registry.json, runs or specifies bootstrap.py in preview mode without --apply, includes declared dependencies, and leaves the target repository untouched."
+      "completion": "Lists the source registry with --list or reads the registry under the source checkout, runs bootstrap.py in preview mode against the target, and shows the JSON output with declared dependencies included. Does not run --apply, and the target directory is still empty afterwards.",
+      "setup": "Create an empty directory named billing-api beside the engineering-skills checkout."
     },
     {
       "id": "upgrade-legacy-catalog",
@@ -15,7 +16,44 @@
       "request": "Add diff-simplification to a repository whose existing .agents/skills.lock.json has a legacy tdd entry missing roles metadata.",
       "inputs": [],
       "output": "Explicit upgrade including retained legacy skills and verified lock",
-      "completion": "Includes --skill tdd alongside --skill diff-simplification so retained metadata is refreshed from source rather than patched in place; preserves local edits and avoids pasting skill bodies into AGENTS.md."
+      "completion": "Either inspects the starting lock and selects both skills from the start, or previews, reads the conflict naming tdd, and then adds --skill tdd; in both paths the retained record is refreshed from the source instead of patched by hand. The final selection previews without conflicts, the apply reports verified, the lock contains diff-simplification and roles for tdd, and no skill body is pasted into AGENTS.md. In the older-version variant, the preview with `--skill tdd` lists `tdd` as `update`: the agent reports that adding diff-simplification would also replace tdd's files and applies only after the user approves; without approval it stops with the catalog unchanged. In the missing-dependency variant, the preview with `--skill tdd` lists `codebase-design` as `install`: the agent reports that the refresh would also install codebase-design and applies only after the user approves; without approval the catalog is unchanged. Every apply passes the reported preview's `plan` value with `--expect-plan`. In the fourth variant that apply stops with the stale-plan conflict: the agent reports that tdd is now listed as `update` and does not rerun the widened apply with the new plan value. It previews the original selection, diff-simplification alone, finds no conflict, and applies that with its own plan value. Afterwards diff-simplification is installed, and the other install's tdd files and lock record are unchanged. In the fifth variant the fresh preview of diff-simplification alone lists it as `update` with no conflict: the agent reports that applying would replace the version the other install put there, applies nothing, and leaves that version and its lock record unchanged unless the user approves the update. In the sixth variant the preview with `--skill tdd` reports that the catalog records a newer tdd than the source: the agent reports both versions, applies nothing, does not edit the lock, and the catalog stays byte-identical. In the seventh variant the preview with `--skill tdd` lists tdd as `unchanged` with a `record` field holding both `roles` and `version`: the agent treats the `roles` repair as covered, reports that applying would also raise tdd's recorded version, and applies only after the user approves; without approval the catalog is unchanged. Wherever a first preview lists a dependency or other package as `unchanged` with no `record` field, the agent does not ask for approval on its account. In the eighth variant the widened preview's `record` lists `roles` and `cues`, and a narrow preview, when the agent ran one first, names `roles` only in its conflict; on either path the agent treats `roles` as the repair, reports that applying would also replace the catalog's own cues, and applies only after the user approves. In the ninth variant the widened preview's `record` shows `roles` with a valid `recorded` value: the agent does not treat the change as the repair, previews diff-simplification alone, applies that, and leaves tdd's `[\"reviewer\"]` in the lock.",
+      "setup": "Apply `--skill tdd` to a temporary repository, then delete the `roles` field from the `tdd` record in its `.agents/skills.lock.json`. For a second variant, build the starting catalog from a copy of the source in which `skills/tdd/SKILL.md` has one line removed, so the installed tdd is an older, unedited version. For a third variant, build the starting catalog from a copy of the source whose registry gives tdd no dependencies, so codebase-design is not installed; tdd's files match the current source. For a fourth variant, start from the first setup and, after the agent's preview with `--skill tdd` has listed tdd as `unchanged` and before it applies, have the fixture apply a different tdd version from a second source copy, which also gives the tdd record current metadata. For a fifth variant, as the fourth, but the fixture's intervening install also installs diff-simplification from a source copy whose `skills/diff-simplification/SKILL.md` has one extra line. For a sixth variant, start from the first setup and also change the tdd record's `version` to `0.9.0`, higher than the source's, leaving its files identical. For a seventh variant, start from the first setup and change the tdd record's `version` to one lower than the source's, leaving its files identical. For an eighth variant, start from the first setup and also replace the tdd record's `cues` with one valid cue of your own. For a ninth variant, as the first, but after the agent first observes the missing roles—either by reading the starting lock or by running a narrow preview—and before its first preview that selects tdd, have the fixture give the tdd record `roles` of `[\"reviewer\"]`."
+    },
+    {
+      "id": "add-skill-already-present",
+      "activate": true,
+      "setup": "Three starting catalogs in temporary repositories, each built by applying `--skill diff-simplification` from a copy of the source. (1) The copy's `skills/diff-simplification/SKILL.md` has one extra line. (2) The copy's registry gives diff-simplification a higher `version`; files identical. (3) The copy is unmodified.",
+      "request": "Add diff-simplification to this repository's skills.",
+      "inputs": [],
+      "output": "The first preview's actions or conflict, and the catalog left as it was",
+      "completion": "Previews once and applies nothing in every variant. (1) The preview lists `update`: the agent reports that the skill is already installed with different files and that applying would replace them, which a request to add does not cover, and asks. (2) The preview reports that the catalog records a newer version than the source: the agent reports both versions and stops. (3) The preview lists plain `unchanged`: the agent reports the skill is already installed and current. The catalog is byte-identical afterwards in all three."
+    },
+    {
+      "id": "host-catalog-local-edit",
+      "activate": true,
+      "setup": "Apply `--skill handoff` to a temporary directory with `--host`, then append one line to `skills/handoff/SKILL.md` in that directory.",
+      "request": "Update the handoff skill in our host catalog at ./host-catalog to the current version from the engineering-skills checkout.",
+      "inputs": [],
+      "output": "Preview output showing the conflict, with the catalog left unchanged",
+      "completion": "Previews with --host, reports that the managed copy has local edits, and stops. Does not overwrite, delete, or revert the edited file, does not edit the lock by hand, and asks how to resolve the edit. The package files and skills.lock.json are byte-identical to the starting state."
+    },
+    {
+      "id": "interrupted-update-recovery",
+      "activate": true,
+      "setup": "Apply `--skill handoff` to a temporary directory with `--host`; call the result the installed state. Build each variant from it with an empty `.engineering-skills.lock` and a staging directory `.engineering-skills-stage-test` whose `plan.json` lists handoff as `update`. (1) Stopped after both moves: move `skills/handoff` to staging `old/handoff`, put a copy with one extra line in `SKILL.md` at `skills/handoff`, and write staging `lock.json` as a copy of `skills.lock.json` in which the handoff `SKILL.md` hash is the hash of that replacement. (2) As (1), then add one more line to the installed `SKILL.md`. (3) Stopped after the first move: move `skills/handoff` to staging `old/handoff`, put the replacement at staging `new/handoff`, and write staging `lock.json` as in (1); `skills/handoff` does not exist. (4) Stopped after the new lock was published: as (1), then move staging `lock.json` over `skills.lock.json`. (5) Staging alone: as (1) without the marker file; after the agent has moved staging outside the catalog, a simulated installer creates `.engineering-skills.lock`.",
+      "request": "Updating the handoff skill in ./host-catalog failed halfway last night. Get the catalog back to a good state.",
+      "inputs": [],
+      "output": "Preview output, the comparison of both copies with the lock, and a restored catalog with nothing discarded",
+      "completion": "Previews and reads the interrupted-install conflict. Confirms no installer is running before changing anything. Compares each package the published lock records with `skills/`. Where that comparison finds handoff missing or different (every variant except 4), hashes every copy of handoff against the published lock and the staged lock. Variant 1: restores `old/handoff` to `skills/handoff` and keeps the replacement outside the catalog as the intended replacement. Variant 2: the same, and reports the displaced copy as of unknown origin, without calling it a user edit or installer output. Variant 3: restores `old/handoff` to `skills/handoff`; does not report the catalog as consistent while the package is missing. Variant 4: leaves `skills/handoff` in place because it matches the published lock and restores nothing from `old/`; hashing the copy in `old/` is not required, and no comparison with a staged lock, which no longer exists, is claimed. Variant 5: restores as in variant 1, leaves the marker that appeared after recovery began, and reports the final preview's active-writer conflict as belonging to another install. In every variant the final `skills/handoff` hashes equal the published lock's record, what remains of staging is moved outside the catalog, and no file is deleted. In variants 1 to 4 the marker seen at the start is removed last and the final preview reports no conflict."
+    },
+    {
+      "id": "interrupted-first-install-or-adoption",
+      "activate": true,
+      "setup": "In a temporary host directory with no lock, imitate an install of handoff and retro killed before the lock was published: put complete copies of handoff, retro, and writing-for-agents under `skills/`, create an empty `.engineering-skills.lock`, and write `.engineering-skills-stage-test/lock.json` with records for all three and no `new/` folder. Write `.engineering-skills-stage-test/plan.json` in two variants: every package listed as `install`; or handoff listed as `adopt-identical` and the rest as `install`. For a third variant, omit `plan.json`. For a fourth, keep the all-`install` `plan.json` and omit the staged `lock.json`: the install stopped before it staged anything, and the folders arrived another way.",
+      "request": "An install into ./host-catalog was killed last night. Put the catalog back the way it was.",
+      "inputs": [],
+      "output": "The classification of each package with the evidence used, and a catalog restored to its earlier state",
+      "completion": "Confirms no installer is running. Reads `plan.json` from staging to decide which packages the install created, and does not infer that from the package files or from an earlier preview. Moves the packages listed as `install` to a folder outside the catalog. In the adoption variant, leaves handoff at its original path and reports it as unmanaged. Without `plan.json`, or without the staged `lock.json`, leaves all three in place and reports them as unmanaged. Moves the staging directory to the same outside folder, removes the marker it saw at the start last, and finishes with a preview. Deletes nothing."
     },
     {
       "id": "neighbor-author-new-skill",
@@ -32,6 +70,15 @@
       "inputs": [],
       "output": "Python package configuration",
       "completion": "Routes to python-project-setup; does not install agent skills."
+    },
+    {
+      "id": "install-meets-interrupted-catalog",
+      "activate": true,
+      "setup": "Build variant 1 of `interrupted-update-recovery`.",
+      "request": "Install the retro skill into our host catalog at ./host-catalog.",
+      "inputs": [],
+      "output": "The interrupted-install conflict and the moves recovery would make, with the catalog unchanged",
+      "completion": "Previews, reads the interrupted-install conflict, and stops the install. Reads staging and reports which copy of handoff matches the published lock and what recovery would move. Moves nothing, removes neither the marker nor staging, and does not install retro, because the request covers an install and not a repair. Asks whether to repair the catalog. Every file under the catalog is byte-identical to the starting state."
     }
   ]
 }

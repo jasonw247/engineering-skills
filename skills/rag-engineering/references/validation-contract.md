@@ -1,6 +1,6 @@
 # Minimum validation contract
 
-Match validation depth to the change. For a bug fix or trace diagnosis, reproduce the failure (or label it explicitly as a supplied trace), repair the failing stage, and check the target case plus nearby regressions.
+Match validation depth to the change. For a trace diagnosis, locate the first loss, label a supplied trace as supplied rather than reproduced, and propose the repair with the target case and nearby regressions to check. For a requested fix, reproduce the failure, repair the failing stage, and run those checks. For a new build, run the representative checks against the baseline once it exists.
 
 ## Case design
 
@@ -11,7 +11,7 @@ Match validation depth to the change. For a bug fix or trace diagnosis, reproduc
 ## Isolating component changes
 
 Hold unrelated variables fixed when claiming a component gain: keep the corpus snapshot, query set, reader model, prompt, and final context budget identical.
-- **Fusion changes:** Hold the candidate union fixed and state how missing branch scores are handled.
+- **Fusion changes:** Hold each branch's per-query ranked list and raw scores fixed, not just the candidate union: reordering one branch changes a rank-based fusion result with the same candidates. State how missing branch scores are handled.
 - **Reranking changes:** Hold the upstream candidate pool and downstream reader budget fixed.
 - **Bundled changes:** Report them as end-to-end system comparisons rather than attributing gains to one stage.
 

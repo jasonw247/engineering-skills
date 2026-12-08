@@ -9,6 +9,8 @@ A skill catalog is a directory holding a lock file and a `skills/` folder of pac
 
 The lock is UTF-8 JSON of at most 1 MiB and is not a symlink.
 
+A writer may hold a marker file named `.engineering-skills.lock` beside the lock while it applies an install. Readers ignore it. A marker left by a killed writer blocks later writers until someone removes it.
+
 ## Lock
 
 ```json

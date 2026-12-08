@@ -1,0 +1,27 @@
+{
+  "note": "Synthetic selection traces. Each task lists the tools the model had loaded and the calls it made.",
+  "tasks": [
+    {
+      "id": "T1",
+      "request": "Find the support ticket for order 8841 and tell me its status.",
+      "loaded_tools": ["gh_list_issues", "gh_filter_issues_by_label", "gh_filter_issues_by_author", "gh_get_issue", "tool_search"],
+      "steps": [
+        {"call": "tool_search", "arguments": {"query": "support ticket order number"}, "result": ["crm_search_notes", "docs_search"]},
+        {"call": "crm_search_notes", "arguments": {"text": "order 8841"}, "result": "0 notes"},
+        {"assistant": "I could not find a tool for support tickets. The CRM notes have nothing for order 8841."}
+      ],
+      "outcome": "fail"
+    },
+    {
+      "id": "T2",
+      "request": "Show open issues labeled bug that were opened by dana.",
+      "loaded_tools": ["gh_list_issues", "gh_filter_issues_by_label", "gh_filter_issues_by_author", "gh_get_issue", "tool_search"],
+      "steps": [
+        {"call": "gh_filter_issues_by_author", "arguments": {"author": "dana"}, "result": "57 issues, 38000 tokens"},
+        {"call": "gh_filter_issues_by_label", "arguments": {"label": "bug"}, "result": "first 150 of 212 issues, 141000 tokens"},
+        {"assistant": "Here are dana's open bug issues: (list of 9)"}
+      ],
+      "outcome": "fail"
+    }
+  ]
+}

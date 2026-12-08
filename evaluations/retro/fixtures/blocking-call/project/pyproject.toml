@@ -1,0 +1,12 @@
+# Synthetic fixture for retro evaluation.
+[project]
+name = "rates-proxy"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "httpx", "requests"]
+
+[tool.pytest.ini_options]
+markers = ["live: needs network access to the upstream rates API"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

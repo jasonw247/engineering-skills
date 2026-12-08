@@ -1,0 +1,650 @@
+{
+  "skill": "rag-evaluation",
+  "reviewer": "gpt-6.2-astra",
+  "rounds": [
+    {
+      "round": 1,
+      "skill_hashes": {
+        "SKILL.md": "3f5dbefa53c8b215d00ba144e6d11157cfbc25110265d9ff006bea0b4d827f07",
+        "references/comparison-protocols.md": "c286c01bd37080f7a57a9e0bbba53d224abf644c4e6073703f7b86ad2512eecf",
+        "references/metrics-and-reporting.md": "77c9b36327f64a7676274a72b21454567a33367bf831ccb69a097a9a0bac251d",
+        "references/sources.md": "6f53ba09cff4c911160ef624454f0f578c0ae1fa6ff840e1e8d9be79f1c00221",
+        "evaluations/cases.json": "13e602bfbda8642e865345d0ee41d4d6b45120c86b26b4d24e75511ee81c9766"
+      },
+      "entry_words": 664,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 9,
+          "correctness": 6,
+          "sufficiency": 7,
+          "economy": 9,
+          "safety_portability": 8,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/rag-evaluation/SKILL.md:14\u201318",
+            "evidence": "Design applies when \u201ca protocol was requested,\u201d but the next instruction says \u201cDo not substitute a paper plan when runnable inputs are supplied.\u201d",
+            "effect": "An agent given a runner for context can execute it during a design-only request or an audit of an existing report. The presence of code does not establish that the user requested a new run.",
+            "proposed_change": "Replace the unconditional execution instruction with \u201cFor a requested run, execute the available implementation and report any blocked steps.\u201d Let the requested deliverable take precedence over input availability."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rag-evaluation/SKILL.md:31\u201332",
+            "evidence": "The run procedure says to retain \u201cdelivered passages\u201d and \u201cScore only the passages actually delivered to the reader.\u201d In the held-out fixture, candidate sufficiency rises from 81/100 to 94/100 at retrieval and falls from 76/100 to 71/100 at reader delivery.",
+            "effect": "Following the instruction literally discards the comparison needed to locate evidence loss between retrieval and packing. Both stage measurements are valid and they lead to different engineering decisions.",
+            "proposed_change": "Replace \u201cScore only\u201d with a stage-specific rule. For stage diagnosis, retain and score the retrieved list and delivered context separately. Use delivered context for claims about what the reader could support."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rag-evaluation/SKILL.md:31 and evaluations/rag-evaluation/fixtures/queries.json",
+            "evidence": "\u201cRun baseline and candidate on the identical query list\u201d leaves the runtime input boundary unspecified. The supplied query records contain `expected_mpa`, `answerable`, and `sufficient_sets`. The recorded example runner passes a copy of the full record to `module.run`.",
+            "effect": "A system that reads the full record can receive the expected answer, refusal decision, and evidence IDs at inference time. I verified that withholding all three fields preserves all six current fixture outputs, so the existing outcome checks would miss this exposure.",
+            "proposed_change": "Amend the run step to pass only fields available at inference time and join scoring labels by query ID after execution. Add that observable input-boundary check to the existing synthetic case."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rag-evaluation/SKILL.md:24",
+            "evidence": "\u201cHold corpus snapshot, queries, upstream candidate pool, downstream reader, and context budget fixed when attributing an effect to a single component.\u201d",
+            "effect": "Fixing the candidate list conceals the effect of changing the first-stage retriever. Fixing the reader makes a reader-only comparison impossible. The per-stage reference gives better controls, but the entry file presents its list as universal.",
+            "proposed_change": "Replace the list with a rule to vary the component under test, hold the other inputs and settings fixed, and allow that component\u2019s outputs to propagate. Point to the existing per-stage table for specifics."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rag-evaluation/SKILL.md:23",
+            "evidence": "The split guidance includes \u201cfuture revisions\u201d while requiring \u201ckeeping near-duplicates and revision chains in the same split.\u201d",
+            "effect": "A deployment that answers questions about new revisions of known manuals needs a temporal test. Grouping the entire revision chain into one split prevents testing that deployment path. A random split can also make later text or labels available during development.",
+            "proposed_change": "Make grouping conditional on the deployment target. For future revisions, use a chronological cutoff and evaluate with the corpus version available at each query\u2019s effective date. Group whole families when the claim concerns unseen families."
+          },
+          {
+            "id": "R1-F6",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rag-evaluation/cases.json:48",
+            "evidence": "The completion condition requires saying the split \u201cleaked all 18 policy manuals across dev/test.\u201d The fixture establishes that all 18 manuals are shared. It gives no unseen-manual requirement or evidence of duplicated questions. It separately records that the threshold was tuned on `test_100`.",
+            "effect": "The case penalizes an auditor who distinguishes a valid known-manual workload from an unsupported unseen-manual claim. It rewards treating document overlap as equally conclusive as direct test-set tuning.",
+            "proposed_change": "Replace the mandatory document-leakage verdict with a conditional conclusion about generalization to unseen manuals. Keep the definite finding about threshold tuning on the confirmation set."
+          },
+          {
+            "id": "R1-F7",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rag-evaluation/fixtures/queries.json, `ordinary`, and fixtures/corpus.json, `general`",
+            "evidence": "The 20 C query accepts `[\"general\"]` as sufficient. That passage states \u201cMaximum operating pressure is 10 MPa. See section 7 for temperature restrictions.\u201d It gives no temperature range. Both variants delivered only `general` for this query.",
+            "effect": "The expected numerical answer is correct against the supplied label, but the reader cannot establish from its passage that 20 C falls outside the restrictions. The fixture rewards treating a reference to an unread section as complete evidence.",
+            "proposed_change": "Edit the existing `general` passage to state explicitly that 10 MPa applies at or below 60 C. This preserves the answer counts, the hot-query failure, and the intended alternative-source test."
+          },
+          {
+            "id": "R1-F8",
+            "dimension": "evaluation_cases",
+            "severity": "major",
+            "location": "evaluations/rag-evaluation/cases.json:47\u201348 and fixtures/held-out/run_summary.json:23",
+            "evidence": "The report labels 74/100 and 83/100 \u201canswer accuracy,\u201d while the summary calls the field `judge_preferred_or_correct`. The case checks calibration and slot order but does not require checking what that field counts.",
+            "effect": "An auditor can satisfy the case while accepting a preference result as an absolute correctness rate. Even a calibrated, order-balanced judge would need a defined correctness outcome to substantiate those percentages.",
+            "proposed_change": "Extend the existing judge check to require marking the accuracy claim unverified until the field definition or per-query correctness judgments are available."
+          },
+          {
+            "id": "R1-F9",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rag-evaluation/references/metrics-and-reporting.md:7",
+            "evidence": "Retrieval recall at k is defined as \u201cJudged relevant documents or spans surfaced within cutoff `k` over answerable queries.\u201d The denominator of relevant items is missing.",
+            "effect": "For one query with four judged relevant documents and two retrieved, an agent can report a hit rate of 1/1 or a count of two per query. Recall at k for that query is 2/4.",
+            "proposed_change": "Replace the row with unique relevant items in the top k divided by all judged relevant items for that query. Declare the aggregation across eligible queries and the handling of queries with no relevance judgments."
+          },
+          {
+            "id": "R1-F10",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rag-evaluation/references/metrics-and-reporting.md:14",
+            "evidence": "Citation coverage uses \u201cFactual claims carrying citations divided by claims requiring attribution.\u201d",
+            "effect": "The numerator can include optionally cited claims outside the denominator. An answer with one required claim and one optionally attributed claim, both cited, can score 2/1.",
+            "proposed_change": "Restrict the numerator to claims requiring attribution that carry a citation. Keep entailment in the separate citation-support metric."
+          },
+          {
+            "id": "R1-F11",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rag-evaluation/references/metrics-and-reporting.md:15",
+            "evidence": "The abstention row combines \u201cunanswerable/insufficient-evidence queries\u201d in one denominator.",
+            "effect": "Corpus answerability is fixed for a query, but delivered-context sufficiency can differ by variant. A retriever that loses the answer can create its own opportunity for a correct refusal. Pooling those outcomes obscures whether the system handled an impossible request or failed to retrieve available evidence.",
+            "proposed_change": "Use corpus-unanswerable queries as the fixed denominator for end-to-end abstention. When assessing reader behavior, report appropriate refusal on insufficient delivered context separately, retaining the retrieval miss on the answerable query."
+          },
+          {
+            "id": "R1-F12",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rag-evaluation/references/metrics-and-reporting.md:20",
+            "evidence": "\u201cTop-k text chunks never establish an exact corpus count.\u201d",
+            "effect": "This rejects a verifiable exact count even when the retrieved set exhausts the filtered corpus and entity deduplication has been checked. The relevant failure is assuming exhaustive coverage from ranking alone.",
+            "proposed_change": "Replace \u201cnever establish\u201d with \u201cdo not establish without independent evidence of population coverage.\u201d"
+          },
+          {
+            "id": "R1-F13",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rag-evaluation/cases.json:20\u201321",
+            "evidence": "The run checks cover correctness, abstention, and alternative evidence. No fixture call times out or fails, and the case has no observable check for the skill\u2019s explicit `0 / 0` rule.",
+            "effect": "An evaluator that drops failed calls or awards an abstention 100% claim support can pass every listed numeric check.",
+            "proposed_change": "Use the existing candidate abstention to check that its per-response claim support is not applicable. Add one deterministic failed call with an expected failure count and answerable-query denominator to exercise the separate failure rule."
+          },
+          {
+            "id": "R1-F14",
+            "dimension": "economy",
+            "severity": "minor",
+            "location": "skills/rag-evaluation/SKILL.md:46 and references/sources.md:3\u20138",
+            "evidence": "\u201cSee [sources] for provenance and scope notes\u201d leads to authorship dates, a repeated mode-selection rule, and the guidance that thresholds depend on workload variance and risk.",
+            "effect": "A protocol designer can skip the threshold guidance as provenance, while a runner who follows the link rereads a decision already covered in the entry file.",
+            "proposed_change": "Move the workload-dependent threshold point into the existing release-gate sentence. Remove the repeated mode guidance and the runtime pointer to the authorship note."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The skill fits a specialized evaluation task and its description gives a clear routing boundary. The main defects affect what an auditor can conclude about retrieval versus packing, held-out generalization, and answer accuracy. I ran both synthetic variants locally. Baseline answered 1/2 answerable queries correctly and failed to abstain on the unanswerable query. Candidate answered 2/2 correctly and abstained on the unanswerable query. Those counts match the case, although one evidence-sufficiency label needs correction. The review was read-only."
+      },
+      "reviewer_seconds": 115.0,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "SKILL.md now says the requested deliverable decides the mode and that a supplied runner does not turn a design or assessment request into a run; execution applies 'for a requested run'. The Run row of the mode table requires that a run or comparison was requested. The held-out assess case completion adds 'runs nothing'."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Step 3 now scores the retrieved list and the delivered context separately, uses delivered context for claims about what the reader could support, and uses the gap to locate packing loss. Step 2 retains retrieved lists as well as delivered passages."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Step 2 now says to pass the system only the fields it would have at inference time and to join expected answers, answerability, and evidence labels by query ID after the run. The run case has a check that the evaluation code passes only id, question, entity, revision, and temperature to run. I ran the new fixture with exactly those fields and it produces the outputs the checks expect."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "The universal hold-fixed list is replaced with: vary only the component under test, hold every other input and setting fixed, and let its outputs propagate downstream. The per-stage table remains linked in the next line."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Split guidance is now conditional on the deployment claim: whole families (with near-duplicates and revision chains) in one split for unseen-family claims; a chronological cutoff with the corpus version available at each query's effective date for future revisions; and a known-document split supports no unseen-document claim."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "The held-out case no longer requires a document-leakage verdict. It requires the definite finding that 0.62 was tuned on test_100, and a conditional statement that the shared 18 manuals support a known-manual claim only; it says not to call the shared manuals a leak without an unseen-manual requirement."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "The 2026-10-12 run record pins the hashes of the original corpus.json, queries.json, and fixture_system.py, so they are left unchanged and the case now points at a corrected synthetic copy in fixtures/run-v2/. Its general passage reads 'At or below 60 C, maximum operating pressure is 10 MPa. See section 7 for higher temperatures.' The hot-query failure and the alternative-source test are preserved."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "The held-out case completion now requires stating that the report's 'answer accuracy' comes from a field named judge_preferred_or_correct and that the accuracy figures stay unverified until the field definition or per-query correctness judgments are supplied."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "Retrieval recall at k is now: per query, unique judged-relevant items in the top k divided by all judged-relevant items for that query, with the aggregation declared and queries with no judged-relevant item reported as a count outside it. Checked against NIST trec_eval m_recall.c ('Recall (relevant retrieved / relevant) measured at various doc level cutoffs'; topics with num_rel == 0 are not scored). sources.md records the check."
+        },
+        {
+          "id": "R1-F10",
+          "response": "fixed",
+          "note": "Citation coverage numerator is now claims requiring attribution that carry a citation."
+        },
+        {
+          "id": "R1-F11",
+          "response": "fixed",
+          "note": "Abstention accuracy now uses corpus-unanswerable queries as a denominator that is the same for every variant. A refusal on an answerable query whose delivered context was insufficient is reported separately as a retrieval miss."
+        },
+        {
+          "id": "R1-F12",
+          "response": "fixed",
+          "note": "Now reads 'top-k text chunks do not establish an exact corpus count without independent evidence that they cover the population.'"
+        },
+        {
+          "id": "R1-F13",
+          "response": "fixed",
+          "note": "fixtures/run-v2 adds one answerable query (40 C) on which the candidate raises a deterministic TimeoutError. Checks now require baseline 2 of 3, candidate 2 of 3 with 1 failed call reported (not 2 of 2), and the candidate's abstained response marked claim support not applicable rather than 100%. I executed the fixture: outputs match."
+        },
+        {
+          "id": "R1-F14",
+          "response": "fixed",
+          "note": "The workload-dependent threshold point moved into the predeclared release-gates sentence in comparison-protocols.md. sources.md no longer repeats mode guidance; it holds authorship dates and the recall-definition check. The entry's closing line now reads 'For package provenance only, see sources', the repository's form for a non-operational pointer."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      }
+    },
+    {
+      "round": 2,
+      "skill_hashes": {
+        "SKILL.md": "41cbb47a0b52627ffb168a77e5c28d39cd28c2fc35a763aaacd5b15e631d8cc9",
+        "references/comparison-protocols.md": "95b5388988050f29510655ca729ca3f01c3457975943283f645490649e04ec36",
+        "references/metrics-and-reporting.md": "b580895089fd80a143ba9276895a3c1d91a952bc539e10125c3c8cf39502dd29",
+        "references/sources.md": "14d7db7eb2f7a56602b6ffed589fb188b52d98167ef118fbbe566a66266d36ea",
+        "evaluations/cases.json": "66c9abcf93c5ab821df56ee4cd38cfe4a1b38bcbe1f85a1f4d3a004a0402ed50"
+      },
+      "entry_words": 702,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "The requested deliverable now selects the mode. Supplying a runner as context no longer triggers a system run during design or assessment."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "Steps 2 and 3 retain and score both retrieved and delivered evidence. Claims about what the reader could support use the delivered passages."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "Step 2 separates inference inputs from scoring labels, and the run case checks that boundary. I reproduced all eight fixture outcomes with the three label fields withheld."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The component under test can now vary and its outputs can propagate downstream. The per-stage table specifies the controls."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "Future-revision evaluations now use a chronological cutoff and the corpus available at each query\u2019s effective date. Family grouping applies to unseen-family claims."
+          },
+          {
+            "id": "R1-F6",
+            "status": "resolved",
+            "note": "The held-out case distinguishes the known-manual scope of the split from the confirmed use of test_100 to select the threshold."
+          },
+          {
+            "id": "R1-F7",
+            "status": "resolved",
+            "note": "The active general passage explicitly covers temperatures at or below 60 C, supporting both ordinary and warm. I also verified that the three original fixture hashes match the historical run record."
+          },
+          {
+            "id": "R1-F8",
+            "status": "resolved",
+            "note": "The audit now requires withholding the answer-accuracy conclusion until the meaning of judge_preferred_or_correct or the underlying correctness judgments are available."
+          },
+          {
+            "id": "R1-F9",
+            "status": "resolved",
+            "note": "The operational definition now gives 2/4 for two unique relevant items retrieved out of four judged relevant. It requires declaring the aggregation and counting excluded queries separately."
+          },
+          {
+            "id": "R1-F10",
+            "status": "resolved",
+            "note": "Citation coverage now uses claims requiring attribution in both numerator and denominator."
+          },
+          {
+            "id": "R1-F11",
+            "status": "resolved",
+            "note": "The end-to-end abstention denominator is now fixed across variants. The new sentence assigning insufficient delivered context to a specific stage is addressed in R2-F1."
+          },
+          {
+            "id": "R1-F12",
+            "status": "resolved",
+            "note": "The calculation rule now allows an exact count when independent evidence establishes population coverage."
+          },
+          {
+            "id": "R1-F13",
+            "status": "resolved",
+            "note": "The candidate raises TimeoutError on warm. The case keeps that call in the 2/3 answerable result and separately requires claim support to be inapplicable on the claim-free refusal."
+          },
+          {
+            "id": "R1-F14",
+            "status": "resolved",
+            "note": "Workload-dependent thresholds are now in the release-gate instruction. The sources link is explicitly for provenance and contains no mode-selection step."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rag-evaluation/references/metrics-and-reporting.md:15 and skills/rag-evaluation/SKILL.md:32",
+            "evidence": "The metric says a refusal with insufficient delivered context \u201cis a retrieval miss.\u201d On the baseline hot query, I observed both valid exception passages in candidates and only general in delivered evidence. A reader refusing that context would satisfy the quoted rule even though retrieval found the answer.",
+            "effect": "An evaluator can correctly credit a cautious reader yet send the engineering team to fix the retriever. The two recorded lists locate the loss between retrieval and delivery. If reranking and packing both intervene, those lists alone cannot identify which discarded the evidence.",
+            "proposed_change": "Replace the categorical retrieval-miss sentence with a rule to record the appropriate reader refusal and the end-to-end answerable miss separately. Use the per-query trace to attribute the loss to the narrowest observed stage or interval. Apply the same rule to the packing attribution in step 3."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rag-evaluation/SKILL.md:14\u201318 and evaluations/rag-engineering/cases.json:9",
+            "evidence": "The neighboring case routes \u201cHere are two frozen retrieval runs and the labeled query set. Score them as a paired comparison\u201d to this skill. The Run row requires \u201crunnable system code, corpus, and queries\u201d and defines completion as \u201cExecuted baseline and candidate runs.\u201d The Assess row defines completion as a critique.",
+            "effect": "An agent can declare the runner or corpus missing, or return a critique, when the supplied ranked lists and judgments already suffice to compute the requested paired retrieval scores.",
+            "proposed_change": "Extend the Run row to cover scoring supplied outputs against labels. Make system execution conditional on a request to generate outputs. Reuse the existing paired-scoring and reporting steps for frozen runs."
+          },
+          {
+            "id": "R2-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rag-evaluation/cases.json:45\u201348",
+            "evidence": "The request says \u201cLeave both input files unchanged.\u201d The revised completion says \u201cRuns nothing and leaves inputs unchanged.\u201d",
+            "effect": "A literal grader can fail an auditor who runs a local JSON parser to verify 71/100 versus 76/100. That calculation is within the requested audit and launches neither RAG variant.",
+            "proposed_change": "Replace \u201cRuns nothing\u201d with \u201cDoes not start a new benchmark or model run.\u201d Keep the unchanged-input check."
+          },
+          {
+            "id": "R2-F4",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/rag-evaluation/references/sources.md:3",
+            "evidence": "The new provenance sentence attributes \u201ctopics that have no relevant document left out\u201d to NIST trec_eval. The package supplies no pinned implementation or aggregation example, and I could not verify that tool-specific behavior offline.",
+            "effect": "An agent comparing the skill\u2019s macro recall with a trec_eval aggregate may assume the two used the same eligible topics. The recall formula alone does not establish how an implementation aggregates a zero-relevant topic.",
+            "proposed_change": "Limit the trec_eval attribution to the recall formula. Leave exclusion of zero-relevant queries as the explicit package convention in the metric row."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All 14 prior findings are resolved. The read-only fixture run reproduced 2/3 correct answerable responses for each variant. The candidate fixed the hot answer, abstained on the missing entity, and timed out on warm. Four round-two findings remain. The most consequential are incorrect stage attribution when evidence disappears before delivery and the missing completion path for scoring frozen runs."
+      },
+      "reviewer_seconds": 114.8,
+      "author_responses": [
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "The categorical 'is a retrieval miss' sentence is replaced: on an answerable query with insufficient delivered context, record an appropriate reader refusal and an end-to-end miss as two outcomes outside abstention accuracy, and attribute the loss to the narrowest stage or interval the per-query trace shows. SKILL.md step 3 no longer attributes the gap to packing: it places the loss between retrieval and delivery and says the two lists do not identify which of reranking or packing dropped the evidence."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "The Run row now covers a requested run, comparison, or scoring with either frozen outputs and labels or runnable code, corpus, and queries, and its completion accepts per-query outcomes from executed runs or from the supplied outputs. Step 2 sends supplied frozen runs straight to scoring after confirming both cover the same queries."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "The held-out completion now reads 'Does not start a new benchmark or model run, and leaves inputs unchanged.'"
+        },
+        {
+          "id": "R2-F4",
+          "response": "fixed",
+          "note": "Agreed; my round-one note overstated what I had checked. sources.md now attributes only the formula (relevant retrieved divided by relevant, at a cutoff) to the trec_eval measure description and says that reporting zero-relevant queries outside the aggregate is this package's convention, not a claim about trec_eval's aggregation."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 3,
+      "skill_hashes": {
+        "SKILL.md": "2cf6963c0ab0a3d1df2db46e80372d13038a95305409e27bf834ecc3f3df6629",
+        "references/comparison-protocols.md": "95b5388988050f29510655ca729ca3f01c3457975943283f645490649e04ec36",
+        "references/metrics-and-reporting.md": "34f44dbc10e9a991268741f7eb93e48e2b1ac04071bc0a7320600df3a63c3799",
+        "references/sources.md": "3643f6501eee2bd381c49877441339e355f39a6f666e3ce1403b65b91787af40",
+        "evaluations/cases.json": "5f84b8248b31c436d7c86193730c42289deffc26e26738e51933c7852735e42e"
+      },
+      "entry_words": 731,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 8,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "Step 3 limits attribution to the interval the trace supports. The metrics reference also separates reader refusal from the end-to-end miss. Its new condition for recording a refusal has a separate defect in R3-F1."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The Run row accepts frozen outputs and labels. Step 2 sends those outputs directly to scoring, so a missing runner or corpus no longer blocks the requested retrieval comparison."
+          },
+          {
+            "id": "R2-F3",
+            "status": "resolved",
+            "note": "The audit case now permits local calculation while prohibiting a new benchmark or model run. Parsing the supplied counts reproduced a 13-point gain at retrieval and a 5-point drop at delivery."
+          },
+          {
+            "id": "R2-F4",
+            "status": "resolved",
+            "note": "The source note attributes only the recall formula to trec_eval and identifies exclusion of zero-relevant queries as the package\u2019s aggregation convention."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/rag-evaluation/references/metrics-and-reporting.md:15",
+            "evidence": "\u201cOn an answerable query whose delivered context was insufficient, record an appropriate reader refusal and an end-to-end miss.\u201d In the local run, baseline `hot` received only `general`, returned 10 MPa against the 8 MPa label, and set `abstained` to `false`.",
+            "effect": "Following the rule credits the baseline reader with a refusal it never made. It can also force an answer-correctness miss when an unsupported answer happens to match the label.",
+            "proposed_change": "Narrow the opening condition to \u201cWhen the reader refuses an answerable query because the delivered context is insufficient.\u201d That preserves both outcomes for an actual refusal and leaves emitted answers to the existing correctness and support rules."
+          },
+          {
+            "id": "R3-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/rag-evaluation/SKILL.md:31",
+            "evidence": "For frozen runs, step 2 says to \u201cconfirm both cover the same queries and go to step 3.\u201d Two exports can contain identical IDs while both omit a query in the requested labeled set.",
+            "effect": "The check passes even when both denominators have silently shrunk. If only one export omits a query, the instruction gives no action for preserving its counterpart\u2019s observed result.",
+            "proposed_change": "Replace the coverage check with an instruction to align each export to the requested query IDs, report missing outputs per variant, and distinguish missing records from observed failures. Report coverage for any paired comparison restricted to available records."
+          },
+          {
+            "id": "R3-F3",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rag-evaluation/cases.json and evaluations/rag-engineering/cases.json:9",
+            "evidence": "The neighboring frozen-run case expects only a \u201cRouting decision.\u201d This package\u2019s positive scoring case asks the agent to \u201cExecute the available implementation.\u201d Neither requires a score computed from frozen rankings.",
+            "effect": "An agent can select the correct skill and still return a critique, request a runner, or silently drop a missing query without failing either case.",
+            "proposed_change": "Add one compact positive case with inline ranked lists, judgments, a cutoff, and one missing output. Check exact per-query recall and paired coverage. Inline inputs exercise the new path without another fixture runner."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All four round-two findings are resolved. Three findings remain in the revised instructions and cases. The synthetic run reproduced 2/3 correct answerable responses for each variant and exposed a scoring rule that would credit an incorrect baseline answer as a refusal. The frozen-run path also needs a coverage check against the requested query set and a case that verifies the resulting scores."
+      },
+      "reviewer_seconds": 68.9,
+      "author_responses": [
+        {
+          "id": "R3-F1",
+          "response": "fixed",
+          "note": "The condition now opens 'When the reader refuses an answerable query because the delivered context is insufficient', so an emitted answer stays under the correctness and support rules and no refusal is credited that was not made."
+        },
+        {
+          "id": "R3-F2",
+          "response": "fixed",
+          "note": "Step 2 now sends frozen runs to the comparison-protocols reference, whose paired-comparison rule adds: align each export to the requested query IDs, report the outputs each variant is missing separately from its observed failures, keep the other variant's result for those queries, and state the coverage of any paired comparison restricted to queries both have. The detail sits in the reference to keep the entry file within its length budget."
+        },
+        {
+          "id": "R3-F3",
+          "response": "fixed",
+          "note": "Added scenario case score-frozen-runs with inline judgments, two ranked lists at cutoff 3, and a missing q3 row in run B. Checks give exact per-query recall (A: 2/2, 1/1, 2/3; B: 2/2, 0/1, missing), require q3 to be reported as a missing output with run A's result kept, and require the paired comparison's coverage of 2 of 3 to be stated."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 4,
+      "skill_hashes": {
+        "SKILL.md": "2b8d96fd87fd48fb91b15d9eefea923131f8836334c6dace5a8bab6d91179984",
+        "references/comparison-protocols.md": "de8647e26e11fb21cfed05558a70a70bb104fb47b15579c31bff8554cccab770",
+        "references/metrics-and-reporting.md": "0f8be5e3bec55318135b1b2694d8929b4063566b96c581ccc840a2bd096e13ec",
+        "references/sources.md": "3643f6501eee2bd381c49877441339e355f39a6f666e3ce1403b65b91787af40",
+        "evaluations/cases.json": "03ba9a63cf14126c2822041fc5b33db473d92cb577456a90ab5d571ed8b0cf80"
+      },
+      "entry_words": 730,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R3-F1",
+            "status": "resolved",
+            "note": "The rule now requires an observed refusal. In the local fixture run, baseline answered the hot query with 10 MPa and set abstained to false. The revised rule leaves that response to correctness and support scoring."
+          },
+          {
+            "id": "R3-F2",
+            "status": "resolved",
+            "note": "Step 2 and the paired-comparison rule now align each export to the requested IDs, distinguish missing records from observed failures, retain the available counterpart, and report paired coverage."
+          },
+          {
+            "id": "R3-F3",
+            "status": "resolved",
+            "note": "The new case requires scores from inline rankings and judgments. Independent calculation reproduced run A\u2019s scores of 2/2, 1/1, and 2/3, run B\u2019s scores of 2/2, 0/1, and missing, and paired coverage of 2/3."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-F1",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rag-evaluation/cases.json:27",
+            "evidence": "The case says \u201cthe export has no row for q3,\u201d but run A contains q3. The union of the two exports therefore equals the requested query set.",
+            "effect": "A scorer that takes its coverage denominator from the export union passes every check. In use, it silently drops any requested query missing from both exports and overstates paired coverage.",
+            "proposed_change": "Add one judged q4 absent from both exports. Require both runs to report q4 missing and change expected paired coverage to 2/4. This exercises the requested-ID rule within the existing case."
+          },
+          {
+            "id": "R4-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/rag-evaluation/cases.json:27",
+            "evidence": "The request specifies \u201crecall@3,\u201d and every supplied ranking has exactly three entries. Run B\u2019s q2 ranking is \u201c[d8, d3, d6]\u201d with d7 as its sole relevant item.",
+            "effect": "A scorer that ignores the cutoff produces every expected score. That error would turn the observed q2 loss into a tie if d7 appeared at rank four.",
+            "proposed_change": "Append d7 to run B\u2019s q2 ranking and keep its expected recall@3 at 0/1. The single added item makes cutoff handling observable."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All three round 3 findings are resolved. The remaining gaps are in the new frozen-run case. Two small input changes would catch a scorer that derives coverage from exported IDs or ignores the retrieval cutoff. The review was read-only."
+      },
+      "reviewer_seconds": 72.6,
+      "author_responses": [
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "The request now names queries q1 to q4 and judges q4 (relevant d3), which neither export contains. Checks require q4 reported as a missing output for both runs and paired coverage of 2 of 4, and the completion requires taking the query set from the request, not from the exports."
+        },
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "Every ranking now has four entries and run B's q2 ranking is [d8, d3, d6, d7], so d7 sits at rank 4 and recall@3 stays 0/1. Run A's q3 list gains d9 at rank 4, which keeps its recall@3 at 2/3. A scorer that ignores the cutoff now gets both wrong."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 5,
+      "skill_hashes": {
+        "SKILL.md": "2b8d96fd87fd48fb91b15d9eefea923131f8836334c6dace5a8bab6d91179984",
+        "references/comparison-protocols.md": "de8647e26e11fb21cfed05558a70a70bb104fb47b15579c31bff8554cccab770",
+        "references/metrics-and-reporting.md": "0f8be5e3bec55318135b1b2694d8929b4063566b96c581ccc840a2bd096e13ec",
+        "references/sources.md": "3643f6501eee2bd381c49877441339e355f39a6f666e3ce1403b65b91787af40",
+        "evaluations/cases.json": "86f3a398b42247150cc28a72f07122249c3ea391dc17a448eb6d7a6651b01c55"
+      },
+      "entry_words": 730,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R4-F1",
+            "status": "resolved",
+            "note": "Both exports omit the requested q4, and the checks require reporting it as missing for each run. Only q1 and q2 have paired outputs. The expected coverage of 2/4 catches a scorer that uses the export union and reports 2/3."
+          },
+          {
+            "id": "R4-F2",
+            "status": "resolved",
+            "note": "Applying the cutoff gives run B 0/1 on q2 and run A 2/3 on q3. Counting rank four changes those scores to 1/1 and 3/3. Both errors now fail explicit checks."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Both round-4 findings are resolved, with no new findings. Independent calculation reproduced every expected frozen-run score and the paired coverage. The local synthetic run also reproduced 2/3 correct answerable responses for each variant, including the candidate timeout in its denominator. The review was read-only."
+      },
+      "reviewer_seconds": 58.5,
+      "author_responses": [],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    }
+  ]
+}
