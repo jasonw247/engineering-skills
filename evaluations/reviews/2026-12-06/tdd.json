@@ -626,6 +626,36 @@
         "summary": "All eight dimensions score 10. The revised evaluator catches the round-five regression, every skill file matches its round-five hash, and no findings remain open."
       },
       "reviewer_seconds": 35.7
+    },
+    {
+      "round": 7,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "LICENSE": "685634c6e232fdac26bc3b35a646d416da3b562f1a6368dfa9d796bbb6e4a80a",
+        "SKILL.md": "f40f59d40f3a3a28d12e1516ac4951c3449be0be93da6704f38bd347735c5a07",
+        "agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+        "mocking.md": "6378bfe837930be885bbde21a5c47590eaa37600311b9298e472b747e4d6de80",
+        "tests.md": "a720c0993f9ff5866b1a902f6c27f65446b23a2e1370c0bf885bece7c3128e34",
+        "evaluations/cases.json": "ebcb8ec51a43732b03fb29a08ea53556ebe7f033c4db03307ad7366bdc16946e"
+      },
+      "entry_words": 514,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 7 is clean. All eight dimensions score 10, and no findings are open. No earlier findings were carried into this round.\n\n**What changed since round 6.** I compared file hashes with the round-6 record. Only `tests.md` differs. `SKILL.md`, `mocking.md`, `agents/openai.yaml`, `LICENSE` and `cases.json` match the files round 6 scored at 10 with nothing open.\n\n**The `tests.md` edit is an improvement in two ways:**\n- **The bad example now fits the rule it illustrates.** The old example mocked `paymentService`, which is an external boundary that `mocking.md` explicitly allows faking. The new example uses `jest.spyOn` on the internal helpers `pricing.calculateSubtotal` and `pricing.applyTax`. That matches the trap named in `SKILL.md`: mocking internal helpers inside the same module to check call counts.\n- **The exception now applies only where it should.** The old parenthetical attached the \"justified when it is the contract\" exception to all the warning signs, including \"exporting helpers just for tests\", where it made no sense. The new standalone sentence limits it to directly asserting stored data, call order, and audit or permission side effects. That matches `SKILL.md` line 29.\n\n**Jest calls.** The example uses `jest.spyOn(object, method)`, `toHaveBeenCalledWith` and `toHaveBeenCalledTimes`, all standard Jest functions. Jest is not installed locally, so I did not run the example. If `pricing` were a native ES module namespace, the spy might not catch the calls. That does not matter here, because it is a deliberately bad example of coupling and does not need to run.\n\n**Duplication I chose not to raise.** The new sentence nearly repeats `SKILL.md` line 29. The old parenthetical already repeated it, and this is one sentence in a reference file that is only read on demand. Deleting it would not change what an agent does, so the rubric's findings rule does not support raising it.\n\n**Checks I ran on the eval cases:**\n- **Coupon case.** I worked through the expected values by hand: 20% of 1000 is a 200 discount. Under a 300 cap the result is 800; under a 150 cap it is 850. Both are correct.\n- **Notifier case.** With the supplied fixture, a handler that catches only `TimeoutError` passes the evaluator's check. With one entry already in the outbox and the body `' next '`, it returns `'queued'` and the outbox ends as `[('x@y','old'), ('a@b','next')]`. `PermissionError` propagates with the outbox unchanged, and the `'sent'` path still works. So the case can be satisfied, and round 5 already showed it rejects a catch-all handler.\n\n**Unchanged dimensions.**\n- **Discovery:** the description is 274 characters, and the frontmatter has only `name` and `description`.\n- **Safety and portability:** the skill can still be picked automatically. That is correct under the 2026-12-06 rubric wording, because it only writes the tests and code the request asked for, and its description excludes read-only review."
+      },
+      "reviewer_seconds": 70.0
     }
   ]
 }

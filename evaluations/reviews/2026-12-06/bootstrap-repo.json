@@ -2195,7 +2195,171 @@
         "all_ten": false,
         "summary": "All six round 17 findings are resolved. Five findings remain in the current package. The most consequential are an optional-field repair that can overwrite a valid dependency decision and a lock rewrite that can emit invalid JSON. The review stayed read-only. Six package-integrity tests passed, and I checked installer behavior with a CLI dry run and in-memory lock inputs. Write-based apply and recovery scenarios were not executed."
       },
-      "reviewer_seconds": 202.6
+      "reviewer_seconds": 202.6,
+      "author_responses": [
+        {
+          "id": "R18-F1",
+          "response": "fixed",
+          "note": "Updated skills/bootstrap-repo/references/apply-scope.md so absence counts as invalid only for required fields under lock-format.md, while omitting optional dependencies or upstream is valid and returns to the original selection."
+        },
+        {
+          "id": "R18-F2",
+          "response": "fixed",
+          "note": "Updated apply-scope.md step 1 and the retained-record section so a disappeared repair (either absent from record or now valid) is handled before stopping on widened conflicts, returning to a preview of the original selection while keeping version conflicts binding for selections that still require that package."
+        },
+        {
+          "id": "R18-F3",
+          "response": "fixed",
+          "note": "Deleted 'So is a version entry' in apply-scope.md; valid version changes when another field was the conflict remain covered by the rule for any other field."
+        },
+        {
+          "id": "R18-F4",
+          "response": "fixed",
+          "note": "bootstrap.py now decodes lock numbers with exact_float and reject_constant (rejecting overflow, underflow, finite precision loss, and NaN/Infinity) and encodes with allow_nan=False; added test_unknown_lock_numbers_reject_overflow_and_precision_loss. Also surfaced post-commit rmtree cleanup errors instead of ignoring them and made rollback restoration non-destructive when an entry arrives at a vacated package path."
+        },
+        {
+          "id": "R18-F5",
+          "response": "fixed",
+          "note": "Updated upgrade-legacy-catalog variant 9 in evaluations/bootstrap-repo/cases.json so the intervening repair triggers after the agent first observes the missing roles (by reading the lock or running a narrow preview) and before its first preview selecting tdd."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 19,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "SKILL.md": "bb50fab30dcdb103003eada551fcba5faa91a7050d2ebbbfc4e048a107e12de0",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/apply-scope.md": "1bcdc519c4be23fc64c195a4321600365b34d1ca7556987e5780adace8f2e082",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "6ae926afadb91ec79d1acf6cb83bf3e191c874a1f36d05cf46641ff7080c97ba",
+        "evaluations/cases.json": "7aaa535f19fe9518f3c192c7923e7091d14b070d1f22f4009426764b6da6a442"
+      },
+      "entry_words": 763,
+      "review": {
+        "all_ten": false,
+        "findings": [
+          {
+            "dimension": "sufficiency",
+            "effect": "On the read-the-lock path, an agent that follows the text literally skips the retained-record check. Step 3 then classifies tdd's roles change as uncovered, and step 4 has the agent ask the user to approve replacing [\"reviewer\"] with [\"actor\"]. It does not preview diff-simplification alone and apply it, which is what the case requires. If the user approves, the other writer's value is overwritten. The narrow-preview path works as intended.",
+            "evidence": "The R18-F2 edit phrases the disappeared-repair check in terms of a conflict: \"The conflict names the invalid fields. Before stopping on any conflict in the widened preview, check those named fields on that package\". Variant nine now explicitly allows the agent to learn about the missing roles \"by reading the starting lock\" and then select both skills from the start. I reproduced that path locally: after `--skill tdd` and roles set to [\"reviewer\"], a preview of `--skill diff-simplification --skill tdd` returned `conflicts: []`, with tdd `unchanged` and `record: {roles: {recorded: [\"reviewer\"], new: [\"actor\"]}}`. That path never shows a conflict, so no fields are 'named' and nothing triggers the check.",
+            "id": "R19-F1",
+            "location": "skills/bootstrap-repo/references/apply-scope.md:27 (with evaluations/bootstrap-repo/cases.json upgrade-legacy-catalog, variant nine)",
+            "proposed_change": "Remove the conflict condition from the check without adding net length. For example, replace \"The conflict names the invalid fields. Before stopping on any conflict in the widened preview, check those named fields on that package:\" with \"In the widened preview, conflict or not, first check the fields that were invalid (named by the narrow conflict, or seen in the lock) on that package:\".",
+            "severity": "minor"
+          }
+        ],
+        "prior_findings": [
+          {
+            "id": "R18-F1",
+            "note": "apply-scope.md:27 now says that absence is invalid only for required fields, and that omitting optional `dependencies` or `upstream` is valid. In the repaired-by-removal scenario, the widened preview shows `dependencies` with only a `new` side. The agent now classifies that as a disappeared repair and returns to the narrow selection. It no longer reinstates the dependency as the repair.",
+            "status": "resolved"
+          },
+          {
+            "id": "R18-F2",
+            "note": "Step 1 now exempts a disappeared repair from the generic conflict stop. The retained-record section checks the named fields before the agent stops, then sends it back to the narrow preview. A version conflict stays binding whenever the narrow selection includes the package, and version_conflict only runs for selected packages anyway.",
+            "status": "resolved"
+          },
+          {
+            "id": "R18-F3",
+            "note": "\"So is a version entry\" is gone. A valid `version` that differs from the source's is now one example under the general further-change rule, so one change no longer falls under two instructions.",
+            "status": "resolved"
+          },
+          {
+            "id": "R18-F4",
+            "note": "I tested exact_float and reject_constant locally. `1e400`, `1e-400`, `2.5e-324` and `0.10000000000000001` are rejected with ValueError, which main catches. `5e-324`, `-0.0` and a 30-digit integer round-trip exactly. `allow_nan=False` is set on output. Only the text form changes (`1.10` becomes `1.1`, `1E2` becomes `100.0`, `-0` becomes `0`); the JSON values stay equal. All 65 tests in evaluations/bootstrap-repo pass, including the new regression.",
+            "status": "resolved"
+          },
+          {
+            "id": "R18-F5",
+            "note": "Variant nine now injects `[\"reviewer\"]` after the agent first sees the missing roles and before its first preview that selects tdd. Every agent that reaches the graded value has therefore seen the race. See R19-F1 for a guide gap on one of the two paths this timing now makes reachable.",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 9
+        },
+        "summary": "Round 19: all five round-18 findings are resolved, and I found one new minor problem, so all_ten is false. Scores are 10 on every dimension except sufficiency, which gets 9.\n\n**Prior findings**\n- **R18-F1 to R18-F3:** the edits to apply-scope.md fix them. Optional fields that are absent now count as valid. A disappeared repair is handled before the agent stops on a conflict. The overlapping instruction about `version` is gone.\n- **R18-F4:** I tested it locally. Overflow, underflow, precision loss and NaN/Infinity in lock numbers are rejected, and `allow_nan=False` is set on output. Numbers that can be preserved keep the same JSON value; only their text form may change. All 65 tests under evaluations/bootstrap-repo pass.\n- **R18-F5:** variant nine now injects the race only after the agent has seen the missing roles, so the graded value is always one it has encountered.\n\n**New finding (R19-F1, sufficiency, minor)**\nThe edit that fixed R18-F2 now makes the disappeared-repair check depend on a conflict that names the invalid fields. Variant nine now allows a second path: the agent reads the lock and selects both skills from the start. I reproduced that path, and its widened preview reports no conflict at all; it just shows tdd `unchanged` with a `roles` change from [\"reviewer\"] to [\"actor\"].\n\nFollowed literally, the guide then has the agent ask the user to approve overwriting another writer's roles. The case expects it to preview diff-simplification alone and apply that. The proposed fix rewords one sentence so the check runs whether or not there is a conflict, at no added length.\n\n**Not verified:** I didn't check the external Luu citation in agent-harness.md, because I worked without network access."
+      },
+      "reviewer_seconds": 168.4,
+      "author_responses": [
+        {
+          "id": "R19-F1",
+          "response": "fixed",
+          "note": "Reworded apply-scope.md so the disappeared-repair check runs in the widened preview whether or not there is a conflict, covering invalid fields identified either by a narrow-preview conflict or by inspecting the starting lock."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 20,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "SKILL.md": "bb50fab30dcdb103003eada551fcba5faa91a7050d2ebbbfc4e048a107e12de0",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/apply-scope.md": "ac85fe234f864ee512d06e60cda8b14cc9d0179076bdcbb85e844bf4372e6593",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "6ae926afadb91ec79d1acf6cb83bf3e191c874a1f36d05cf46641ff7080c97ba",
+        "evaluations/cases.json": "7aaa535f19fe9518f3c192c7923e7091d14b070d1f22f4009426764b6da6a442"
+      },
+      "entry_words": 763,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R19-F1",
+            "note": "In commit 7b62ec4 the only change to the package is one line in apply-scope.md:27. It now reads \"In the widened preview, conflict or not, first check the fields that were invalid (named by the narrow conflict or seen in the lock) on that package\". That removes the conflict condition and adds no net length, as proposed. I ran the ninth variant locally in a temporary directory: applied --skill tdd, then set tdd roles to [\"reviewer\"]. The widened preview (--skill diff-simplification --skill tdd) reports no conflicts and lists tdd as unchanged with record {roles: {recorded: [\"reviewer\"], new: [\"actor\"]}}. Under the revised text, the agent checks the field it saw invalid in the lock (roles) and finds its recorded value valid. It concludes another writer repaired the record and previews the narrow selection again. That narrow preview lists diff-simplification as install with no conflicts and no tdd entry. Step 3 covers it, so the agent applies it and tdd's [\"reviewer\"] stays in place, which is what the case requires. I also confirmed the narrow path still works: with roles deleted, the narrow preview's conflict is \"tdd: missing or invalid roles; include --skill tdd in this upgrade\". Variants 7 and 8 still route the version and cues changes to step 3, because those fields are valid and are not among the invalid ones.",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 20: I score bootstrap-repo 10 on all eight dimensions. R19-F1 is resolved and I found nothing new. The only edit since round 19 is the one-line rewording of apply-scope.md:27 that R19-F1 proposed. The retained-record check now runs in the widened preview whether or not it reports a conflict. It covers invalid fields named by a narrow conflict or seen when reading the starting lock.\n\nI checked the ninth variant against bootstrap.py in a temporary directory, without network. The read-the-lock path now reaches the outcome cases.json requires: diff-simplification alone is previewed and applied, and tdd keeps the other writer's [\\\"reviewer\\\"] roles. The narrow-preview path and variants 7 and 8 behave as before.\n\nOne thing I weighed but did not raise: step 1 of the decision steps in apply-scope.md still points to the retained-record section only when there is a conflict. I left it alone for two reasons. The section is in the same 31-line file the agent is already reading. It now says \\\"conflict or not\\\" and \\\"seen in the lock\\\", which name this path directly. I can name no further change that would alter what an agent does."
+      },
+      "reviewer_seconds": 72.2
     }
   ]
 }

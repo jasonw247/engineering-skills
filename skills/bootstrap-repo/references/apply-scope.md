@@ -17,14 +17,14 @@ The installer reports a conflict, which blocks the apply, when the source's vers
 
 ## Decide what to apply
 
-1. If the preview reports a conflict, report it and stop.
+1. If the preview reports a conflict, report it and stop—except when you widened the selection solely to repair invalid metadata on a retained package and that repair has disappeared, which is handled under [A retained record lacks metadata](#a-retained-record-lacks-metadata) below.
 2. Set aside every `unchanged` action that has no `record` field: it changes nothing. If nothing is left and the preview has no `replaces_lock`, the request is already satisfied; apply nothing and say so. A `replaces_lock` is a change like any other: step 3 decides whether the request covers it.
 3. A request covers the changes it names, for the packages it names and their dependencies. A request to add a skill covers `install` for it, not an `update` of a copy that is already there and not a rewritten `version`. If every remaining change is covered, apply with this preview's plan value.
 4. Otherwise report the uncovered changes and apply only with the user's approval.
 
 ## A retained record lacks metadata
 
-Pass the named package explicitly with `--skill <name>` so its record is refreshed from the source, and preview again. Do not edit the lock by hand. The conflict names the invalid fields. For that package, a `record` entry is the repair itself, and covered, only when it is for one of those fields and its `recorded` value is still missing or invalid. If that value is now valid, something else repaired the record in the meantime: preview the original selection again and decide from step 1. An entry for any other field, such as valid `cues` that differ from the source's, is a further change. So is a `version` entry, and so is any other action for that package. Further changes go through step 3.
+Pass the named package explicitly with `--skill <name>` so its record is refreshed from the source, and preview again. Do not edit the lock by hand. In the widened preview, conflict or not, first check the fields that were invalid (named by the narrow conflict or seen in the lock) on that package: if none of them still needs a repair—because it has no `record` entry at all, or because its `recorded` value is now valid under the [lock format](lock-format.md), where absence is invalid only for required fields and omitting optional `dependencies` or `upstream` is valid—something else repaired the record in the meantime. In that case, preview the original narrow selection again and decide from step 1 on that preview (keeping any version conflict binding when the original selection itself requires the package). Otherwise, for that package, a `record` entry is the repair itself, and covered, only when it is for one of those fields and its `recorded` value is still invalid under the lock format (including absent for a required field). An entry for any other field—such as valid `cues` or a valid `version` that differs from the source's—or any action other than `unchanged` for that package is a further change, which goes through step 3.
 
 ## An apply stops on a stale plan
 

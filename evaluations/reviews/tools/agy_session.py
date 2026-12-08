@@ -8,14 +8,17 @@ import json, subprocess, tempfile, time
 from pathlib import Path
 
 
-def agy(prompt, repo, dest, model, schema, timeout=1500):
+def agy(prompt, repo, dest, model, schema, timeout=1500, clone_repo=True):
     dest = Path(dest); dest.mkdir(parents=True, exist_ok=True)
     (dest / "prompt.txt").write_text(prompt)
     (dest / "schema.json").write_text(json.dumps(schema))
     tick = time.monotonic(); status, code = "completed", None
     with tempfile.TemporaryDirectory(prefix="agy-review-") as temp:
-        clone = Path(temp) / "repo"
-        subprocess.run(["git", "clone", "-q", str(repo), str(clone)], check=True)
+        if clone_repo:
+            clone = Path(temp) / "repo"
+            subprocess.run(["git", "clone", "-q", str(repo), str(clone)], check=True)
+        else:
+            clone = Path(repo)
         cmd = ["agy", "-p", prompt, "--model", model, "--sandbox", "--output-format", "json",
                "--json-schema", str(dest / "schema.json"), "--print-timeout", "%ds" % timeout]
         with (dest / "stdout.json").open("w") as out, (dest / "stderr.txt").open("w") as err:
