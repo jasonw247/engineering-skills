@@ -2320,6 +2320,46 @@
         "safety_portability": 10,
         "evaluation_cases": 10
       }
+    },
+    {
+      "round": 20,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "SKILL.md": "bb50fab30dcdb103003eada551fcba5faa91a7050d2ebbbfc4e048a107e12de0",
+        "agents/openai.yaml": "14a37828f7ce2980602486d94723f7b46e91d4ea6eca567f32f87ae977da2e01",
+        "references/agent-harness.md": "e51bb10169cd02eeb771376772e3397f20a1be5b65942611c9284fbe229a31bb",
+        "references/apply-scope.md": "ac85fe234f864ee512d06e60cda8b14cc9d0179076bdcbb85e844bf4372e6593",
+        "references/implementation-quality.md": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "references/lock-format.md": "64337487b57674106d0fddaf0d627e07c11838d6da30ca0b2983c1b8b4756e82",
+        "references/recovery.md": "c9cc605ecc904f9cf7c20515b369afac1a0cc86a7bde0cedcdb0acea07703dd0",
+        "references/registry.json": "c0d09ecaf54e50d2edd99193dd6930c2ef743c373bbe13ac0e3eecee4c731480",
+        "scripts/bootstrap.py": "6ae926afadb91ec79d1acf6cb83bf3e191c874a1f36d05cf46641ff7080c97ba",
+        "evaluations/cases.json": "7aaa535f19fe9518f3c192c7923e7091d14b070d1f22f4009426764b6da6a442"
+      },
+      "entry_words": 763,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R19-F1",
+            "note": "In commit 7b62ec4 the only change to the package is one line in apply-scope.md:27. It now reads \"In the widened preview, conflict or not, first check the fields that were invalid (named by the narrow conflict or seen in the lock) on that package\". That removes the conflict condition and adds no net length, as proposed. I ran the ninth variant locally in a temporary directory: applied --skill tdd, then set tdd roles to [\"reviewer\"]. The widened preview (--skill diff-simplification --skill tdd) reports no conflicts and lists tdd as unchanged with record {roles: {recorded: [\"reviewer\"], new: [\"actor\"]}}. Under the revised text, the agent checks the field it saw invalid in the lock (roles) and finds its recorded value valid. It concludes another writer repaired the record and previews the narrow selection again. That narrow preview lists diff-simplification as install with no conflicts and no tdd entry. Step 3 covers it, so the agent applies it and tdd's [\"reviewer\"] stays in place, which is what the case requires. I also confirmed the narrow path still works: with roles deleted, the narrow preview's conflict is \"tdd: missing or invalid roles; include --skill tdd in this upgrade\". Variants 7 and 8 still route the version and cues changes to step 3, because those fields are valid and are not among the invalid ones.",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 20: I score bootstrap-repo 10 on all eight dimensions. R19-F1 is resolved and I found nothing new. The only edit since round 19 is the one-line rewording of apply-scope.md:27 that R19-F1 proposed. The retained-record check now runs in the widened preview whether or not it reports a conflict. It covers invalid fields named by a narrow conflict or seen when reading the starting lock.\n\nI checked the ninth variant against bootstrap.py in a temporary directory, without network. The read-the-lock path now reaches the outcome cases.json requires: diff-simplification alone is previewed and applied, and tdd keeps the other writer's [\\\"reviewer\\\"] roles. The narrow-preview path and variants 7 and 8 behave as before.\n\nOne thing I weighed but did not raise: step 1 of the decision steps in apply-scope.md still points to the retained-record section only when there is a conflict. I left it alone for two reasons. The section is in the same 31-line file the agent is already reading. It now says \\\"conflict or not\\\" and \\\"seen in the lock\\\", which name this path directly. I can name no further change that would alter what an agent does."
+      },
+      "reviewer_seconds": 72.2
     }
   ]
 }
