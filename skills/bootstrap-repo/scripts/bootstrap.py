@@ -111,6 +111,19 @@ def still(path, expected):
         return False
 
 
+def dir_identity(path):
+    """Nearest existing ancestor's path and (st_dev, st_ino), refusing symlinks at path itself."""
+    if path.is_symlink():
+        raise ValueError(f"Refusing symlinked installation path: {path}")
+    current = path
+    while not os.path.lexists(current):
+        current = current.parent
+    if current.is_symlink():
+        raise ValueError(f"Refusing symlinked installation path: {current}")
+    stat = os.lstat(current)
+    return [str(current), stat.st_dev, stat.st_ino]
+
+
 def version_conflict(name, source_version, recorded):
     """Why the source must not replace a recorded version, or None. An unusable recorded value is repaired."""
     def usable(version):
@@ -253,6 +266,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
     for path in (agents, destination):
         if path.exists() and not path.is_dir():
             raise ValueError(f"Expected a directory: {path}")
+    planned_agents, planned_dest = dir_identity(agents), dir_identity(destination)
     if lock_path.exists() and legacy_path.exists():
         raise ValueError(f"Both {LOCK} and {LEGACY_LOCK} exist in {agents}; remove the stale one")
     current, lock_bytes = current_lock(lock_path, legacy_path)
@@ -370,8 +384,27 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
         return 2
     cleanup_error = None
     if apply and report["pending"]:
-        destination.mkdir(parents=True, exist_ok=True)
+        if dir_identity(agents) != planned_agents:
+            raise ValueError("The catalog directory changed during this install; preview and apply again")
+        if not agents.exists():
+            agents.mkdir()
         with catalog_lock(agents):
+            for path in (agents, destination, lock_path, legacy_path):
+                if path.is_symlink():
+                    raise ValueError(f"Refusing symlinked installation path: {path}")
+            if planned_agents[0] == str(agents):
+                stat = os.lstat(agents)
+                if [str(agents), stat.st_dev, stat.st_ino] != planned_agents:
+                    raise ValueError("The catalog directory changed during this install; preview and apply again")
+            if planned_dest[0] == str(destination):
+                if not os.path.lexists(destination) or destination.is_symlink():
+                    raise ValueError("The catalog skills directory changed during this install; preview and apply again")
+                stat = os.lstat(destination)
+                if [str(destination), stat.st_dev, stat.st_ino] != planned_dest:
+                    raise ValueError("The catalog skills directory changed during this install; preview and apply again")
+            destination.mkdir(exist_ok=True)
+            if destination.is_symlink() or not destination.is_dir():
+                raise ValueError(f"Refusing symlinked or non-directory skills path: {destination}")
             if current_lock(lock_path, legacy_path) != (current, lock_bytes):
                 raise ValueError("The catalog changed during this install; preview and apply again")
             # A writer that failed since the plan was made can leave staging without changing the lock.

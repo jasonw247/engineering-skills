@@ -33,13 +33,13 @@ REQUEST = """The change under review was requested as follows:
 
 "Add a helper script that installs the global (user-account) agent setup so it is easy to swap out, update, and keep portable across Claude Code, Codex, and GitHub Copilot CLI. Repository-specific setup is deferred to a separate helper."
 
-Design constraints. Three review rounds of an earlier design (one catalog, a symlink per skill for Claude Code, an in-place edit of CLAUDE.md, a state file, and a --remove command) each found ways it could delete or overwrite a user's files, so the tool was rewritten to these constraints:
-- Apart from lock-managed skill packages, the tool only creates entries that are missing. It never edits, replaces, or deletes a file or link, keeps no state file, and has no removal command for them.
-- Packages are installed, updated, and removed only by skills/bootstrap-repo/scripts/bootstrap.py --host under its hash lock. This change adds --prune to bootstrap.py so a skill dropped from the manifest can be removed while its files still match the lock.
+Design constraints. Three review rounds of an earlier design (one catalog, a symlink per skill for Claude Code, an in-place edit of CLAUDE.md, a state file, and a --remove command) each found ways it could delete or overwrite a user's files, so the tool was rewritten to be create-only. After four rounds on the rewrite, package removal (--prune) was also removed from both the setup tool and bootstrap.py because removal was the main source of risk. The final constraints are:
+- Apart from installing and updating lock-managed skill packages, the tool only creates entries that are missing. It never edits, replaces, or deletes a file or link, keeps no state file, and has no removal command for instructions or packages.
+- Packages are installed and updated only by skills/bootstrap-repo/scripts/bootstrap.py --host under its hash lock; lock-recorded packages outside the manifest are kept and reported under not_in_manifest / not_selected.
 - Codex and Copilot CLI read ~/.agents/skills natively. Claude Code reads only ~/.claude/skills, so it gets its own locked copy of the same packages instead of symlinks.
-- ~/.agents/AGENTS.md is hand-written, created once from a starter. Codex and Copilot CLI get a symlink to it when their instructions file is missing; Claude Code gets a one-line CLAUDE.md that imports it when that file is missing. An existing file is reported as kept, with what to add by hand.
-- Host paths are fixed in the script, not configurable. Preview by default; idempotent; Python 3.9+ standard library only; no network. Host plugins, hooks, and repository-level setup are out of scope.
-The base of this change is another unmerged branch that already reworked bootstrap.py (writer marker, staging, plan.json, recovery notes); review what this branch adds on top of it.
+- ~/.agents/AGENTS.md is hand-written, created once from a starter. Codex and Copilot CLI get a symlink to it when their instructions file is missing; Claude Code gets a one-line CLAUDE.md that imports it when that file is missing. An existing file that already matches the exact wiring is reported as ok (conveying no creation history); any other existing file is reported as kept, with what to add by hand.
+- Host paths are fixed in the script, not configurable. Preview by default; idempotent; --expect-plan holds an apply to its preview; Python 3.9+ standard library only; no network; POSIX only (not Windows). Host plugins, hooks, and repository-level setup are out of scope.
+The base of this change is origin/main, which already includes the bootstrap.py rework (writer marker, staging, plan.json, recovery notes, exact JSON lock numbers, cleanup error surfacing, and non-destructive rollback); review what this branch adds on top of origin/main.
 """
 
 

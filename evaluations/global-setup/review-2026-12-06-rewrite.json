@@ -819,7 +819,65 @@
         ],
         "summary": "Request changes. All 108 supplied tests passed, but two temporary-catalog probes reproduced data loss. Prune deleted a package from a different locked catalog after a directory switch, and rollback overwrote a user file that arrived at the restoration path. Three earlier findings also remain open."
       },
-      "reviewer_seconds": 343.1
+      "reviewer_seconds": 343.1,
+      "author_responses": [
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Enhanced within() in tools/global_setup.py to walk path components and expand symlinks step-by-step (up to 40 hops), catching intermediate traversal links like skills/handoff/../../.agents/mine.md before any update; covered by test_instructions_traversing_a_replaced_package_directory_are_a_conflict."
+        },
+        {
+          "id": "R2-F3",
+          "response": "fixed",
+          "note": "Refused symlinked --user-home up front, bound home directory identity (st_dev, st_ino) into plan_id, and bound apply_plan() directory/entry creation and pre-bootstrap verification to an O_NOFOLLOW home_fd handle; covered by test_symlinked_user_home_and_swapped_home_during_apply_are_refused."
+        },
+        {
+          "id": "R2-F5",
+          "response": "fixed",
+          "note": "Package removal (--prune) was removed from bootstrap.py and tools/global_setup.py after round 4, so lock-only prune no longer exists."
+        },
+        {
+          "id": "R4-F1",
+          "response": "fixed",
+          "note": "Removed --prune, and added dir_identity() checks in bootstrap.py before and inside catalog_lock(agents) to refuse symlink or directory substitution of the catalog or skills/ directory during install/update; covered by test_skills_directory_swapped_for_symlink_under_lock_is_refused."
+        },
+        {
+          "id": "R4-F2",
+          "response": "fixed",
+          "note": "Made bootstrap.py rollback restoration non-destructive (checking os.path.lexists(dest) and restoring symlinks/files via atomic os.symlink/os.link with FileExistsError handling, keeping staged backups in old/ and reporting occupied paths); covered by test_rollback_preserves_file_arriving_at_vacated_package_path."
+        },
+        {
+          "id": "R4-F3",
+          "response": "fixed",
+          "note": "build_plan() now verifies and hashes tools/global-AGENTS.md during planning, binds starter_sha256 into plan_id(), surfaces missing/unreadable starter conflicts before any write, and verifies the starter bytes in apply_plan() before touching directories or catalogs; covered by test_starter_changes_and_missing_starter_are_caught_before_writes."
+        },
+        {
+          "id": "R4-F4",
+          "response": "fixed",
+          "note": "Removed ignore_errors=True from shutil.rmtree(stage) in bootstrap.py, surfaced cleanup_error with verified=false and exit code 2 when post-commit cleanup fails, and propagated cleanup_error in global_setup.py; covered by test_cleanup_failure_after_commit_is_reported_and_not_verified."
+        },
+        {
+          "id": "R4-F5",
+          "response": "fixed",
+          "note": "Added read_lock_inventory() in tools/global_setup.py enforcing symlink refusal, dual-lock exclusivity, 1 MiB size cap, exact JSON numeric validation, integer schema_version == 1, and valid dict skills mapping for empty selections, and bound not_in_manifest into plan_id(); covered by test_empty_skills_lock_validation_and_inventory_bound_to_plan."
+        },
+        {
+          "id": "R4-F6",
+          "response": "fixed",
+          "note": "Added two-way overlaps_checkout() checks for ~/.agents and each selected host directory in build_plan() so a source checkout placed at a host directory such as <home>/.codex is rejected without writes; covered by test_source_checkout_at_host_directory_is_rejected."
+        },
+        {
+          "id": "R4-F7",
+          "response": "fixed",
+          "note": "Package removal (--prune) was removed from bootstrap.py and tools/global_setup.py after round 4."
+        },
+        {
+          "id": "R4-F8",
+          "response": "fixed",
+          "note": "Updated README.md to state that ok describes current wiring and carries no creation history, and to instruct users undoing setup to consult the create entries from their applied preview and remove only entries they know setup created or independently want removed."
+        }
+      ],
+      "author_score": 10
     }
   ]
 }

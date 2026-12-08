@@ -998,6 +998,37 @@ class BootstrapTests(unittest.TestCase):
         self.assertIn("occupied", err.getvalue())
         self.assertEqual((self.target / ".agents/skills.lock.json").read_bytes(), lock_before)
 
+    def test_skills_directory_swapped_for_symlink_under_lock_is_refused(self):
+        installer = load_installer()
+        source = Path(self.temp.name) / "older-source"
+        shutil.copytree(ROOT / "skills", source / "skills")
+        pkg = source / "skills/handoff/SKILL.md"
+        pkg.write_text(pkg.read_text() + "\nEarlier instruction.\n")
+        cat1, cat2 = Path(self.temp.name) / "cat1", Path(self.temp.name) / "cat2"
+        cat1.mkdir(); cat2.mkdir()
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source, destination=("--host", str(cat1)))
+        self.run_bootstrap("--skill", "handoff", "--apply", source=source, destination=("--host", str(cat2)))
+        cat1_lock_before = (cat1 / "skills.lock.json").read_bytes()
+        cat2_lock_before = (cat2 / "skills.lock.json").read_bytes()
+        cat2_skill_before = (cat2 / "skills/handoff/SKILL.md").read_bytes()
+        registry = json.loads((ROOT / installer.REGISTRY).read_text())
+        real_lock = installer.catalog_lock
+
+        @contextlib.contextmanager
+        def swap_skills_to_cat2(agents):
+            shutil.rmtree(cat1 / "skills")
+            (cat1 / "skills").symlink_to(cat2 / "skills")
+            with real_lock(agents):
+                yield
+
+        installer.catalog_lock = swap_skills_to_cat2
+        self.addCleanup(setattr, installer, "catalog_lock", real_lock)
+        with contextlib.redirect_stdout(None), self.assertRaisesRegex(ValueError, "symlinked"):
+            installer.install(ROOT, cat1, registry, ["handoff"], None, True, host=True)
+        self.assertEqual((cat1 / "skills.lock.json").read_bytes(), cat1_lock_before)
+        self.assertEqual((cat2 / "skills.lock.json").read_bytes(), cat2_lock_before)
+        self.assertEqual((cat2 / "skills/handoff/SKILL.md").read_bytes(), cat2_skill_before)
+
     def test_every_skill_folder_is_registered_and_installs_cleanly(self):
         registry = json.loads((ROOT / "skills/bootstrap-repo/references/registry.json").read_text())
         disk_skills = {p.name for p in (ROOT / "skills").iterdir() if p.is_dir()}

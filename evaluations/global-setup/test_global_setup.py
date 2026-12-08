@@ -464,6 +464,111 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertTrue(any("Unknown or invalid skill" in conflict for conflict in report["conflicts"]))
         self.assertEqual(tree(self.home), before)
 
+    def test_instructions_traversing_a_replaced_package_directory_are_a_conflict(self):
+        older = self.older_source()
+        self.run_tool("--apply", source=older)
+        outside = self.home / ".agents/mine.md"
+        outside.write_text("# Shared mine\n")
+        instructions = self.home / ".agents/AGENTS.md"
+        instructions.unlink()
+        instructions.symlink_to("skills/handoff/../../.agents/mine.md")
+        before = tree(self.home)
+        for extra in ((), ("--apply",)):
+            report = self.run_tool(*extra, expected=2)
+            self.assertTrue(any("resolves into" in conflict for conflict in report["conflicts"]))
+            self.assertEqual(tree(self.home), before)
+
+    def test_symlinked_user_home_and_swapped_home_during_apply_are_refused(self):
+        second = Path(self.temp.name) / "second-home"
+        (second / ".codex").mkdir(parents=True)
+        link_home = Path(self.temp.name) / "link-home"
+        link_home.symlink_to(self.home)
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--manifest", str(Path(self.temp.name) / "setup.json"),
+             "--user-home", str(link_home)],
+            capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Refusing symlinked home directory", result.stderr)
+
+        tool = load_tool()
+        setup = {"skills": [], "hosts": ["codex"]}
+        plan = tool.build_plan(setup, ROOT, self.home, ["codex"])
+        moved = Path(self.temp.name) / "moved-home"
+        self.home.rename(moved)
+        self.home.symlink_to(second)
+        before_second = tree(second)
+        with self.assertRaises((OSError, ValueError)):
+            tool.apply_plan(plan, setup, ROOT)
+        self.assertEqual(tree(second), before_second)
+
+    def test_starter_changes_and_missing_starter_are_caught_before_writes(self):
+        tool_dir = Path(self.temp.name) / "tool-copy"
+        shutil.copytree(ROOT / "tools", tool_dir)
+        copy_script = tool_dir / "global_setup.py"
+        starter = tool_dir / "global-AGENTS.md"
+        manifest = Path(self.temp.name) / "setup.json"
+
+        def run_copy(*args, expected=0):
+            res = subprocess.run(
+                [sys.executable, str(copy_script), "--manifest", str(manifest),
+                 "--source", str(ROOT), "--user-home", str(self.home), *args],
+                capture_output=True, text=True)
+            self.assertEqual(res.returncode, expected, res.stdout + res.stderr)
+            return json.loads(res.stdout) if res.stdout else res.stderr
+
+        preview = run_copy()
+        starter.write_text("# Changed after preview\n")
+        before = tree(self.home)
+        held = run_copy("--apply", "--expect-plan", preview["plan"], expected=2)
+        self.assertTrue(any("no longer the previewed one" in c for c in held["conflicts"]))
+        self.assertEqual(tree(self.home), before)
+
+        starter.unlink()
+        for extra in ((), ("--apply",)):
+            missing = run_copy(*extra, expected=2)
+            self.assertTrue(any("cannot read starter instructions" in c for c in missing["conflicts"]))
+            self.assertEqual(tree(self.home), before)
+
+    def test_empty_skills_lock_validation_and_inventory_bound_to_plan(self):
+        self.manifest([])
+        self.run_tool("--apply")
+        lock_path = self.home / ".agents/skills.lock.json"
+        # Malformed skills field and bad schema version are rejected instead of listing string characters.
+        lock_path.write_text(json.dumps({"schema_version": 99, "skills": "oops"}))
+        report = self.run_tool("--apply", expected=2)
+        self.assertTrue(any("cannot read the lock" in c for c in report["conflicts"]))
+        # Dual lock names are rejected.
+        lock_path.write_text(json.dumps({"schema_version": 1, "skills": {}}))
+        (self.home / ".agents/skill-repo.lock.json").write_text(json.dumps({"schema_version": 1, "skills": {}}))
+        dual = self.run_tool("--apply", expected=2)
+        self.assertTrue(any("cannot read the lock" in c for c in dual["conflicts"]))
+        (self.home / ".agents/skill-repo.lock.json").unlink()
+        # Symlinked lock is rejected.
+        lock_path.unlink()
+        real_lock = Path(self.temp.name) / "external.lock.json"
+        real_lock.write_text(json.dumps({"schema_version": 1, "skills": {}}))
+        lock_path.symlink_to(real_lock)
+        sym = self.run_tool("--apply", expected=2)
+        self.assertTrue(any("cannot read the lock" in c for c in sym["conflicts"]))
+        lock_path.unlink()
+        # Changing the catalog's lock inventory invalidates a held empty-skills preview.
+        preview = self.run_tool()
+        subprocess.run(
+            [sys.executable, "-B", str(ROOT / "skills/bootstrap-repo/scripts/bootstrap.py"),
+             "--source", str(ROOT), "--host", str(self.home / ".agents"), "--skill", "handoff", "--apply"],
+            check=True, capture_output=True, text=True)
+        held = self.run_tool("--apply", "--expect-plan", preview["plan"], expected=2)
+        self.assertTrue(any("no longer the previewed one" in c for c in held["conflicts"]))
+
+    def test_source_checkout_at_host_directory_is_rejected(self):
+        checkout = self.home / ".codex"
+        shutil.copytree(ROOT / "skills", checkout / "skills")
+        before = tree(self.home)
+        for extra in ((), ("--apply",)):
+            report = self.run_tool("--host", "codex", *extra, source=checkout, expected=2)
+            self.assertTrue(any("overlaps the engineering-skills checkout" in c for c in report["conflicts"]))
+            self.assertEqual(tree(self.home), before)
+
     def test_default_manifest_is_valid_and_names_registered_skills(self):
         tool = load_tool()
         setup = tool.load_manifest(ROOT / "tools/global-setup.json")
