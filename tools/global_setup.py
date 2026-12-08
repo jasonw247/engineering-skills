@@ -97,27 +97,14 @@ def bootstrap(source, catalog, skills, apply, expect=None):
 
 
 def read_lock_inventory(catalog):
-    """Read lock-recorded skill names using bootstrap.py's lock constants, reader, and numeric checks."""
+    """Read lock-recorded skill names using bootstrap.py's shared lock loader."""
     mod = installer_module()
     skills_dir = catalog / "skills"
-    lock_path, legacy_path = catalog / mod.LOCK, catalog / mod.LEGACY_LOCK
-    for path in (skills_dir, lock_path, legacy_path):
-        if path.is_symlink():
-            raise ValueError(f"Refusing symlinked installation path: {path}")
+    if skills_dir.is_symlink():
+        raise ValueError(f"Refusing symlinked installation path: {skills_dir}")
     if skills_dir.exists() and not skills_dir.is_dir():
         raise ValueError(f"Expected a directory: {skills_dir}")
-    if os.path.lexists(lock_path) and os.path.lexists(legacy_path):
-        raise ValueError(f"Both {mod.LOCK} and {mod.LEGACY_LOCK} exist in {catalog}; remove the stale one")
-    for path in (lock_path, legacy_path):
-        if os.path.lexists(path) and not path.is_file():
-            raise ValueError(f"Expected a regular lock file: {path}")
-    current, data = mod.current_lock(lock_path, legacy_path)
-    if current is None:
-        return []
-    lock = json.loads(data.decode("utf-8"), parse_float=mod.exact_float, parse_constant=mod.reject_constant)
-    if (not isinstance(lock, dict) or type(lock.get("schema_version")) is not int
-            or lock["schema_version"] != 1 or not isinstance(lock.get("skills"), dict)):
-        raise ValueError(f"Unsupported or invalid installation lock: {current}")
+    _, _, lock = mod.load_lock(catalog)
     for name, record in lock["skills"].items():
         if not isinstance(name, str) or not mod.NAME.fullmatch(name) or not isinstance(record, dict):
             raise ValueError(f"Invalid catalog record: {name}")

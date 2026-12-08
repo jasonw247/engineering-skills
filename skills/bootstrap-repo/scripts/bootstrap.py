@@ -256,25 +256,38 @@ def current_lock(lock_path, legacy_path):
     return path, data
 
 
-def install(source, target, registry, selected, profile, apply, host=False, expect=None):
-    agents = target if host else target / ".agents"
-    destination = agents / "skills"
+def load_lock(agents):
+    """Validate and parse the catalog lock header; returns (current_path, raw_bytes, lock_dict)."""
     lock_path, legacy_path = agents / LOCK, agents / LEGACY_LOCK
-    for path in (agents, destination, lock_path, legacy_path):
+    for path in (lock_path, legacy_path):
         if path.is_symlink():
             raise ValueError(f"Refusing symlinked installation path: {path}")
-    for path in (agents, destination):
-        if path.exists() and not path.is_dir():
-            raise ValueError(f"Expected a directory: {path}")
-    planned_agents, planned_dest = dir_identity(agents), dir_identity(destination)
-    if lock_path.exists() and legacy_path.exists():
+    if os.path.lexists(lock_path) and os.path.lexists(legacy_path):
         raise ValueError(f"Both {LOCK} and {LEGACY_LOCK} exist in {agents}; remove the stale one")
+    for path in (lock_path, legacy_path):
+        if os.path.lexists(path) and not path.is_file():
+            raise ValueError(f"Expected a regular lock file: {path}")
     current, lock_bytes = current_lock(lock_path, legacy_path)
     lock = (json.loads(lock_bytes.decode("utf-8"), parse_float=exact_float, parse_constant=reject_constant)
             if current else {"schema_version": 1, "skills": {}})
     # JSON true equals 1 in Python; the lock is republished as loaded, so only the integer will do.
-    if type(lock.get("schema_version")) is not int or lock["schema_version"] != 1 or not isinstance(lock.get("skills"), dict):
+    if (not isinstance(lock, dict) or type(lock.get("schema_version")) is not int
+            or lock["schema_version"] != 1 or not isinstance(lock.get("skills"), dict)):
         raise ValueError(f"Unsupported or invalid installation lock: {current}")
+    return current, lock_bytes, lock
+
+
+def install(source, target, registry, selected, profile, apply, host=False, expect=None):
+    agents = target if host else target / ".agents"
+    destination = agents / "skills"
+    lock_path, legacy_path = agents / LOCK, agents / LEGACY_LOCK
+    for path in (agents, destination):
+        if path.is_symlink():
+            raise ValueError(f"Refusing symlinked installation path: {path}")
+        if path.exists() and not path.is_dir():
+            raise ValueError(f"Expected a directory: {path}")
+    planned_agents, planned_dest = dir_identity(agents), dir_identity(destination)
+    current, lock_bytes, lock = load_lock(agents)
 
     actions, conflicts, packages, records = [], [], {}, dict(lock["skills"])
     planned_against = {}  # hashes of each installed copy as planned, or None where no folder existed

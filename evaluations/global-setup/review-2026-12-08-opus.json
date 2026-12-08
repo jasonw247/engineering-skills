@@ -87,6 +87,62 @@
         }
       ],
       "author_score": 10
+    },
+    {
+      "round": 2,
+      "reviewer": "claude-opus-5-5-high",
+      "head": "b035056e4b6f8abb9cd486b15f78b8c6cc03868a",
+      "uncommitted_changes": false,
+      "review": {
+        "approve": false,
+        "checks_run": [
+          "git log origin/main..HEAD, git diff origin/main...HEAD --stat, and full diffs of README.md, bootstrap.py, bootstrap-repo SKILL.md, apply-scope.md, registry.json, codereview.py and validation.md",
+          "git diff b035056~1 b035056 to isolate the round-1 fixes (global_setup.py, README, validation.md, test file, opus review record)",
+          "Read in full: tools/global_setup.py, evaluations/global-setup/test_global_setup.py, bootstrap.py lines 1-340, recovery.md, and README.md lines 40-64",
+          "Read skills/code-review/SKILL.md",
+          "python3 -B -m unittest discover -s evaluations/global-setup -p 'test_*.py': 43 tests OK (Python 3.9.6)",
+          "python3 -B -m unittest discover -s evaluations/bootstrap-repo -p 'test_*.py': 75 tests OK",
+          "Probe in /tmp/r2probe: --source set to a `git archive origin/main` extraction on a temp home with .codex and .claude. Preview had no conflicts with both catalogs pending; --apply --expect-plan returned verified=true with every entry ok; a rerun from the checkout showed all packages unchanged",
+          "Probe: instructions-only manifest (skills: []) against the populated temp home. not_in_manifest listed every recorded package for both catalogs. Injecting 1e400 into the lock gave the installer's 'cannot be preserved exactly' conflict through the reused exact_float",
+          "Compared the lock-header code at global_setup.py:104-120 with bootstrap.py:263-277 for leftover duplication",
+          "Checked the review-record metadata in review-2026-12-08-opus.json against how codereview.py writes it",
+          "Removed the /tmp probes; git status is clean"
+        ],
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "note": "global_setup.py:31 now sets INSTALLER = HERE.parent / BOOTSTRAP and runs it at :77, still passing --source for packages and registry. I extracted origin/main with `git archive` into a temp directory and passed it as --source on a fresh temp home. The preview had no conflicts and both catalogs were pending; --apply --expect-plan <id> returned verified=true; a later run from the checkout showed every package unchanged. The new test test_source_with_older_bootstrap_script_uses_tools_own_installer swaps in a source bootstrap.py that exits 99. That test would have failed against the code before the fix.",
+            "status": "resolved"
+          },
+          {
+            "id": "R1-F2",
+            "note": "evaluations/validation.md:90 now says the round-4 findings were answered, links review-2026-12-08-opus.json, and says R1-F1 to R1-F4 were fixed ahead of round two. Its counts (43 setup-tool tests, 75 installer tests) match my runs on this candidate.",
+            "status": "resolved"
+          },
+          {
+            "id": "R1-F3",
+            "note": "README.md:57 adds an 'Interrupted apply' bullet. It names the writer marker and the .engineering-skills-stage-* directory, links recovery.md, and says not to delete staging. The apply_plan docstring (:317) now promises a plain rerun only for failures that leave no marker or staging directory.",
+            "status": "resolved"
+          },
+          {
+            "id": "R1-F4",
+            "note": "Partly fixed. read_lock_inventory now reuses mod.LOCK, LEGACY_LOCK, NAME, current_lock, exact_float and reject_constant from the installer it loads. A probe showed a lock number of 1e400 is now rejected with the installer's own message. But global_setup.py:104-120 still has its own copy of the lock header rule from bootstrap.py:263-277: the symlink refusal, the both-locks refusal, and the `type(schema_version) is int and == 1 and skills is dict` check. A schema bump or new header rule in install() would still not reach instructions-only runs, which is the first scenario R1-F4 named. Correction: move those checks into one bootstrap.py helper, e.g. load_lock(agents) returning (current, lock) after the symlink, exclusivity, size, parse and header checks. Call it from install() and from read_lock_inventory, which keeps only the skills-directory check and the record-name check. Behavior stays the same and the duplicated lines go away.",
+            "status": "open"
+          }
+        ],
+        "score": 9,
+        "summary": "I reviewed round 2 of global_setup.py and its bootstrap.py support on top of origin/main, at b035056.\n\nPrior findings:\n- **R1-F1 (resolved):** the tool now runs the installer that ships beside it. A real origin/main checkout passed as --source previews and applies cleanly.\n- **R1-F2 (resolved):** the validation record now matches this candidate, and its test counts match my runs (43 setup-tool tests and 75 installer tests, all passing).\n- **R1-F3 (resolved):** the README and the docstring now point an interrupted apply to recovery.md.\n- **R1-F4 (still open, minor):** the number-parsing and constant helpers are now shared with bootstrap.py. But read_lock_inventory still keeps its own copy of the lock header rule (symlink refusal, both-locks refusal, schema_version and skills type check). A future schema change in install() would therefore still not reach instructions-only runs. One shared load_lock helper in bootstrap.py would fix this without changing behavior.\n\nThe round-1 fixes introduced no new defects. Every behavior they claim has a test or a probe behind it. The score is 9 rather than 10 only because R1-F4 is still open."
+      },
+      "reviewer_seconds": 167.9,
+      "author_responses": [
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Extracted load_lock(agents) in skills/bootstrap-repo/scripts/bootstrap.py owning symlink refusal, dual-lock exclusivity, regular-file check, 1 MiB size bound, exact numeric parsing, and schema_version/skills header validation. Both bootstrap.py install() and global_setup.py read_lock_inventory() now call load_lock(), removing all duplicated lock-header rules."
+        }
+      ],
+      "author_score": 10
     }
   ]
 }
