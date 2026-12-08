@@ -84,6 +84,46 @@ def hashes(files):
     return {name: hashlib.sha256(data).hexdigest() for name, (data, _) in files.items()}
 
 
+def unwritable(agents, destination, actions):
+    """Directories this plan writes into that the account cannot, so a clean preview does not end in a partial apply."""
+    needed = [agents]  # the writer marker, staging, and the lock
+    if any(action["action"] in ("install", "update") for action in actions):
+        needed.append(destination)  # Adopting a folder as it stands publishes only the lock.
+    for action in actions:
+        package = Path(action["path"])
+        if action["action"] == "update" and package.is_dir() and not package.is_symlink():
+            # The folder is moved into staging and deleted there, which writes to every directory in it.
+            needed += [Path(folder) for folder, _, _ in os.walk(package)]
+    blocked = []
+    for folder in needed:
+        while not os.path.lexists(folder):
+            folder = folder.parent
+        if not os.access(folder, os.W_OK | os.X_OK) and str(folder) not in blocked:
+            blocked.append(str(folder))
+    return blocked
+
+
+def still(path, expected):
+    """Whether a package folder still holds exactly the expected file hashes."""
+    try:
+        return hashes(snapshot(path, ignore_caches=False)) == expected
+    except (OSError, ValueError):
+        return False
+
+
+def dir_identity(path):
+    """Nearest existing ancestor's path and (st_dev, st_ino), refusing symlinks at path itself."""
+    if path.is_symlink():
+        raise ValueError(f"Refusing symlinked installation path: {path}")
+    current = path
+    while not os.path.lexists(current):
+        current = current.parent
+    if current.is_symlink():
+        raise ValueError(f"Refusing symlinked installation path: {current}")
+    stat = os.lstat(current)
+    return [str(current), stat.st_dev, stat.st_ino]
+
+
 def version_conflict(name, source_version, recorded):
     """Why the source must not replace a recorded version, or None. An unusable recorded value is repaired."""
     def usable(version):
@@ -216,24 +256,38 @@ def current_lock(lock_path, legacy_path):
     return path, data
 
 
-def install(source, target, registry, selected, profile, apply, host=False, expect=None):
-    agents = target if host else target / ".agents"
-    destination = agents / "skills"
+def load_lock(agents):
+    """Validate and parse the catalog lock header; returns (current_path, raw_bytes, lock_dict)."""
     lock_path, legacy_path = agents / LOCK, agents / LEGACY_LOCK
-    for path in (agents, destination, lock_path, legacy_path):
+    for path in (lock_path, legacy_path):
         if path.is_symlink():
             raise ValueError(f"Refusing symlinked installation path: {path}")
-    for path in (agents, destination):
-        if path.exists() and not path.is_dir():
-            raise ValueError(f"Expected a directory: {path}")
-    if lock_path.exists() and legacy_path.exists():
+    if os.path.lexists(lock_path) and os.path.lexists(legacy_path):
         raise ValueError(f"Both {LOCK} and {LEGACY_LOCK} exist in {agents}; remove the stale one")
+    for path in (lock_path, legacy_path):
+        if os.path.lexists(path) and not path.is_file():
+            raise ValueError(f"Expected a regular lock file: {path}")
     current, lock_bytes = current_lock(lock_path, legacy_path)
     lock = (json.loads(lock_bytes.decode("utf-8"), parse_float=exact_float, parse_constant=reject_constant)
             if current else {"schema_version": 1, "skills": {}})
     # JSON true equals 1 in Python; the lock is republished as loaded, so only the integer will do.
-    if type(lock.get("schema_version")) is not int or lock["schema_version"] != 1 or not isinstance(lock.get("skills"), dict):
+    if (not isinstance(lock, dict) or type(lock.get("schema_version")) is not int
+            or lock["schema_version"] != 1 or not isinstance(lock.get("skills"), dict)):
         raise ValueError(f"Unsupported or invalid installation lock: {current}")
+    return current, lock_bytes, lock
+
+
+def install(source, target, registry, selected, profile, apply, host=False, expect=None):
+    agents = target if host else target / ".agents"
+    destination = agents / "skills"
+    lock_path, legacy_path = agents / LOCK, agents / LEGACY_LOCK
+    for path in (agents, destination):
+        if path.is_symlink():
+            raise ValueError(f"Refusing symlinked installation path: {path}")
+        if path.exists() and not path.is_dir():
+            raise ValueError(f"Expected a directory: {path}")
+    planned_agents, planned_dest = dir_identity(agents), dir_identity(destination)
+    current, lock_bytes, lock = load_lock(agents)
 
     actions, conflicts, packages, records = [], [], {}, dict(lock["skills"])
     planned_against = {}  # hashes of each installed copy as planned, or None where no folder existed
@@ -331,13 +385,39 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
     }
     if current == legacy_path:
         report["replaces_lock"] = str(legacy_path)
+    # Nothing is written when every action is unchanged and the lock on disk already reads as this run would publish it.
+    report["pending"] = (current == legacy_path or (lock_data != lock_bytes and bool(current or records))
+                         or any(action["action"] != "unchanged" for action in actions))
+    # Lock-recorded packages this selection leaves out.
+    report["not_selected"] = sorted(name for name in lock["skills"] if name not in selected)
+    if report["pending"]:
+        conflicts.extend(f"{folder}: is not writable" for folder in unwritable(agents, destination, actions))
     if conflicts:
         print(json.dumps(report, indent=2))
         return 2
-    if apply:
-        cleanup_error = None
-        destination.mkdir(parents=True, exist_ok=True)
+    cleanup_error = None
+    if apply and report["pending"]:
+        if dir_identity(agents) != planned_agents:
+            raise ValueError("The catalog directory changed during this install; preview and apply again")
+        if not agents.exists():
+            agents.mkdir()
         with catalog_lock(agents):
+            for path in (agents, destination, lock_path, legacy_path):
+                if path.is_symlink():
+                    raise ValueError(f"Refusing symlinked installation path: {path}")
+            if planned_agents[0] == str(agents):
+                stat = os.lstat(agents)
+                if [str(agents), stat.st_dev, stat.st_ino] != planned_agents:
+                    raise ValueError("The catalog directory changed during this install; preview and apply again")
+            if planned_dest[0] == str(destination):
+                if not os.path.lexists(destination) or destination.is_symlink():
+                    raise ValueError("The catalog skills directory changed during this install; preview and apply again")
+                stat = os.lstat(destination)
+                if [str(destination), stat.st_dev, stat.st_ino] != planned_dest:
+                    raise ValueError("The catalog skills directory changed during this install; preview and apply again")
+            destination.mkdir(exist_ok=True)
+            if destination.is_symlink() or not destination.is_dir():
+                raise ValueError(f"Refusing symlinked or non-directory skills path: {destination}")
             if current_lock(lock_path, legacy_path) != (current, lock_bytes):
                 raise ValueError("The catalog changed during this install; preview and apply again")
             # A writer that failed since the plan was made can leave staging without changing the lock.
@@ -364,6 +444,17 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                 staged_lock = stage / "lock.json"
                 staged_lock.write_bytes(lock_data)
                 moved, published = [], []
+
+                def late_edits():
+                    # An editor that already had a file open can save into a copy after it was set aside
+                    # and checked. Cleanup would delete that save, so look once more before it runs.
+                    edited = [dest.name for backup, dest in moved if not still(backup, planned_against[dest.name])]
+                    return (f"{', '.join(edited)} changed after it was set aside; the install is complete and "
+                            f"that copy is kept in {stage / 'old'}") if edited else None
+
+                # From the first move until the copies set aside have been checked, any exit that
+                # does not say otherwise leaves staging in place.
+                keep = f"the install was interrupted; previous packages are kept in {stage}"
                 try:
                     for action in changed:
                         name = action["skill"]
@@ -377,7 +468,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                             dest.rename(backup)
                             # The lock does not change when someone edits a package, so compare the copy
                             # that actually moved with the one the plan was checked against.
-                            if hashes(snapshot(backup, ignore_caches=False)) != planned_against[name]:
+                            if not still(backup, planned_against[name]):
                                 raise ValueError(f"{name}: the installed copy changed during this install")
                         staged = stage / "new" / name
                         published.append((staged, dest))
@@ -392,7 +483,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                     # or rollback ran to the end and nothing in it is the only copy of an edit.
                     keep = f"rollback did not finish; previous and withdrawn packages are kept in {stage}"
                     if lock_path.is_file() and lock_path.read_bytes() == lock_data:
-                        keep = None
+                        keep = late_edits()
                         raise
                     changed = []
                     for staged, dest in reversed(published):
@@ -403,14 +494,12 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                             withdrawn.parent.mkdir(parents=True, exist_ok=True)
                             dest.rename(withdrawn)
                             # Someone may have saved into the new copy after it was published.
-                            try:
-                                same = hashes(snapshot(withdrawn, ignore_caches=False)) == hashes(packages[dest.name])
-                            except (OSError, ValueError):
-                                same = False
-                            if not same:
+                            if not still(withdrawn, hashes(packages[dest.name])):
                                 changed.append(dest.name)
                     occupied = []
                     for backup, dest in reversed(moved):
+                        # lexists: a folder swapped for a link is still someone's entry, even if the
+                        # link dangles from inside staging.
                         if not os.path.lexists(backup):
                             continue
                         if os.path.lexists(dest):
@@ -436,6 +525,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                                      f"occupied; previous copy is kept in {stage / 'old'}")
                     keep = "; ".join(notes) or None
                     raise
+                keep = late_edits()
             finally:
                 if keep:
                     print(f"bootstrap: {keep}", file=sys.stderr)
@@ -449,6 +539,7 @@ def install(source, target, registry, selected, profile, apply, host=False, expe
                     except OSError as error:
                         cleanup_error = f"could not clean up {stage}; it is left as it was: {error}"
                         print(f"bootstrap: {cleanup_error}", file=sys.stderr)
+    if apply:
         report["lock"] = str(lock_path)
         if cleanup_error is not None:
             report["verified"] = False
@@ -465,7 +556,7 @@ def main():
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[3], help="engineering-skills checkout")
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--target", type=Path, help="existing target repository")
-    destination.add_argument("--host", type=Path, help="existing host catalog directory")
+    destination.add_argument("--host", type=Path, help="host catalog directory; may be new when its parent exists")
     parser.add_argument("--profile", help="registry profile")
     parser.add_argument("--skill", action="append", default=[], help="select a skill; repeat to add more")
     parser.add_argument("--expect-plan", metavar="ID",
@@ -487,8 +578,13 @@ def main():
         if supplied.is_symlink():
             raise ValueError(f"Refusing symlinked destination: {supplied}")
         target = supplied.resolve()
-        if not target.is_dir() or target == source or source in target.parents:
-            raise ValueError("Destination must be an existing directory outside the engineering-skills checkout")
+        # A host catalog may be new: it previews as empty and is created by the apply.
+        new_host = args.host is not None and not os.path.lexists(supplied) and target.parent.is_dir()
+        # Compared by identity: on a case-insensitive filesystem another spelling reaches the same checkout.
+        inside = any(folder.exists() and os.path.samefile(folder, source) for folder in (target, *target.parents))
+        if not (target.is_dir() or new_host) or inside:
+            raise ValueError("Destination must be an existing directory outside the engineering-skills checkout; "
+                             "a --host directory may be new when its parent exists")
         selected = select(registry, args.profile, args.skill)
         return install(source, target, registry, selected, args.profile, args.apply, args.host is not None,
                        args.expect_plan)

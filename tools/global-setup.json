@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "skills": [
+    "code-review",
+    "diff-simplification",
+    "github-pr",
+    "github-issues",
+    "change-sequencing",
+    "handoff",
+    "retro",
+    "diagnosing-bugs"
+  ],
+  "hosts": [
+    "claude",
+    "codex",
+    "copilot"
+  ]
+}

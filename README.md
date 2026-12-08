@@ -37,6 +37,28 @@ Common install patterns:
   ```
 - **Inspect available profiles and metadata:** run `python3 skills/bootstrap-repo/scripts/bootstrap.py --list` or read [`registry.json`](skills/bootstrap-repo/references/registry.json). Inside this checkout, `.agents/skills/bootstrap-repo` also exposes `$bootstrap-repo` directly. It is a Git symlink, so on Windows clones without `core.symlinks` enabled it checks out as a text file; run the script by its `skills/` path instead.
 
+### Set up a user account for Claude Code, Codex, and Copilot CLI
+
+`tools/global_setup.py` gives every host on one machine the same instructions and the same locked skills. It previews unless you pass `--apply`:
+
+```sh
+python3 tools/global_setup.py                             # preview: writes nothing
+python3 tools/global_setup.py --apply
+python3 tools/global_setup.py --apply --expect-plan <plan>   # apply only if nothing changed since that preview
+```
+
+- **Instructions:** `~/.agents/AGENTS.md` is created once from [`tools/global-AGENTS.md`](tools/global-AGENTS.md) and is yours to edit. Codex and Copilot CLI get a symlink to it (`~/.codex/AGENTS.md`, `~/.copilot/copilot-instructions.md`). Claude Code gets a `~/.claude/CLAUDE.md` holding the one line `@~/.agents/AGENTS.md`.
+- **Skills:** the skills named in the manifest, and their dependencies, are installed by `bootstrap.py --host` into `~/.agents/skills/`, which Codex and Copilot CLI read. Claude Code reads only `~/.claude/skills/`, so it gets its own copy of the same packages. Each catalog has its own hash lock, so an update stops at a package you edited. A run limited to Claude Code leaves the packages in `~/.agents/skills/` alone, and a catalog that is already current is not rewritten.
+- **What it never does:** apart from installing and updating lock-managed packages, the tool only creates entries that are missing. It does not edit, replace, or delete a file or link, it removes no package, and it keeps no state. An entry that already has the exact target wiring (a symlink to `~/.agents/AGENTS.md`, or a `CLAUDE.md` holding solely the one import line) is reported as `ok`; `ok` describes the current wiring and carries no creation history. Any other existing `CLAUDE.md` or instructions file is left untouched and reported as `kept`, with the line to add or link to make, even if it already imports `~/.agents/AGENTS.md` alongside other text. It reports a conflict, and writes nothing, when `~/.agents` or a host directory is a symlink or overlaps the checkout.
+- **Which skill folders it manages:** every package recorded in a catalog's `skills.lock.json`, including one installed separately with `bootstrap.py --host`. A folder you copied in by hand is left alone unless it carries the name of a manifest skill or of one of their dependencies: with identical files it is adopted into the lock (`adopt-identical` in the preview) and is updated from then on; with different files it is a conflict.
+- **Changing the setup:** copy [`tools/global-setup.json`](tools/global-setup.json) anywhere, edit its `skills` or `hosts`, and pass it with `--manifest`. Rerun after pulling this repository to update the locked skills. Adding a name installs it. Removing a name keeps the package and lists it under `not_in_manifest`: to drop it, delete its folder from each catalog's `skills/` directory and its record from that catalog's `skills.lock.json`, keeping any package another record lists as a dependency.
+- **Hosts:** a host whose directory does not exist is skipped unless you name it with `--host <name>`, which also limits the run to the hosts you name.
+- **Another machine:** clone this repository there and run the same command with the same manifest. To carry your instructions too, keep `~/.agents/AGENTS.md` in your dotfiles.
+- **Interrupted apply:** if an apply is killed inside `bootstrap.py`, that catalog may be left with a `.engineering-skills.lock` marker or a `.engineering-skills-stage-*` directory that blocks later runs. Follow the [recovery steps](skills/bootstrap-repo/references/recovery.md) before rerunning rather than deleting staging.
+- **Undoing it:** the tool has no removal command and tracks no creation history (`ok` reports current wiring, not who created the file). Check which entries were listed as `create` in the preview you applied, delete only entries you know the setup tool created or independently want removed, and remove packages as described under "Changing the setup".
+
+The tool covers user-level setup only. Use `bootstrap.py --target` for a repository's own catalog. Host plugins and hooks are outside its scope, and it does not support Windows.
+
 ### Copy folders directly
 
 Every package under `skills/<name>/` is a plain directory with no build step. Copy `skills/<name>/` into `.agents/skills/` or `.claude/skills/`. Only three skills depend on a sibling folder, which you must copy too: `tdd` requires `codebase-design`, `retro` requires `writing-for-agents`, and `github-issues` requires `change-sequencing`.

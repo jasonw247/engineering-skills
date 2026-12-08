@@ -4,7 +4,7 @@ Read this before applying when the preview lists a change the request did not na
 
 ## What the preview lists
 
-Each action says what happens to the package's files. Its `record` field, when present, lists every other lock field the run would rewrite. Each entry gives the `recorded` value and the `new` one; an entry without `recorded` adds the field, and one without `new` removes it. A top-level `replaces_lock` means the apply also renames a legacy lock file.
+Each action says what happens to the package's files. Its `record` field, when present, lists every other lock field the run would rewrite. Each entry gives the `recorded` value and the `new` one; an entry without `recorded` adds the field, and one without `new` removes it. A top-level `replaces_lock` means the apply also renames a legacy lock file. Top-level `pending` is `false` when every action is `unchanged` and the lock on disk already matches what this run would publish (so `--apply` writes nothing), and `not_selected` lists lock-recorded packages outside the current selection.
 
 | Action | Files | Lock record |
 | --- | --- | --- |
