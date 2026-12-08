@@ -195,6 +195,41 @@
         }
       ],
       "author_score": 10
+    },
+    {
+      "round": 4,
+      "reviewer": "claude-opus-5-5-high",
+      "head": "b1b0bfdc874fbf95d9f02c0dcf5d0a0f05b6cff0",
+      "uncommitted_changes": false,
+      "review": {
+        "approve": true,
+        "checks_run": [
+          "git log origin/main..HEAD, git status (clean), and git diff origin/main...HEAD --stat",
+          "git show b1b0bfd and git diff c286842 HEAD --stat: the only changes since round 3 are evaluations/validation.md (one line) and the round-3 entry added to review-2026-12-08-opus.json. tools/global_setup.py, bootstrap.py, the tests, and the README are unchanged",
+          "Read skills/code-review/SKILL.md and references/finding-criteria.md",
+          "Read tools/global_setup.py in full and bootstrap.py lines 180-330 (load_lock, current_lock, catalog_lock, install), plus the branch's full bootstrap.py diff (unwritable, still, dir_identity, the new --host directory rule, late_edits)",
+          "python3 -B -m unittest discover -s evaluations/global-setup -p 'test_*.py': 43 tests OK (Python 3.9.6)",
+          "python3 -B -m unittest discover -s evaluations/bootstrap-repo -p 'test_*.py': 75 tests OK",
+          "Probe A (temporary home with .claude, .codex, .copilot and a CLAUDE.md holding other text): the preview showed starter create, CLAUDE.md kept, and two link creates. Apply with --expect-plan gave verified=true and left CLAUDE.md byte-for-byte unchanged; both links point to .agents/AGENTS.md. A rerun found both catalogs unchanged with pending=false",
+          "Probe B (empty home, --host claude --apply): created .agents/AGENTS.md, a .claude/CLAUDE.md holding the full-path import line for a non-real home, and a locked .claude catalog. It did not install skills into .agents/skills (a Claude-only run)",
+          "Probe C (--apply --expect-plan with a stale id): reported a conflict and wrote nothing (.codex left empty)",
+          "Probe D (.agents/AGENTS.md as a symlink into a dotfiles folder): reported ok, and the Codex link reads through to the dotfiles content",
+          "Probe E (manifest without code-review): code-review was listed under not_in_manifest for both catalogs and kept, with nothing pending",
+          "Checked validation.md:90 against the round, head, score, prior status, and finding ids in each round of review-2026-12-08-opus.json",
+          "Removed /tmp/gs-probe.* and confirmed git status is clean"
+        ],
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R3-F1",
+            "note": "evaluations/validation.md:90 now gives round one as 8 (R1-F1 to R1-F4) and round two as 9, resolving R1-F1 to R1-F3, with R1-F4 then fixed in c286842 through the shared load_lock. It gives round three as 9 with no code findings and only R3-F1, and sends readers to the JSON record for the latest round. I checked this against review-2026-12-08-opus.json. Round 1 at c46f017 scored 8 with R1-F1 to R1-F4. Round 2 at b035056 scored 9, marked R1-F1 to R1-F3 resolved and left R1-F4 open. Round 3 at c286842 scored 9, resolved R1-F4 and raised only R3-F1. The test counts (43 and 75) still match this run.",
+            "status": "resolved"
+          }
+        ],
+        "score": 10,
+        "summary": "Round 4 resolves R3-F1, and I found nothing new, so the score is 10 and approve is true.\n\n**R3-F1 (resolved):** commit b1b0bfd changes only the summary at `evaluations/validation.md:90` and adds the round-3 entry to the review record. The summary now matches the review record round for round (8 \u2192 9 \u2192 9, with R1-F4 fixed in c286842). It also sends readers to that record for the latest status, so it should not go stale the same way again.\n\n**Code:** nothing has changed since round 3. That includes `tools/global_setup.py`, `bootstrap.py`, the tests and the README.\n\n**Re-check:** I read both scripts again and ran both test suites: 43 setup-tool tests and 75 installer tests passed on Python 3.9.6. I also ran the tool against temporary home directories:\n- A full preview, then an apply held to that preview, left an existing `CLAUDE.md` untouched and created only the missing links.\n- A rerun changed nothing.\n- A Claude-only run left `~/.agents/skills` alone.\n- An apply with a stale plan id wrote nothing.\n- A `~/.agents/AGENTS.md` symlinked into a dotfiles folder is reported as ok.\n- A skill dropped from the manifest is kept and listed under `not_in_manifest`.\n\nApart from lock-managed package updates, I found no way for the tool to edit, replace or delete a user's file. I couldn't find a change that would make it more correct, safer or simpler for its stated purpose."
+      },
+      "reviewer_seconds": 88.2
     }
   ]
 }
