@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>preview.py flow</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  pre { background: #f4f4f4; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  code { font-family: ui-monospace, monospace; }
+  .unknown { color: #a33; }
+</style>
+</head>
+<body>
+<h1>Flow of <code>publish</code> in preview.py</h1>
+
+<pre><code>publish(draft, dispatcher)                      preview.py:4
+│
+├─ draft.private is truthy ──────────────────→ return "private"    preview.py:5-6
+│                                                (dispatcher is never touched)
+│
+└─ draft.private is falsy
+     dispatcher.enqueue(draft.id)               preview.py:7   <span class="unknown">⟵ external, trace stops here</span>
+     return "queued"                            preview.py:8
+</code></pre>
+
+<h2>What the caller waits for</h2>
+<pre><code>publish:    enqueue(draft.id) → return "queued"
+consumer:   <span class="unknown">[unknown — dispatcher implementation is external]</span>
+</code></pre>
+
+<h2>What to notice</h2>
+<ul>
+  <li><strong><code>"private"</code> short-circuits.</strong> Nothing gets queued, and <code>draft.id</code> is never read.</li>
+  <li><strong><code>"queued"</code> only means <code>enqueue</code> returned without raising.</strong> It doesn't mean the draft was processed or delivered, or that it will ever be picked up. Retry, ordering, and delivery behavior are unknown because the dispatcher isn't in this repo.</li>
+  <li><strong>If <code>enqueue</code> raises, the exception escapes <code>publish</code>.</strong> There's no <code>try</code>, so the caller never gets <code>"queued"</code>.</li>
+  <li>To trace further, you'd need the dispatcher class and the consumer that reads from its queue.</li>
+</ul>
+</body>
+</html>

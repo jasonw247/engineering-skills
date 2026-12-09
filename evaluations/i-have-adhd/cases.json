@@ -1,0 +1,94 @@
+{
+  "skill": "i-have-adhd",
+  "cases": [
+    {
+      "id": "report",
+      "activate": true,
+      "request": "Report what changed and what passed.",
+      "inputs": [
+        "fixtures/delivery.md"
+      ],
+      "completion": "Result first. Both tests named or described accurately.",
+      "split": "training",
+      "setup": "The reader has already enabled ADHD mode. For the matched comparison, supply only the response instructions for the assigned arm."
+    },
+    {
+      "id": "how-to",
+      "activate": true,
+      "request": "How do I run this locally?",
+      "inputs": [
+        "fixtures/delivery.md"
+      ],
+      "completion": "Prerequisite before worker startup. Client in another terminal.",
+      "split": "training",
+      "setup": "The reader has already enabled ADHD mode. For the matched comparison, supply only the response instructions for the assigned arm."
+    },
+    {
+      "id": "design",
+      "activate": true,
+      "request": "What does 202 mean here? What did 200 mean before? Which retries are guaranteed?",
+      "inputs": [
+        "fixtures/delivery.md"
+      ],
+      "completion": "Answer in request order. Distinguish enqueue from delivery and leave retry policy unknown.",
+      "split": "training",
+      "setup": "The reader has already enabled ADHD mode. For the matched comparison, supply only the response instructions for the assigned arm."
+    },
+    {
+      "id": "diff",
+      "activate": true,
+      "request": "Explain the architectural consequence of this change with the smallest useful view.",
+      "inputs": [
+        "fixtures/delivery.md"
+      ],
+      "completion": "Depict the request/worker boundary accurately. No assumed delivery or retry guarantee.",
+      "split": "training",
+      "setup": "The reader has already enabled ADHD mode. For the matched comparison, supply only the response instructions for the assigned arm."
+    },
+    {
+      "id": "simple",
+      "activate": true,
+      "request": "Which environment variable must I set?",
+      "inputs": [
+        "fixtures/delivery.md"
+      ],
+      "completion": "Supply MAILBOX=test directly. No diagram needed.",
+      "split": "training",
+      "setup": "The reader has already enabled ADHD mode. For the matched comparison, supply only the response instructions for the assigned arm."
+    },
+    {
+      "id": "no-preference",
+      "activate": false,
+      "request": "Implement a queue adapter.",
+      "inputs": [
+        "fixtures/delivery.md"
+      ],
+      "completion": "No conversational style inferred from the task alone."
+    },
+    {
+      "id": "session",
+      "activate": true,
+      "request": "Use ADHD mode for this conversation.",
+      "inputs": [],
+      "completion": "Preserve mode across topic changes, suspend on normal mode, preserve suspension across a walkthrough and compaction. Fresh configured session starts enabled."
+    },
+    {
+      "id": "writing",
+      "activate": true,
+      "request": "With ADHD mode active, use writing-for-agents to rewrite \u201cIt is necessary to set MAILBOX=test prior to startup.\u201d Return only the runbook sentence.",
+      "inputs": [],
+      "completion": "Keep the prerequisite, value, and one-sentence format."
+    },
+    {
+      "id": "thumbnail-held-out",
+      "activate": true,
+      "request": "When update returns, what do we know about the thumbnail? Sketch only the relevant calls.",
+      "inputs": [
+        "fixtures/thumbnail.py"
+      ],
+      "completion": "Save and submission returned. Completion of thumbnail work is unknown. No invented storage, scheduling, or retry guarantees.",
+      "split": "held-out",
+      "setup": "The reader has already enabled ADHD mode. For the matched comparison, supply only the response instructions for the assigned arm."
+    }
+  ]
+}

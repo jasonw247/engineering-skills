@@ -1,0 +1,45 @@
+{
+  "host": "2.1.311 (Claude Code)",
+  "effort": "low",
+  "sha256": {
+    "upstream": "88955c019bbb1419ff4b49dbb1f80a867467de6233d7865af2e06a7d7b76c7d3",
+    "local": "14f38221b0e529d74a1ae6179c39b6f66bc68d5bb043ed902870ee585d44e146"
+  },
+  "samples": [
+    {
+      "sample": "sample-16",
+      "case": "report",
+      "arm": "local",
+      "cost_usd": 0.0148688,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-17",
+      "case": "simple",
+      "arm": "local",
+      "cost_usd": 0.01214,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-18",
+      "case": "design",
+      "arm": "local",
+      "cost_usd": 0.016020799999999998,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-19",
+      "case": "how-to",
+      "arm": "local",
+      "cost_usd": 0.019272,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-20",
+      "case": "diff",
+      "arm": "local",
+      "cost_usd": 0.0212248,
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

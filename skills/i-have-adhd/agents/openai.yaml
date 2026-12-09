@@ -1,0 +1,5 @@
+interface:
+  display_name: "I Have ADHD"
+  short_description: "Use a focused conversation style with small code examples"
+policy:
+  allow_implicit_invocation: false

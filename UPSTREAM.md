@@ -19,9 +19,18 @@ Each copied folder retains its upstream MIT `LICENSE` and copyright notice.
 
 `retro` and `handoff` retain explicit-only invocation (`policy.allow_implicit_invocation: false`) in `agents/openai.yaml`; Claude-specific `disable-model-invocation` and unsupported `argument-hint` frontmatter keys were removed. Upstream orchestration, issue-tracker setup, auto-commit flows, and generic implementation prompts were not imported.
 
+## Adapted response and walkthrough skills
+
+| Package | Pinned source | Local adaptation |
+| --- | --- | --- |
+| `i-have-adhd` | [Ayoub Ghriss, MIT](https://github.com/ayghri/i-have-adhd/tree/e32d02007cdb317887b52327ea66da0cc9c7a319/skills/i-have-adhd) | Keeps the session preference, small steps, and visible progress. Adds question ordering, prerequisites, and original lightweight code guidance. Personal host instructions enable the standing preference. |
+| `show-me` | [HumanLayer, MIT](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me/skills/show-me) | Adapts the visual vocabulary for a one-turn, source-grounded walkthrough. Labels unknown edges and creates a separate file only by request. |
+
+Each folder carries the original upstream `LICENSE`. Both packages preserve deliberate selection in Codex through their invocation policies.
+
 ## Locally authored packages
 
-The remaining sixteen packages are written locally under the repository's [MIT license](LICENSE). Where a package adapts ideas from a pinned open-source repository or public guide, its `references/sources.md` records the revision, what was adopted, and what was left out; no upstream text was copied.
+The remaining packages are written locally under the repository's [MIT license](LICENSE). Where a package adapts ideas from a pinned open-source repository or public guide, its `references/sources.md` records the revision, what was adopted, and what was left out; no upstream text was copied.
 
 - **Rust:** `rust-idioms` paraphrases [`rust-unofficial/patterns`](https://github.com/rust-unofficial/patterns) (`36fdd17`, MPL-2.0) and generalizes ideas from [`canonical/rust-best-practices`](https://github.com/canonical/rust-best-practices) (`97c24a9`, GPL-3.0); it does not restate Canonical's house conventions, linking to the guide and recording only locally verified tooling corrections. Reading links are sorted from [`mre/idiomatic-rust`](https://github.com/mre/idiomatic-rust) (`0c4ecad`, CC0). `rust-project-setup` paraphrases the patterns book's `#![deny(warnings)]` anti-pattern. See [rust-idioms sources](skills/rust-idioms/references/sources.md) and [rust-project-setup sources](skills/rust-project-setup/references/sources.md).
 - **Review and simplification:** `code-review` adapts verification-evidence checks from [`MiniMax-AI/mcode-stack`](https://github.com/MiniMax-AI/mcode-stack/tree/d520b2b7e864b08ddd62fa3b79c95ec79ec6c2e0) (`d520b2b7`, MIT) and defect-tracing leads paraphrased from [`peteromallet/desloppify`](https://github.com/peteromallet/desloppify/blob/3a7735d531a96b6a226bfbdc9fd662b14195f857/desloppify/languages/_framework/review_data/dimensions.json) (`3a7735d5`, OSNL-0.2). `diff-simplification` compares scope boundaries across pinned skills from `PaulRBerg/agent-skills`, `anthropics/claude-plugins-official`, `getsentry/skills`, and `DietrichGebert/ponytail`. See [code-review sources](skills/code-review/references/sources.md) and [diff-simplification sources](skills/diff-simplification/references/sources.md).
@@ -51,5 +60,9 @@ The remaining sixteen packages are written locally under the repository's [MIT l
   - `bootstrap.py` refuses a symlinked destination and a destination inside the source checkout, fails on unreadable package directories, serializes applies with a marker file, checks the copy it replaces, keeps previous or edited packages in its staging directory when rollback cannot finish, and reports an interrupted install in its conflicts.
   - `rust-project-setup` no longer states that `cargo::missing_lints_inheritance` is unstable: the Cargo Book published for 1.100.0 lists it as warn-by-default, which conflicts with the 2026-11-12 reading of the release notes and was not run. Its `sources.md` records this as unsettled.
   - The review is unfinished for most packages; [evaluations/validation.md](evaluations/validation.md) lists where each one stands.
+
+- **2026-12-09 (personal response style and visual walkthroughs):** Added `i-have-adhd` 0.1.0 and `show-me` 0.1.0 with the pinned sources above. The registry update brings `bootstrap-repo` to 0.2.1. Both additions are optional in the engineering profile. A follow-up walkthrough exposed an unsupported claim about a downstream consumer. `show-me` 0.1.1 stops both the sketch and its explanation at an opaque call. This version update brings the bootstrap registry to 0.2.2.
+
+- **2026-12-09 (walkthrough depth):** `show-me` 0.1.2 traces the full requested path while retaining the reader’s preferred chunk size and verifies requested files before reporting creation. The pre-integration registry was 0.2.3. Integrating these packages with the 0.3.0 installer on main brings `bootstrap-repo` to 0.3.1.
 
 Update this record and bump `registry.json` package versions whenever a skill's packaged files change.

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>preview.py — flow of publish()</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; color: #222; line-height: 1.5; }
+  pre { background: #f6f8fa; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  .unknown { color: #a15c00; }
+  code { background: #f0f0f0; padding: 0 .25em; border-radius: 3px; }
+</style>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true });
+</script>
+</head>
+<body>
+<h1><code>publish(draft, dispatcher)</code></h1>
+<p>Source: <code>preview.py:4-8</code>. This is a static reading of the code, not a trace from a real run.</p>
+
+<pre class="mermaid">
+flowchart TD
+  A["publish(draft, dispatcher)<br/>preview.py:4"] --> B{"draft.private?<br/>preview.py:5"}
+  B -- "truthy" --> C["return &quot;private&quot;<br/>preview.py:6"]
+  B -- "falsy" --> D["dispatcher.enqueue(draft.id)<br/>preview.py:7"]
+  D --> E["return &quot;queued&quot;<br/>preview.py:8"]
+  D -.-> X["? dispatcher implementation<br/>(external, not in this file)"]
+  style X fill:#fff4e0,stroke:#a15c00,stroke-dasharray: 4 3
+</pre>
+
+<h2>What to notice</h2>
+<ul>
+  <li>There is one branch. A private draft returns <code>"private"</code> before the dispatcher is touched.</li>
+  <li>For every other draft, only <code>draft.id</code> goes to <code>dispatcher.enqueue</code>, not the whole draft.</li>
+  <li><code>"queued"</code> means <code>enqueue</code> returned without raising. It does not mean the draft was published.</li>
+  <li class="unknown">The dispatcher is defined outside this file (see the docstring on line 1). We can't tell from here whether <code>enqueue</code> is synchronous, whether it can fail, or what consumes the queue. If <code>enqueue</code> raises, <code>publish</code> doesn't catch it, so the exception reaches the caller.</li>
+</ul>
+
+<h2>Source</h2>
+<pre><code>def publish(draft, dispatcher):
+    if draft.private:
+        return "private"
+    dispatcher.enqueue(draft.id)
+    return "queued"</code></pre>
+</body>
+</html>

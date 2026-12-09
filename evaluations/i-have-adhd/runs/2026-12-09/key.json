@@ -1,0 +1,115 @@
+{
+  "host": "2.1.311 (Claude Code)",
+  "effort": "low",
+  "sha256": {
+    "upstream": "88955c019bbb1419ff4b49dbb1f80a867467de6233d7865af2e06a7d7b76c7d3",
+    "local": "938b3b8989786f6f83d7fbbd9f74b39d1cc669bfe4e58f7c28982576ac6c077d"
+  },
+  "samples": [
+    {
+      "sample": "sample-01",
+      "case": "report",
+      "arm": "local",
+      "cost_usd": 0.021339999999999998,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-02",
+      "case": "diff",
+      "arm": "baseline",
+      "cost_usd": 0.020248,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-03",
+      "case": "report",
+      "arm": "upstream",
+      "cost_usd": 0.037644,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-04",
+      "case": "diff",
+      "arm": "local",
+      "cost_usd": 0.02416,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-05",
+      "case": "simple",
+      "arm": "local",
+      "cost_usd": 0.007829,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-06",
+      "case": "how-to",
+      "arm": "local",
+      "cost_usd": 0.015733,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-07",
+      "case": "design",
+      "arm": "local",
+      "cost_usd": 0.017133,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-08",
+      "case": "diff",
+      "arm": "upstream",
+      "cost_usd": 0.022477999999999998,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-09",
+      "case": "how-to",
+      "arm": "upstream",
+      "cost_usd": 0.014254,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-10",
+      "case": "how-to",
+      "arm": "baseline",
+      "cost_usd": 0.017183999999999998,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-11",
+      "case": "simple",
+      "arm": "baseline",
+      "cost_usd": 0.010064,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-12",
+      "case": "design",
+      "arm": "baseline",
+      "cost_usd": 0.025480000000000003,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-13",
+      "case": "report",
+      "arm": "baseline",
+      "cost_usd": 0.019903999999999998,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-14",
+      "case": "simple",
+      "arm": "upstream",
+      "cost_usd": 0.008286,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "sample": "sample-15",
+      "case": "design",
+      "arm": "upstream",
+      "cost_usd": 0.019742,
+      "model": "claude-opus-5-5"
+    }
+  ]
+}
