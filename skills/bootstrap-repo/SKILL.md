@@ -1,6 +1,7 @@
 ---
 name: bootstrap-repo
 description: Select and install curated skills from engineering-skills into a target repository or host catalog. Use when setting up repository skills, choosing a skill profile, or updating a previously bootstrapped selection; not for authoring new skills or modifying target application code.
+disable-model-invocation: true
 ---
 
 # Bootstrap a repository

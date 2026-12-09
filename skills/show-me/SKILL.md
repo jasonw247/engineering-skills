@@ -1,6 +1,7 @@
 ---
 name: show-me
 description: Use when the reader explicitly asks for a visual code walkthrough, an architecture sketch, or a diagram of a change. Explain the current question in one response.
+disable-model-invocation: true
 ---
 
 # Show me

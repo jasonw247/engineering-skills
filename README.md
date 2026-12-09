@@ -65,7 +65,7 @@ Every package under `skills/<name>/` is a plain directory with no build step. Co
 
 ### Set a personal response style
 
-Install either skill independently, or install both into your personal host directory. For Claude Code, preview with the command below and append `--apply` to install. For Codex, use `--host ~/.codex` (or your configured host directory).
+Install either skill independently, or install both into your personal host directory. For Claude Code, preview with the command below and append `--apply` to install. For Codex, use `--host ~/.codex`. For a Copilot CLI-only install, use `--host ~/.copilot`. If you use the shared account setup above, add the two skills to your manifest and use its shared catalog. Customize these paths for your host configuration.
 
 ```sh
 python3 skills/bootstrap-repo/scripts/bootstrap.py --host ~/.claude --skill i-have-adhd --skill show-me
@@ -78,6 +78,22 @@ For ADHD style in each new Claude Code conversation, add the following line to y
 ```
 
 For Codex, add this sentence to your personal `~/.codex/AGENTS.md`, adjusting the path for a custom installation: “At the start of each conversation, read ~/.codex/skills/i-have-adhd/SKILL.md and use that response style until I request normal mode.”
+
+**Copilot CLI.** Put the following preference in `~/.copilot/copilot-instructions.md`. With the shared setup, edit the linked `~/.agents/AGENTS.md` instead. Replace any older ADHD section while preserving unrelated instructions. Keeping the everyday rules here lets them apply even before a slash command loads a skill. [Personal instructions](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions) · [Skill invocation policy](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference)
+
+```markdown
+## Response style (ADHD mode)
+
+Start each conversation in ADHD mode. “Normal mode” suspends it for this conversation. /i-have-adhd turns it back on.
+- Answer questions directly and in the order asked. Put prerequisites before numbered steps.
+- For ongoing work, show the next bounded action. For completed work, lead with the result and evidence.
+- Group related details into small chunks, aiming for five or fewer items per group. Keep required findings, uncertainty, and exceptions.
+- When code is hard to follow, show a small snippet or path and its consequence. Ground each connection and ordering claim in the source.
+- Give estimates when evidence supports them. Skip filler and routine recaps. Preserve the requested format of deliverables.
+- Use /show-me for a requested in-depth walkthrough. Afterwards, resume the previous response style, including normal mode.
+```
+
+Both skills remain available as slash commands in Copilot CLI. The same explicit-only policy applies to `handoff`, `retro`, and `bootstrap-repo`. Inspect your installed skills with `copilot skill list`. On an existing setup, check the listed skill paths with `copilot skill list --json`. Update the catalog already in use. Copilot gives `~/.copilot/skills` priority over `~/.agents/skills` for duplicate names. Preview changes first. If bootstrap detects a locally edited skill, save your edits separately and follow the [installer recovery guidance](skills/bootstrap-repo/references/recovery.md).
 
 For one conversation, invoke `/i-have-adhd` in Claude Code or `$i-have-adhd` in Codex. Say “normal mode” to suspend it. For everyday answers, ADHD mode adds a small snippet when it helps. Use `/show-me` or `$show-me` when you want to follow a code path in depth across files for one answer. The walkthrough preserves the current style setting. Both packages are optional in the engineering profile.
 

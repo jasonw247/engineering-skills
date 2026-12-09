@@ -46,7 +46,16 @@ class PackageIntegrityTests(unittest.TestCase):
                 fields, body = parse_frontmatter(skill_dir / "SKILL.md")
                 self.assertEqual(fields.get("name"), name)
                 self.assertTrue(fields.get("description"))
-                self.assertNotIn("disable-model-invocation", fields)
+                # Copilot CLI and Claude Code read frontmatter. Codex reads openai.yaml.
+                policy = skill_dir / "agents/openai.yaml"
+                explicit_only = policy.exists() and any(
+                    line.strip() == "allow_implicit_invocation: false"
+                    for line in policy.read_text(encoding="utf-8").splitlines()
+                )
+                if explicit_only:
+                    self.assertEqual(fields.get("disable-model-invocation"), "true")
+                else:
+                    self.assertNotIn("disable-model-invocation", fields)
                 self.assertNotIn("argument-hint", fields)
                 self.assertTrue(body.strip())
                 if "source" in entry:

@@ -1,6 +1,7 @@
 ---
 name: i-have-adhd
 description: Use when the reader explicitly asks for ADHD mode or has configured it as a standing preference. Shape conversational replies for easier follow-through and code comprehension.
+disable-model-invocation: true
 ---
 
 # I have ADHD

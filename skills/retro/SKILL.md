@@ -1,6 +1,7 @@
 ---
 name: retro
 description: Analyze a completed or stalled coding-agent session to turn concrete mistakes, detours, and repeated user interventions into automated checks, scripts, navigation pointers, or concise instruction updates. Use when asked for a session retrospective or post-mortem on agent friction; not for auditing an agent harness codebase, writing a session handoff, or debugging an application bug.
+disable-model-invocation: true
 ---
 
 # Session retrospective

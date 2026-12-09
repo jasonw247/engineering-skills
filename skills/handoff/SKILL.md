@@ -1,6 +1,7 @@
 ---
 name: handoff
 description: Capture verified workspace state, key decisions, ruled-out approaches, and exact next steps in an untracked handoff document so another session or agent can resume active work cleanly. Use when pausing work, switching sessions, or handing a branch to another agent; not for writing commit messages or PR descriptions, conducting a session retrospective, or writing permanent project documentation.
+disable-model-invocation: true
 ---
 
 # Session handoff
