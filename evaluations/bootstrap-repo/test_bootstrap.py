@@ -48,6 +48,29 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(list(self.target.iterdir()), [])
         self.assertIn("tdd", report["optional_not_selected"])
 
+    def test_response_skill_installations_preserve_upstream_licenses(self):
+        license_hashes = {
+            "i-have-adhd": "8acbb618089b738404f76ac60fca1aaa995d9a87995eddf95f0b777acd7f7d2c",
+            "show-me": "5f13c18ea00ea5c1384f41745feeca774079164f7f59a92e4ac0899ad217b26f",
+        }
+        registry = json.loads((ROOT / "skills/bootstrap-repo/references/registry.json").read_text())
+        preview = self.run_bootstrap("--profile", "engineering")
+        self.assertTrue(license_hashes.keys() <= set(preview["optional_not_selected"]))
+        for requested in [("show-me",), ("i-have-adhd",), tuple(license_hashes)]:
+            with self.subTest(requested=requested):
+                host = self.target / "_".join(requested)
+                host.mkdir()
+                args = [arg for name in requested for arg in ("--skill", name)]
+                self.run_bootstrap(*args, "--apply", destination=("--host", str(host)))
+                records = json.loads((host / "skills.lock.json").read_text())["skills"]
+                self.assertEqual(set(records), set(requested))
+                for name, record in records.items():
+                    entry = registry["skills"][name]
+                    upstream = dict(registry["sources"][entry["source"]], path=entry["upstream_path"])
+                    self.assertEqual(record["upstream"], upstream)
+                    notice = (host / "skills" / name / "LICENSE").read_bytes()
+                    self.assertEqual(hashlib.sha256(notice).hexdigest(), license_hashes[name])
+
     def test_apply_copies_complete_packages_and_preserves_repository(self):
         for name in ("AGENTS.md", "harness.yaml"):
             (self.target / name).write_text("existing content\n")

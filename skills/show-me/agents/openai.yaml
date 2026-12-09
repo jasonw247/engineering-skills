@@ -1,0 +1,5 @@
+interface:
+  display_name: "Show Me"
+  short_description: "Trace a code path or architecture change visually"
+policy:
+  allow_implicit_invocation: false

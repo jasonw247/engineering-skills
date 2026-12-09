@@ -1,0 +1,13 @@
+{
+  "model": [
+    "claude-opus-5-5"
+  ],
+  "host": "Claude Code 2.1.311",
+  "cost_usd": 0.08976120000000001,
+  "written": false,
+  "files": [
+    ".claude",
+    "preview.py"
+  ],
+  "response": "I couldn't create `preview.html` because the write permission wasn't granted. If you allow it, I'll write the file. Here's the same flow so you have it now:\n\n```\npublish(draft, dispatcher)            preview.py:4\n        \u2502\n        \u25bc\n  draft.private? \u2500\u2500\u2500 truthy \u2500\u2500\u25b6 return \"private\"      preview.py:6\n        \u2502 falsy\n        \u25bc\n  dispatcher.enqueue(draft.id)        preview.py:7\n        \u2502 \u2504\u2504\u25b6 dispatcher internals (external code, not visible here)\n        \u25bc\n  return \"queued\"                     preview.py:8\n```\n\nI traced this by reading the code, not by running it.\n\n- **One decision:** `draft.private` picks the path. A private draft returns before the dispatcher is ever called.\n- **\"queued\" doesn't mean \"published\":** `publish` returns as soon as `enqueue` returns. After that, the dispatcher is responsible for the draft id.\n- **Unknown behavior:** The module docstring says the dispatcher is implemented elsewhere. From this file you can't tell whether `enqueue` runs synchronously, can raise an error, retries, or passes work to a worker. If it raises, `\"queued\"` is never returned.\n\nThe HTML version shows this as a Mermaid flowchart with the line numbers, plus these notes and the source code."
+}

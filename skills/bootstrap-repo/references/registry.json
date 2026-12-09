@@ -6,11 +6,23 @@
       "revision": "49dd158d1076134a641b33efb035946536778336",
       "license": "MIT",
       "adapted": true
+    },
+    "ayghri": {
+      "repository": "https://github.com/ayghri/i-have-adhd",
+      "revision": "e32d02007cdb317887b52327ea66da0cc9c7a319",
+      "license": "MIT",
+      "adapted": true
+    },
+    "humanlayer": {
+      "repository": "https://github.com/humanlayer/skills",
+      "revision": "4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329",
+      "license": "MIT",
+      "adapted": true
     }
   },
   "skills": {
     "bootstrap-repo": {
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": [],
       "use_when": "Selecting, installing, or updating curated skills in a target repository or host catalog.",
       "roles": [
@@ -385,6 +397,34 @@
         "mutation",
         "flaky"
       ]
+    },
+    "i-have-adhd": {
+      "version": "0.1.0",
+      "dependencies": [],
+      "source": "ayghri",
+      "upstream_path": "skills/i-have-adhd",
+      "use_when": "Use when the reader explicitly asks for ADHD mode or has configured it as a standing preference. Shape conversational replies for easier follow-through and code comprehension.",
+      "roles": [
+        "actor"
+      ],
+      "cues": [
+        "ADHD mode",
+        "standing response preference"
+      ]
+    },
+    "show-me": {
+      "version": "0.1.2",
+      "dependencies": [],
+      "source": "humanlayer",
+      "upstream_path": "plugins/show-me/skills/show-me",
+      "use_when": "Use when the reader explicitly asks for a visual code walkthrough, an architecture sketch, or a diagram of a change. Explain the current question in one response.",
+      "roles": [
+        "actor"
+      ],
+      "cues": [
+        "visual walkthrough",
+        "show me the flow"
+      ]
     }
   },
   "profiles": {
@@ -430,7 +470,9 @@
         "change-sequencing",
         "github-pr",
         "github-issues",
-        "tui-best-practices"
+        "tui-best-practices",
+        "i-have-adhd",
+        "show-me"
       ],
       "note": "General interactive engineering selection; map terminology and decision records to existing repository conventions."
     }

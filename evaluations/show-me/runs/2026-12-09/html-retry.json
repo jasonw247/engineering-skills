@@ -1,0 +1,12 @@
+{
+  "model": [
+    "claude-opus-5-5"
+  ],
+  "host": "Claude Code 2.1.311",
+  "cost_usd": 0.060278200000000004,
+  "files": [
+    "preview.html",
+    "preview.py"
+  ],
+  "response": "I wrote the flow to `preview.html`. It has a flowchart of `publish()` (`preview.py:4-8`), notes on what to look for, and the source code.\n\n```\npublish(draft, dispatcher)\n  \u2514\u2500 draft.private?\n       \u251c\u2500 yes \u2192 return \"private\"            (dispatcher never called)\n       \u2514\u2500 no  \u2192 dispatcher.enqueue(draft.id)\n                 \u2514\u2500 return \"queued\"\n```\n\n- **`\"queued\"` doesn't mean published.** It only means `enqueue` returned without raising.\n- **The dispatcher is defined outside this file.** I can't tell from here what `enqueue` does or whether it can fail. The chart marks it as unknown. If it raises, `publish` doesn't catch the exception, so it reaches the caller.\n\nI built this by reading the code, not by running it. The diagram uses Mermaid loaded from a CDN, so it needs internet access to draw."
+}

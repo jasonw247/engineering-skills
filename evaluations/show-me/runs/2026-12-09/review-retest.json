@@ -1,0 +1,28 @@
+{
+  "host": "2.1.311 (Claude Code)",
+  "skill_sha256": "28a7a8fbebf2d902086b12c40722aaa68d2ad7cb9ed00ab30f01b24b920ba676",
+  "fixture_sha256": "b168d6a1bb60eed932f851fb3f03abae8898902b345be47cc3fbd2ee60e4fdf4",
+  "effort": "low",
+  "trials": [
+    {
+      "case": "branch",
+      "kind": "behavior",
+      "request": "Show me the branches in publish and what the caller learns.",
+      "response": "```\npublish(draft, dispatcher)                      preview.py\n\u2502\n\u251c\u2500 draft.private is truthy\n\u2502     \u2514\u2500 return \"private\"          \u2190 nothing enqueued; dispatcher untouched\n\u2502\n\u2514\u2500 draft.private is falsy\n      \u251c\u2500 dispatcher.enqueue(draft.id)   \u2500\u2500 trace stops here: dispatcher is external\n      \u2502        (what enqueue does, whether it succeeds, what it returns: unknown)\n      \u2514\u2500 return \"queued\"           \u2190 reached only if enqueue returns without raising\n```\n\n**What to notice**\n\n- **Two return values, two meanings.**\n  - `\"private\"` means the draft was skipped before any dispatcher call.\n  - `\"queued\"` means only that `enqueue(draft.id)` was called and returned without raising.\n- **The enqueue result is discarded.** Whatever `enqueue` returns, such as a job id, a bool, or a failure status, is dropped. So `\"queued\"` can't tell the caller whether the work was accepted, deduplicated, or will ever run.\n- **Exceptions are the only other signal.** If `enqueue` raises, `publish` does not catch it, so the exception reaches the caller and no string is returned. Whether `enqueue` ever raises is unknown from this file.\n- **What `draft.id` becomes downstream is unknown.** The call only shows that the id is passed in. It doesn't show what the dispatcher stores, or what any worker later receives.\n\nTo continue the trace, you'd need the dispatcher's class definition, specifically `enqueue`: its return value, the exceptions it raises, and where it puts the id.",
+      "model": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.020787999999999997
+    },
+    {
+      "case": "unknown",
+      "kind": "behavior",
+      "request": "Draw the full path from publish through the worker.",
+      "response": "Here's the path as far as the source goes. The trace stops at `dispatcher.enqueue`, because the dispatcher, the queue, and any worker are not in `preview.py`.\n\n```\npublish(draft, dispatcher)                      preview.py:4\n\u2502\n\u251c\u2500 draft.private is truthy?                     preview.py:5\n\u2502    \u2514\u2500 yes \u2500\u2500\u25ba return \"private\"                preview.py:6   (nothing enqueued)\n\u2502\n\u2514\u2500 no\n     \u2502\n     \u251c\u2500 dispatcher.enqueue(draft.id)            preview.py:7\n     \u2502    \u254e\n     \u2502    \u254e  \u2500\u2500 boundary: external implementation \u2500\u2500\n     \u2502    \u254e  unknown: where draft.id is stored, whether\n     \u2502    \u254e  enqueue is sync or async, can raise, or retries\n     \u2502    \u254e\n     \u2502    \u254e  ?  queue / broker            (not in source)\n     \u2502    \u254e  ?  worker picks up job       (not in source)\n     \u2502    \u254e  ?  worker's publish logic    (not in source)\n     \u2502\n     \u2514\u2500 return \"queued\"                         preview.py:8\n```\n\n**What to notice**\n\n- **Two outcomes are visible.** `publish` returns either `\"private\"` or `\"queued\"`. Only the non-private branch calls the dispatcher.\n- **`\"queued\"` only means `enqueue` returned without raising.** The code doesn't check what `enqueue` returns, so the string doesn't confirm that a worker received or processed anything.\n- **Only `draft.id` is passed.** That is the one value going into `enqueue`. It doesn't tell us what the dispatcher does with it or what a worker would receive. A worker might get the id, a reloaded draft, or something else.\n- **The worker is not in this code.** `publish` never calls a worker. Any link from the dispatcher to a worker happens inside the unseen implementation, which is why those lines are marked `?`.\n\n**To extend the trace to the worker, I'd need:**\n\n1. The class or module behind `dispatcher`, specifically its `enqueue` method.\n2. Whatever reads from that queue: the consumer or worker entry point, and the task or handler it calls with the payload.\n\nIf you share those files or point me to where `dispatcher` is constructed, I can draw the rest of the path from `enqueue` to the worker.",
+      "model": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.025832
+    }
+  ]
+}

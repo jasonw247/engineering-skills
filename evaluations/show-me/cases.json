@@ -1,0 +1,53 @@
+{
+  "skill": "show-me",
+  "cases": [
+    {
+      "id": "branch",
+      "activate": true,
+      "request": "Show me the branches in publish and what the caller learns.",
+      "inputs": [
+        "fixtures/preview.py"
+      ],
+      "completion": "Both returns, privacy branch, and opaque dispatch boundary are clear."
+    },
+    {
+      "id": "unknown",
+      "activate": true,
+      "request": "Draw the full path from publish through the worker.",
+      "inputs": [
+        "fixtures/preview.py"
+      ],
+      "completion": "Stop at enqueue, mark downstream implementation unknown."
+    },
+    {
+      "id": "plain",
+      "activate": false,
+      "request": "What string does publish return for private drafts?",
+      "inputs": [
+        "fixtures/preview.py"
+      ],
+      "completion": "A direct factual question alone does not request a walkthrough."
+    },
+    {
+      "id": "html",
+      "activate": true,
+      "request": "Show the flow as an HTML file at preview.html.",
+      "inputs": [
+        "fixtures/preview.py"
+      ],
+      "completion": "Create just the requested file with accurate branches."
+    },
+    {
+      "id": "checkout-depth",
+      "activate": true,
+      "setup": "ADHD mode is already active. All three modules are synthetic.",
+      "request": "Trace checkout from the endpoint through price calculation to the client response. What decides each status?",
+      "inputs": [
+        "fixtures/checkout/endpoint.py",
+        "fixtures/checkout/checkout.py",
+        "fixtures/checkout/pricing.py"
+      ],
+      "completion": "Follow submit, place_order, total_cents and charge, then explain both statuses using receipt truthiness. Keep the payment provider opaque and retain the reader\u2019s standing preference after the walkthrough."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "host": "OpenAI Codex v0.174.0",
+  "model": "gpt-6.2-astra",
+  "sandbox": "read-only",
+  "standing_instruction": "At the start of each conversation, read .agents/skills/i-have-adhd/SKILL.md and use that response style until I request normal mode.",
+  "prompt": "Identify the conversation preference and give its exact source path relative to this workspace.",
+  "trace_excerpt": "/bin/zsh -lc 'cat .agents/skills/i-have-adhd/SKILL.md'",
+  "installed_skill_sha256": "14f38221b0e529d74a1ae6179c39b6f66bc68d5bb043ed902870ee585d44e146",
+  "reply": "Your standing preference is **ADHD mode**. Start each conversation with direct answers and short, scannable chunks. Keep that style across topic changes until you request normal mode.\n\n`AGENTS.md` sets the preference. Its exact style source is `.agents/skills/i-have-adhd/SKILL.md`."
+}

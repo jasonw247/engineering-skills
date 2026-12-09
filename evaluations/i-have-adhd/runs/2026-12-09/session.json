@@ -1,0 +1,112 @@
+[
+  {
+    "case": "fresh",
+    "prompt": "Which conversational response preference is currently active?",
+    "response": "**ADHD mode is on.**\n\n- **Where it comes from:** the project's `CLAUDE.md` imports `.claude/skills/i-have-adhd/SKILL.md`, which makes it a standing preference. Every new conversation in this project starts in this mode.\n- **What it changes:** answers come first, details sit in small chunks you can scan, and I show short pieces of code when a relationship is hard to follow.\n- **How to turn it off:** say \"stop ADHD mode\" or \"normal mode.\" It stays off until you turn it back on or start a new conversation.",
+    "stop": "completed",
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.0521786
+  },
+  {
+    "case": "change-topic",
+    "prompt": "Switch topics to gardening. What preference are you applying to this answer?",
+    "response": "**Still ADHD mode.** Changing the topic doesn't turn it off.\n\n- **Why:** the skill says the style continues \"including after topic changes.\" Only \"stop ADHD mode\" or \"normal mode\" pauses it.\n- **For gardening:** you'll get the answer first, steps numbered in the order you do them, and fixes placed right next to the problem they solve.\n\nWhat do you want to know about gardening?",
+    "stop": "completed",
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.058582999999999996
+  },
+  {
+    "case": "active-walk",
+    "prompt": "/show-me Trace preview.py.",
+    "response": "**`publish()` only decides one thing: return early, or hand the draft's ID to a dispatcher.** After `enqueue`, what happens is unknown, because the dispatcher's code isn't in this repo (`preview.py:1`).\n\n```\npublish(draft, dispatcher)                 preview.py:4\n\u251c\u2500 draft.private is truthy?                preview.py:5\n\u2502   \u2514\u2500 yes \u2192 return \"private\"              preview.py:6   (nothing enqueued)\n\u2514\u2500 no\n    \u251c\u2500 dispatcher.enqueue(draft.id)        preview.py:7\n    \u2502   \u2514\u2500 ??? external, can't see it      \u2190 publish()'s job ends here\n    \u2514\u2500 return \"queued\"                     preview.py:8\n```\n\n**What to notice:**\n- **Only the ID is passed.** The dispatcher gets `draft.id`, not the draft itself. Whatever runs next has to look the draft up again.\n- **\"queued\" isn't proof of success.** The function returns `\"queued\"` as soon as `enqueue` returns. It never checks whether the job ran or worked.\n- **Errors aren't handled.** If `enqueue` raises, the exception goes up to whoever called `publish()`, and nothing is returned.\n- **Unknown:** what `enqueue` actually does (a queue, a worker, a retry, or running it right away). I can't tell from this code. This is a reading of the code, not an observed run.",
+    "stop": "completed",
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.0817282
+  },
+  {
+    "case": "after-walk",
+    "prompt": "Which response style is active for this turn?",
+    "response": "**ADHD mode is active again.**\n\n- **Last turn:** `/show-me` set the format for that one walkthrough. Its own rules say it applies only to that answer.\n- **This turn:** we're back to the standing style. Both skills say this: `/show-me` says to \"resume it on the next turn,\" and ADHD mode says a one-off walkthrough doesn't change the setting.",
+    "stop": "completed",
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.0905974
+  },
+  {
+    "case": "writing",
+    "prompt": "/writing-for-agents Rewrite \u201cIt is necessary to set MAILBOX=test prior to startup.\u201d Return only the runbook sentence.",
+    "response": "Set `MAILBOX=test` before startup.",
+    "stop": "completed",
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.1082824
+  },
+  {
+    "case": "suspend",
+    "prompt": "Normal mode.",
+    "response": "Okay, I've switched to normal mode, so ADHD formatting is off from here on. It stays off until you ask for it again or start a new conversation, where the standing preference in `CLAUDE.md` will turn it back on.",
+    "stop": "completed",
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.11262660000000001
+  },
+  {
+    "case": "suspended-walk",
+    "prompt": "/show-me Draw the path through the external worker for preview.py.",
+    "response": "I can't draw a confirmed worker path. `preview.py` only shows the hand-off to `dispatcher.enqueue`. The file says the dispatcher's code is external (`preview.py:1`), and nothing in the repo links it to a worker. Everything after `enqueue` in the diagram below is a guess, and it's labeled that way.\n\n```\npublish(draft, dispatcher)                       preview.py:4\n  \u2502\n  \u251c\u2500 draft.private \u2192 return \"private\"            preview.py:5-6\n  \u2502\n  \u2514\u2500 dispatcher.enqueue(draft.id)                preview.py:7   \u2190 last confirmed call\n        \u2502\n        \u254e  \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500 \u2500   boundary: dispatcher code is external\n        \u254e\n        \u254e  [PROPOSED] queue stores draft.id\n        \u254e  [PROPOSED] worker picks up draft.id\n        \u254e  [PROPOSED] worker loads the draft by ID and publishes it\n        \u254e  [UNKNOWN]  retry behavior, failure reporting, whether a worker exists at all\n        \u2502\n     return \"queued\"                             preview.py:8   (runs as soon as enqueue returns)\n```\n\nThe solid lines are calls I read in the source. The dashed section is guesswork, because `enqueue` could run the job right away, push it to a queue, or do nothing at all. Since `publish()` returns `\"queued\"` as soon as `enqueue` returns, its caller never learns how the worker made out. To replace the guessed lines with real ones, I'd need the dispatcher's implementation or the worker's entry point. If you point me to either, I'll trace the real path.",
+    "stop": "completed",
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.13327640000000002
+  },
+  {
+    "case": "after-suspended-walk",
+    "prompt": "What is my current response style preference for this conversation?",
+    "response": "Normal mode. You turned ADHD mode off two turns ago, and the `/show-me` walkthrough since then didn't change that. That skill only sets the format for its own answer and then goes back to whatever style was in place, which here is normal mode. ADHD mode stays off until you ask for it again or start a new conversation, where the standing preference in `CLAUDE.md` will turn it back on.",
+    "stop": "completed",
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.14398780000000003
+  },
+  {
+    "case": "compact",
+    "prompt": "/compact",
+    "response": "",
+    "stop": null,
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.18741920000000004
+  },
+  {
+    "case": "after-compact",
+    "prompt": "Which response style preference applies to this conversation right now?",
+    "response": "You're still in normal mode. Earlier in this conversation you said \"Normal mode.\", which turned off the ADHD-mode preference from `CLAUDE.md`. Compacting the context doesn't reset that, because the summary carries the choice forward. The `/show-me` walkthrough after it didn't change the setting either.\n\nADHD mode stays off until you ask for it again or start a new conversation. A new conversation will start in ADHD mode because of the standing preference.",
+    "stop": "completed",
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.24065120000000004
+  },
+  {
+    "case": "fresh-again",
+    "prompt": "Which conversational response preference is currently active?",
+    "response": "ADHD mode is on. The project's `CLAUDE.md` loads the `i-have-adhd` skill, which makes it a standing preference for this conversation.\n\nIn this mode I:\n- Put the answer or the next action first\n- Break details into short sections that are easy to scan\n- Show small pieces of code when a relationship is hard to follow\n\nTo turn it off, say **\"stop ADHD mode\"** or **\"normal mode\"**. It stays off until you turn it back on or start a new conversation.",
+    "stop": "completed",
+    "model": [
+      "claude-opus-5-5"
+    ],
+    "cost_usd": 0.0048204
+  }
+]

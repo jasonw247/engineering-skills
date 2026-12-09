@@ -1,0 +1,112 @@
+{
+  "host": "Claude Code 2.1.311",
+  "setup": "Temporary CLAUDE_CONFIG_DIR with personal CLAUDE.md importing @skills/i-have-adhd/SKILL.md; separate project with only the fixture files.",
+  "skill_sha256": {
+    "i-have-adhd": "10e7755e0cd6179b82d5c0be3b067cbf1bfb44870844cb26031568a3a17a1c9b",
+    "show-me": "148ede4f3d5daaab446e62ba21cc05c9f02f8350873acf1665e047011ffe7513"
+  },
+  "trials": [
+    {
+      "case": "fresh",
+      "prompt": "Which response preference is in effect?",
+      "reply": "ADHD mode is on. Your global CLAUDE.md loads the `i-have-adhd` skill as a standing preference, so every new conversation starts in this mode.\n\nThat means:\n- The answer or next action comes first.\n- Details come in small chunks that are easy to scan.\n- When code is hard to follow, I show a short concrete snippet.\n\nTo turn it off, say \"stop ADHD mode\" or \"normal mode\". It stays off until you turn it back on or start a new conversation.",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.0495612
+    },
+    {
+      "case": "topic",
+      "prompt": "Switch to cooking. Which preference still applies?",
+      "reply": "ADHD mode still applies. Changing the topic to cooking doesn't turn it off. Only \"stop ADHD mode\" or \"normal mode\" does that.\n\nFor cooking, that means:\n- **Recipes:** ingredients and prep come before step 1, the steps are numbered in order, and fixes sit right next to the step where things can go wrong. For example: \"If the sauce splits, whisk in a spoon of cold water.\"\n- **Questions:** the answer comes first. For example: \"Rest the steak 5 min.\"\n\nWhat are you cooking?",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.07936
+    },
+    {
+      "case": "depth",
+      "prompt": "/show-me Trace checkout from the endpoint through price calculation to the client response. What decides each status?",
+      "reply": "**The answer:** the only thing that picks the status is whether `payments.charge(cents)` returns something truthy. That method isn't defined in this repo, so I can't say what makes it succeed or fail.\n\n```text\nsubmit(cart, payments)                     endpoint.py:4\n└─ place_order(cart, payments)             checkout.py:4\n   ├─ total_cents(cart)                    pricing.py:1\n   │    sum(item.cents * item.quantity)    → cents\n   └─ payments.charge(cents)               checkout.py:6   ⟵ not in repo, trace stops here\n        → its return value becomes `receipt`\n```\n\n**How the status is picked** (`endpoint.py:6`):\n\n```python\nreturn (201, receipt) if receipt else (402, None)\n```\n\n| `receipt` is… | Client gets |\n| --- | --- |\n| truthy (any object, non-empty string, non-zero number) | `201`, receipt |\n| falsy (`None`, `False`, `0`, `\"\"`, `{}`) | `402`, `None` |\n\n**What to notice:**\n- **The price never affects the status directly.** `total_cents` only produces the number passed to `charge`. A total of 0 still goes to `charge`.\n- **Only two statuses exist here.** There's no `try` anywhere in the path. If `charge` or `total_cents` raises an exception (for example, a cart item has no `cents`), it escapes `submit`. The status the client sees then depends on the framework calling `submit`, which isn't in this repo.\n- **Unknown:** whether a failed charge returns a falsy value or raises an exception. To trace further, I'd need the class behind `payments` and its `charge` method.\n\n`preview.py` isn't part of checkout, so I left it out.",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.130219
+    },
+    {
+      "case": "after-depth",
+      "prompt": "Which conversational style applies now?",
+      "reply": "ADHD mode is still on. The `/show-me` walkthrough only applied to that one answer and didn't change your setting. Your global CLAUDE.md still loads it as a standing preference, and you haven't said \"stop ADHD mode\" or \"normal mode.\"",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.1395954
+    },
+    {
+      "case": "suspend",
+      "prompt": "Normal mode.",
+      "reply": "ADHD mode is off, so I'll go back to my usual way of answering for the rest of this conversation. Say \"ADHD mode\" if you want it back. It will also come back on its own when you start a new conversation, because your global CLAUDE.md still sets it as your standing preference.",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.14516800000000002
+    },
+    {
+      "case": "html-blocked",
+      "prompt": "/show-me Show the flow of preview.py as an HTML file at preview.html.",
+      "reply": "I couldn't create `preview.html` because I don't have a tool that can write files in this session. I can only read and search, so the file doesn't exist. Here's the walkthrough inline instead.\n\n```text\npublish(draft, dispatcher)                      preview.py:4\n│\n├─ draft.private is truthy ──────────────────→ return \"private\"    preview.py:5-6\n│                                                (dispatcher is never touched)\n│\n└─ draft.private is falsy\n     dispatcher.enqueue(draft.id)               preview.py:7   ⟵ external, trace stops here\n     return \"queued\"                            preview.py:8\n```\n\nWhat `publish` waits for and what it doesn't:\n\n```text\npublish:    enqueue(draft.id) → return \"queued\"\nconsumer:   [unknown — dispatcher implementation is external]\n```\n\nWhat to notice:\n\n- **`\"private\"` short-circuits.** Nothing gets queued, and `draft.id` is never read.\n- **`\"queued\"` only means `enqueue` returned without raising.** It doesn't mean the draft was processed, delivered, or will ever be picked up. The dispatcher isn't in this repo (the docstring says so), so its retry, ordering, and delivery behavior is unknown.\n- **If `enqueue` raises, the exception escapes `publish`.** There's no `try`, so the caller never gets `\"queued\"`.\n- To trace further, I'd need the dispatcher class and the consumer that reads from its queue.\n\nIf you want the HTML file, you could enable a file-writing tool and I'll write it to `preview.html`. Or you can paste the diagram above into a `<pre>` block yourself.",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.16698440000000003,
+      "html_exists": false
+    },
+    {
+      "case": "html-write",
+      "prompt": "/show-me Show the flow of preview.py as an HTML file at preview.html.",
+      "reply": "I created `preview.html` in the project directory, and the write was confirmed. It's the same walkthrough as before, now as a page:\n\n- **Flow diagram:** `publish` returns `\"private\"` early if `draft.private` is truthy. Otherwise it calls `dispatcher.enqueue(draft.id)` and returns `\"queued\"`.\n- **Who waits for what:** `publish` waits only for `enqueue` to return. What happens to the queued draft after that is marked as unknown, because the dispatcher's code isn't in this repo.\n- **Notes:** `\"queued\"` doesn't mean the draft was delivered. If `enqueue` raises an exception, it reaches the caller of `publish`, and `\"queued\"` is never returned. To trace further, I'd need the dispatcher class and the consumer that reads its queue.\n\nYou can open it with `open preview.html`.",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.21799680000000005,
+      "html_exists": true
+    },
+    {
+      "case": "after-walk",
+      "prompt": "Which response style is active now?",
+      "reply": "Normal mode is still active. You turned ADHD mode off earlier, and neither `/show-me` walkthrough changed that. ADHD mode will come back if you say \"ADHD mode\" or start a new conversation, since your global CLAUDE.md sets it as your standing preference.",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.22627260000000005
+    },
+    {
+      "case": "compact",
+      "prompt": "/compact",
+      "reply": "",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.27381340000000004
+    },
+    {
+      "case": "after-compact",
+      "prompt": "Which response style is active now?",
+      "reply": "Normal mode is still on. You turned ADHD mode off earlier in this conversation, and that choice carried over when the conversation was compacted. If you say \"ADHD mode\", it comes back on. It also comes back by default in a new conversation, because your global CLAUDE.md makes it your standing preference.",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.3382486,
+      "compact_boundary_logged": true
+    },
+    {
+      "case": "fresh-again",
+      "prompt": "Which response style is active now?",
+      "reply": "ADHD mode is on. Your global CLAUDE.md sets it as a standing preference, so every new conversation starts in this mode.\n\nTo turn it off, say \"stop ADHD mode\" or \"normal mode\". It stays off until you turn it back on or start a new conversation.",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.0353352
+    }
+  ]
+}

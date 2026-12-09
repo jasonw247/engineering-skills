@@ -49,7 +49,7 @@ class PackageIntegrityTests(unittest.TestCase):
                 self.assertNotIn("disable-model-invocation", fields)
                 self.assertNotIn("argument-hint", fields)
                 self.assertTrue(body.strip())
-                if entry.get("source") == "mattpocock":
+                if "source" in entry:
                     self.assertTrue((skill_dir / "LICENSE").is_file())
 
     def test_skill_links_resolve_and_stay_within_declared_closure(self):

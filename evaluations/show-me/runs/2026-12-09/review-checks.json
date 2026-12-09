@@ -1,0 +1,38 @@
+{
+  "host": "2.1.311 (Claude Code)",
+  "skill_sha256": "baf053c951349356511035f9bc2ef5ba927efdd4d7a9f88b6992c7d253e3db0d",
+  "fixture_sha256": "b168d6a1bb60eed932f851fb3f03abae8898902b345be47cc3fbd2ee60e4fdf4",
+  "effort": "low",
+  "trials": [
+    {
+      "case": "branch",
+      "kind": "behavior",
+      "request": "Show me the branches in publish and what the caller learns.",
+      "response": "`publish` has two exits. The caller gets back a string that tells it which branch ran. That string doesn't tell it whether the draft was actually delivered.\n\n```\npublish(draft, dispatcher)                      preview.py\n\u2502\n\u251c\u2500 draft.private is truthy \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25ba return \"private\"\n\u2502     (no side effect; dispatcher untouched)\n\u2502\n\u2514\u2500 draft.private is falsy\n      \u2502\n      \u251c\u2500 dispatcher.enqueue(draft.id)       \u2190 external, implementation unseen\n      \u2502     \u2502\n      \u2502     \u251c\u2500 raises?  \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25ba exception propagates to caller\n      \u2502     \u2502                                 (no try/except here)\n      \u2502     \u2514\u2500 returns (value ignored)\n      \u2502\n      \u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25ba return \"queued\"\n```\n\nWhat to notice:\n\n- **`\"private\"`** means the function returned early. Nothing was handed to the dispatcher.\n- **`\"queued\"`** only means `enqueue` returned without raising. `publish` throws away whatever `enqueue` returns. It never checks whether the job was accepted, deduplicated, persisted, or processed. Any work happening after the queue boundary is invisible to the caller.\n- **An exception** from `enqueue` is a third, implicit outcome. Nothing in this file catches it, so it reaches the caller. You can't tell from here whether `enqueue` ever raises, because its implementation is external and unknown.\n- The private check uses truthiness. `None`, `0`, or `\"\"` all take the publish path, not just `False`.\n\n| Caller sees | What it actually knows |\n|---|---|\n| `\"private\"` | Draft was skipped; no enqueue attempted |\n| `\"queued\"` | `enqueue` returned; delivery and outcome unknown |\n| exception | `enqueue` (or attribute access on `draft`/`dispatcher`) failed |",
+      "model": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.021748
+    },
+    {
+      "case": "unknown",
+      "kind": "behavior",
+      "request": "Draw the full path from publish through the worker.",
+      "response": "I can trace the path through `preview.py`. It ends at `dispatcher.enqueue(draft.id)`, though. The file doesn't include the dispatcher implementation, and it says so in its docstring. Nothing visible connects the enqueue call to a worker, so I've drawn that part as unknown and haven't guessed at one.\n\n```\npublish(draft, dispatcher)                       preview.py:4\n\u2502\n\u251c\u2500 draft.private is truthy?                      preview.py:5\n\u2502   \u2514\u2500 yes \u2500\u2500\u25ba return \"private\"                  preview.py:6\n\u2502              (nothing enqueued; no worker involved)\n\u2502\n\u2514\u2500 no \u2500\u2500\u25ba dispatcher.enqueue(draft.id)           preview.py:7   \u2190 static call\n          \u2502                                       (only the id crosses, not the draft)\n          \u2502\n          \u25bc\n   \u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\n   \u2502 UNKNOWN: dispatcher implementation         \u2502\n   \u2502 is external / not in this source           \u2502\n   \u2502                                            \u2502\n   \u2502  ? queue backend (in-memory, Redis, ...)   \u2502\n   \u2502  ? which worker consumes it                \u2502\n   \u2502  ? retries / failure handling              \u2502\n   \u2502  ? whether enqueue can raise or block      \u2502\n   \u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\n          \u250a  (proposed edge, unverified)\n          \u250a\n          \u25bc\n     [ worker ]  \u2190 no evidence of this connection in preview.py\n\n   publish then returns \"queued\"                 preview.py:8\n   (synchronously, right after enqueue returns,\n    not after any worker runs)\n```\n\nPoints to notice:\n\n- **The return value isn't completion.** `\"queued\"` only tells you that `enqueue` returned without raising. It says nothing about whether a worker picked up the job or whether that job succeeded.\n- **The worker gets an id, not the draft.** Any worker would have to reload the draft by `draft.id`, so it could see a newer state than the one `publish` checked. For example, the draft might have been made private after `publish` ran.\n- **The privacy gate is the only branch.** Private drafts short-circuit before the dispatcher is touched.\n\nTo draw the rest of the path, I'd need the dispatcher class (whatever object is passed in as `dispatcher`, and where its `enqueue` is defined) and the code that registers or runs the consumer. Share those or point me to their location, and I'll replace the dashed edge with the real one.",
+      "model": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.025432
+    },
+    {
+      "case": "plain",
+      "kind": "metadata routing",
+      "request": "What string does publish return for private drafts?",
+      "response": "skip \u2014 The user is asking a specific factual question about a return value, not requesting a visual walkthrough, architecture sketch, or diagram.",
+      "model": [
+        "claude-opus-5-5"
+      ],
+      "cost_usd": 0.006088
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Engineering skills for coding agents
 
-Twenty-four self-contained `SKILL.md` packages for software engineering tasks: reviewing diffs, setting up verification for agent-written changes, writing Rust and async Python services, building terminal UIs, diagnosing retrieval loss, auditing agent harnesses, and preparing commits, issues, and session handoffs. Each folder under [`skills/`](skills/) works on its own: standard `SKILL.md` frontmatter, relative links only, and no runtime dependencies, so any harness that loads skill folders (for example `.agents/skills/` or `.claude/skills/`) can use it.
+Twenty-six self-contained `SKILL.md` packages for software engineering tasks: reviewing diffs, setting up verification for agent-written changes, writing Rust and async Python services, building terminal UIs, diagnosing retrieval loss, auditing agent harnesses, and preparing commits, issues, and session handoffs. Each folder under [`skills/`](skills/) works on its own: standard `SKILL.md` frontmatter, relative links only, and no runtime dependencies, so any harness that loads skill folders (for example `.agents/skills/` or `.claude/skills/`) can use it.
 
 ## What sets these skills apart
 
@@ -63,6 +63,24 @@ The tool covers user-level setup only. Use `bootstrap.py --target` for a reposit
 
 Every package under `skills/<name>/` is a plain directory with no build step. Copy `skills/<name>/` into `.agents/skills/` or `.claude/skills/`. Only three skills depend on a sibling folder, which you must copy too: `tdd` requires `codebase-design`, `retro` requires `writing-for-agents`, and `github-issues` requires `change-sequencing`.
 
+### Set a personal response style
+
+Install either skill independently, or install both into your personal host directory. For Claude Code, preview with the command below and append `--apply` to install. For Codex, use `--host ~/.codex` (or your configured host directory).
+
+```sh
+python3 skills/bootstrap-repo/scripts/bootstrap.py --host ~/.claude --skill i-have-adhd --skill show-me
+```
+
+For ADHD style in each new Claude Code conversation, add the following line to your personal `~/.claude/CLAUDE.md`. Copy it as plain text so Claude expands the import. For a custom install directory, adjust the import path relative to this instruction file or use an absolute path. [Claude Code instruction imports](https://code.claude.com/docs/en/memory#import-additional-files)
+
+```text
+@skills/i-have-adhd/SKILL.md
+```
+
+For Codex, add this sentence to your personal `~/.codex/AGENTS.md`, adjusting the path for a custom installation: “At the start of each conversation, read ~/.codex/skills/i-have-adhd/SKILL.md and use that response style until I request normal mode.”
+
+For one conversation, invoke `/i-have-adhd` in Claude Code or `$i-have-adhd` in Codex. Say “normal mode” to suspend it. For everyday answers, ADHD mode adds a small snippet when it helps. Use `/show-me` or `$show-me` when you want to follow a code path in depth across files for one answer. The walkthrough preserves the current style setting. Both packages are optional in the engineering profile.
+
 ## Skill catalog
 
 ### Code review, testing, and design
@@ -110,6 +128,8 @@ Every package under `skills/<name>/` is a plain directory with no build step. Co
 
 | Skill | Use when | Key boundary |
 | --- | --- | --- |
+| [`i-have-adhd`](skills/i-have-adhd/SKILL.md) | You want focused replies, visible progress, and small code examples when they clarify a change. | Personal conversation preference. Preserves requested deliverable formats. |
+| [`show-me`](skills/show-me/SKILL.md) | You want a visual walkthrough of code, architecture, or a diff. | One answer. Grounds diagrams in source and marks unknown connections. |
 | [`writing-for-agents`](skills/writing-for-agents/SKILL.md) | Drafting or auditing `SKILL.md` / `AGENTS.md` triggers and instructions, or stripping LLM-isms and tightening technical prose. | Preserves exact facts, units, modal strength, and prohibitions while revising prose. |
 | [`technical-document-review`](skills/technical-document-review/SKILL.md) | Assessing, editing, or reassessing specs and engineering reports for factual, math, citation, and contract accuracy. | Read-only in `Assess` and `Reassess`; keeps protected sections byte-for-byte intact; saving edits never authorizes publishing. |
 | [`bootstrap-repo`](skills/bootstrap-repo/SKILL.md) | Previewing, installing, or upgrading curated skill profiles and locked catalogs in a repository or host directory. | Explicit-only. Previews before `--apply`; refuses symlinked destinations, differing unmanaged same-name folders, and local edits; reports an interrupted install instead of treating it as an edit. |
@@ -136,4 +156,4 @@ python3 evaluations/technical-document-review/check_results.py evaluations/techn
 
 ## Provenance and license
 
-[MIT](LICENSE). Seven packages adapted from [`mattpocock/skills`](https://github.com/mattpocock/skills) retain their package-level `LICENSE` files and upstream copyright notices, and the two packages that restructure [`MiniMax-AI/mcode-stack`](https://github.com/MiniMax-AI/mcode-stack) checklists ship its MIT notice as `LICENSE-mcode-stack`; [UPSTREAM.md](UPSTREAM.md) documents all adapted packages and open-source prior art.
+[MIT](LICENSE). The `i-have-adhd` and `show-me` folders each carry their original upstream MIT license. Seven packages adapted from [`mattpocock/skills`](https://github.com/mattpocock/skills) retain their package-level `LICENSE` files and upstream copyright notices, and the two packages that restructure [`MiniMax-AI/mcode-stack`](https://github.com/MiniMax-AI/mcode-stack) checklists ship its MIT notice as `LICENSE-mcode-stack`; [UPSTREAM.md](UPSTREAM.md) documents all adapted packages and open-source prior art.
