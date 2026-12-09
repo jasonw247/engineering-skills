@@ -65,7 +65,7 @@ Every package under `skills/<name>/` is a plain directory with no build step. Co
 
 ### Set a personal response style
 
-Install either skill independently, or install both into your personal host directory. For Claude Code, preview with the command below and append `--apply` to install. For Codex, use `--host ~/.codex` (or your configured host directory).
+Install either skill independently, or install both into your personal host directory. For Claude Code, preview with the command below and append `--apply` to install. For Codex, use `--host ~/.codex`. For a Copilot CLI-only install, use `--host ~/.copilot`. If you use the shared account setup above, add the two skills to your manifest and use its shared catalog. Customize these paths for your host configuration.
 
 ```sh
 python3 skills/bootstrap-repo/scripts/bootstrap.py --host ~/.claude --skill i-have-adhd --skill show-me
@@ -78,6 +78,18 @@ For ADHD style in each new Claude Code conversation, add the following line to y
 ```
 
 For Codex, add this sentence to your personal `~/.codex/AGENTS.md`, adjusting the path for a custom installation: “At the start of each conversation, read ~/.codex/skills/i-have-adhd/SKILL.md and use that response style until I request normal mode.”
+
+**Copilot CLI.** For a personal install under `~/.copilot/skills`, add these lines to `~/.copilot/copilot-instructions.md`. Replace any previous copy of the ADHD rules and keep your other instructions. The relative import loads the full installed skill at startup and follows future package updates. [Copilot file references](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions#referencing-other-files)
+
+```text
+Use the following response style by default in every new conversation. “Normal mode” suspends it for the current conversation.
+
+@skills/i-have-adhd/SKILL.md
+```
+
+With the shared account setup, the Copilot instruction file is a symlink and the skills live in `~/.agents/skills`. In the linked `~/.agents/AGENTS.md`, ask the agent to read the actual path at startup: “At the start of each conversation, read ~/.agents/skills/i-have-adhd/SKILL.md and apply it until I request normal mode.” This setup needs file-read access. Copilot's native imports are relative to its instructions directory; absolute and home-relative import directives are unsupported.
+
+Both skills remain available as slash commands in Copilot CLI. The same explicit-only policy applies to `handoff`, `retro`, and `bootstrap-repo`. Inspect your installed skills with `copilot skill list`. On an existing setup, check the listed skill paths with `copilot skill list --json`. Update the catalog already in use. Copilot gives `~/.copilot/skills` priority over `~/.agents/skills` for duplicate names. Preview changes first. If bootstrap detects a locally edited skill, save your edits separately and follow the [installer recovery guidance](skills/bootstrap-repo/references/recovery.md).
 
 For one conversation, invoke `/i-have-adhd` in Claude Code or `$i-have-adhd` in Codex. Say “normal mode” to suspend it. For everyday answers, ADHD mode adds a small snippet when it helps. Use `/show-me` or `$show-me` when you want to follow a code path in depth across files for one answer. The walkthrough preserves the current style setting. Both packages are optional in the engineering profile.
 

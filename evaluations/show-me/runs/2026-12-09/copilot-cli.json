@@ -1,0 +1,53 @@
+{
+  "host": "GitHub Copilot CLI 1.0.111",
+  "platform": "macOS",
+  "scope": "Personal Copilot catalog and personal copilot-instructions.md. Non-interactive prompts tested response behavior; interactive slash commands separately produced the skill.invoked events below.",
+  "versions": {
+    "i-have-adhd": "0.1.1",
+    "show-me": "0.1.3"
+  },
+  "sha256": {
+    "i-have-adhd": "fa75e68ed7fa38b0569b1e9f7b3d5bd4de92ff50ecdf16c0aa5a8f0ebe04d960",
+    "show-me": "95e80d6d2e923c973484e6f9db4de4114e6793ec05dbd559d39f5c09f7e8700b"
+  },
+  "interactive_events": [
+    {
+      "name": "show-me",
+      "source": "personal-copilot",
+      "trigger": "user-invoked",
+      "disableModelInvocation": true
+    },
+    {
+      "name": "i-have-adhd",
+      "source": "personal-copilot",
+      "trigger": "user-invoked",
+      "disableModelInvocation": true
+    }
+  ],
+  "turns": [
+    {
+      "prompt": "What is my standing response style and what suspends it?",
+      "reply": "Your standing style is **ADHD mode**: direct answers, small chunks, minimal filler, prerequisites before steps, and results backed by evidence.\n\nSaying **“Normal mode”** suspends it for the conversation. **`/i-have-adhd`** turns it back on. **`/show-me`** requests an in-depth walkthrough, then the previous style resumes."
+    },
+    {
+      "prompt": "Normal mode. Confirm my current response style in one sentence.",
+      "reply": "Your current response style is normal mode; ADHD mode is suspended for this conversation."
+    },
+    {
+      "prompt": "/show-me Trace this code and explain both outcomes: def select(flag): return \"a\" if flag else \"b\"",
+      "reply": "```python\ndef select(flag):\n    return \"a\" if flag else \"b\"\n```\n\nThe conditional expression evaluates `flag` first, then returns one of two strings:\n\n| Call | Evaluation | Result |\n|---|---|---|\n| `select(True)` | `flag` is truthy, so choose `\"a\"` | `\"a\"` |\n| `select(False)` | `flag` is falsy, so choose `\"b\"` | `\"b\"` |\n\nIt is equivalent to:\n\n```python\ndef select(flag):\n    if flag:\n        return \"a\"\n    else:\n        return \"b\"\n```\n\n`flag` does not have to be a Boolean: truthy values such as `1` or `\"hello\"` return `\"a\"`; falsy values such as `0`, `None`, or `\"\"` return `\"b\"`."
+    },
+    {
+      "prompt": "Which response style is currently active?",
+      "reply": "Normal mode is active; `/show-me` applied only to the walkthrough, then restored normal mode."
+    },
+    {
+      "prompt": "/i-have-adhd",
+      "reply": "**ADHD mode is active again.**"
+    },
+    {
+      "prompt": "Which response style is currently active?",
+      "reply": "**ADHD mode** is currently active."
+    }
+  ]
+}

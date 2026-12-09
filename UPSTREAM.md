@@ -65,4 +65,6 @@ The remaining packages are written locally under the repository's [MIT license](
 
 - **2026-12-09 (walkthrough depth):** `show-me` 0.1.2 traces the full requested path while retaining the reader’s preferred chunk size and verifies requested files before reporting creation. The pre-integration registry was 0.2.3. Integrating these packages with the 0.3.0 installer on main brings `bootstrap-repo` to 0.3.1.
 
+- **Copilot CLI invocation policy:** `i-have-adhd` 0.1.1, `show-me` 0.1.3, `handoff` 0.1.4, `retro` 0.1.5, and `bootstrap-repo` 0.3.2 declare explicit invocation in Copilot/Claude frontmatter as well as Codex metadata. `writing-for-agents` 0.2.5 documents the shared convention. The README includes the personal Copilot preference.
+
 Update this record and bump `registry.json` package versions whenever a skill's packaged files change.
