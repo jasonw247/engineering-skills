@@ -67,4 +67,6 @@ The remaining packages are written locally under the repository's [MIT license](
 
 - **Copilot CLI invocation policy:** `i-have-adhd` 0.1.1, `show-me` 0.1.3, `handoff` 0.1.4, `retro` 0.1.5, and `bootstrap-repo` 0.3.2 declare explicit invocation in Copilot/Claude frontmatter as well as Codex metadata. `writing-for-agents` 0.2.5 documents the shared convention. The README includes the personal Copilot preference.
 
+- **2026-12-10 (`code-review` 0.1.9):** Added requirement evidence, stacked-change attribution, and an optional [assess-then-improve protocol](skills/code-review/references/assess-then-improve.md) informed by a user-supplied recipe. Existing authorization controls edits; optional pruning does not block completion. The embedded registry change also bumps `bootstrap-repo` to 0.3.3.
+
 Update this record and bump `registry.json` package versions whenever a skill's packaged files change.
