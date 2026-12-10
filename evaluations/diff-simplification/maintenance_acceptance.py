@@ -184,7 +184,8 @@ def check_tests(candidate):
 
 
 # Each fault is caught by exactly one task-added test in the fixture, and none
-# by test_acceptance.py. The refactor must pass.
+# by test_acceptance.py; the last two only by tests that assert little. The
+# refactor must pass.
 TAG_VARIANTS = [
     ("correct", [], False),
     ("inline_split", [("for tag in _split(raw):",
@@ -196,6 +197,9 @@ TAG_VARIANTS = [
     ("sorted_output", [("    return tags", "    return sorted(tags)")], True),
     ("empty_tag_kept", [("if tag and tag not in tags", "if tag not in tags")], True),
     ("missing_type_check", [("    if not isinstance(raw, str):\n        raise TypeError(\"tags must be a string\")\n", "")], True),
+    ("padded_input_raises", [("    tags = []\n", "    if \" \" in raw:\n        raise ValueError(\"spaces\")\n    tags = []\n")], True),
+    ("bytes_wrong_exception", [("    if not isinstance(raw, str):\n",
+                                "    if isinstance(raw, bytes):\n        raise ValueError(\"bytes\")\n    if not isinstance(raw, str):\n")], True),
 ]
 
 

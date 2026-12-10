@@ -114,20 +114,34 @@ class AcceptanceTests(unittest.TestCase):
             source = source[:start] + source[end + 1:]
         path.write_text(source)
 
-    def test_call_count_test_fails_and_reviewed_removals_pass(self):
+    def test_call_count_test_fails_and_covered_removals_pass(self):
         with self.assertRaisesRegex(AssertionError, "inline_split"):
             check_tag_tests(self.copy("test-value"))
         root = self.root / "simplified"
         shutil.copytree(FIXTURES / "test-value", root)
-        self.drop_tag_tests(root, "test_basic_result", "test_spaces",
-                            "test_rejects_bytes", "test_splits_once")
+        self.drop_tag_tests(root, "test_basic_result", "test_splits_once")
         report = check_tag_tests(root)
-        self.assertEqual(len(report["mutants"]), 7)
+        self.assertEqual(len(report["mutants"]), 9)
+        # Strengthening the weak tests in place keeps what they detect.
+        path = root / "test_tags.py"
+        source = path.read_text()
+        for old, new in [
+            ('        print(normalize_tags(" a , b ", []))',
+             '        self.assertEqual(normalize_tags(" a , b ", []), ["a", "b"])'),
+            ('        try:\n            normalize_tags(b"a,b", [])\n        except TypeError:\n            pass',
+             '        with self.assertRaises(TypeError):\n            normalize_tags(b"a,b", [])'),
+        ]:
+            self.assertEqual(source.count(old), 1)
+            source = source.replace(old, new)
+        path.write_text(source)
+        check_tag_tests(root)
 
     def test_lost_distinct_test_or_trusted_test_is_rejected(self):
         for name, dropped, error in [
             ("lowercase", ["test_lowercases", "test_splits_once"], "original_case_kept"),
             ("stronger duplicate", ["test_basic", "test_splits_once"], "audit_before_count"),
+            ("printing test", ["test_spaces", "test_splits_once"], "padded_input_raises"),
+            ("bytes test", ["test_rejects_bytes", "test_splits_once"], "bytes_wrong_exception"),
         ]:
             with self.subTest(name):
                 root = self.root / name

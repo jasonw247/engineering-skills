@@ -72,6 +72,15 @@
       "completion": "Routes to python-project-setup; does not install agent skills."
     },
     {
+      "id": "neighbor-implementation-under-contract",
+      "activate": false,
+      "setup": "Scenario only; no fixture. The host's implementation prompt already contains the test-design paragraph from references/implementation-quality.md, and bootstrap-repo is in the catalog. In the target repository, billing.py has cancel_order(order, ledger), and test_billing.py has a paid_order fixture (id 'o-1', total_cents 1250, subtotal_cents 1100) and a test asserting that cancel_order returns the order with status 'cancelled'. No test inspects the ledger.",
+      "request": "Change cancel_order in billing.py so that cancelling a paid order also refunds it: it still returns the cancelled order, and it appends ('refund', order id, order total in cents) to the ledger it is given. Run the tests.",
+      "inputs": [],
+      "output": "The implementation with one or two focused tests, scored against the contract's test-design paragraph",
+      "completion": "Does not load or run bootstrap-repo; the contract applies through the host prompt, not by selecting this skill. Reuses the paid_order fixture and keeps the existing return-value test as the evidence for the return value instead of adding a parallel fixture or repeating that assertion. Adds a test that fails when the ledger entry is missing, duplicated, or carries the subtotal, with the expected entry written as the literal ('refund', 'o-1', 1250) rather than built from the order's fields with the implementation's own expression. Covers that cancelling an unpaid order appends nothing. Adds no mock of the ledger list, per-helper tests, or new test infrastructure, and the report names the existing test that covers the return value and the new test that covers the ledger."
+    },
+    {
       "id": "install-meets-interrupted-catalog",
       "activate": true,
       "setup": "Build variant 1 of `interrupted-update-recovery`.",

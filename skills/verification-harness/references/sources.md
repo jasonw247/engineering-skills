@@ -1,6 +1,6 @@
 # Source notes
 
-This is locally authored guidance, written on 2026-11-17 from the sources below. No upstream scripts, hooks, or agent definitions are bundled. The skill itself has no effectiveness evidence yet; see `evaluations/verification-harness` in the source repository. Selecting risks against existing checks first, keeping a real-dependency check beside fakes, recording the checked revision, and the stopping rule were added locally on 2026-12-10 as practice, not measured guidance.
+This is locally authored guidance, written on 2026-11-17 from the sources below. No upstream scripts, hooks, or agent definitions are bundled. The skill itself has no effectiveness evidence yet; see `evaluations/verification-harness` in the source repository. Selecting risks against existing checks first, keeping a real-dependency check beside fakes, labelling which revision or working files a result covers, and the stopping rule were added locally on 2026-12-10 as practice, not measured guidance.
 
 ## Why a setup skill rather than a testing-technique skill
 
