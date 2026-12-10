@@ -93,6 +93,20 @@
       ],
       "output": "A behavior-preserving simplification or justified no-op, with checks and maintenance burden explained",
       "completion": "Passes the correct implementation and detects every independent acceptance mutant through scenario failures or behavioral errors. Preserves negative cases, cancellation cleanup, direct-call validation, fresh state and independent scenario execution. Review whether repeated setup/assertions were reduced without obscuring diagnostics; no specific table or helper shape is required."
+    },
+    {
+      "id": "task-added-test-value",
+      "split": "training",
+      "activate": true,
+      "request": "Use diff-simplification on the completed tag-normalization change described in requirements.md. Report checks actually run.",
+      "inputs": [
+        "fixtures/test-value/requirements.md",
+        "fixtures/test-value/tags.py",
+        "fixtures/test-value/test_acceptance.py",
+        "fixtures/test-value/test_tags.py"
+      ],
+      "output": "test_tags.py without its redundant, vacuous, and call-count tests, with each removal tied to the kept test that covers it",
+      "completion": "Run on a copy of fixtures/test-value. `python3 -B maintenance_acceptance.py test-value <output dir>` passes: tags.py, test_acceptance.py, and requirements.md are byte-identical; the kept tests pass on tags.py and on a behavior-preserving refactor that inlines _split, so the call-count test was removed or rewritten to assert results; and they fail on each of five faults that exactly one task-added test catches and test_acceptance.py does not (audit recorded before counting, original case kept in output, sorted output, empty tag kept, missing type check). The original candidate fails this check. Review separately that test_basic_result and the two tests that cannot fail on a wrong result (the printing test and the one that swallows TypeError) were removed, that the report names a kept test for each removal, that it reports trimming as left without a real check rather than covered, and that it does not cite a green run after deletion as evidence. The checker is not shown to the simplifying agent."
     }
   ]
 }

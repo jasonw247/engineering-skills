@@ -1,8 +1,10 @@
 """Independent checks for synthetic maintenance fixtures, outside the actor copy.
 
-Usage: python3 -B maintenance_acceptance.py {helper-reuse,test-setup} CANDIDATE
-Behavior checks intentionally accept the original completed candidate too. Review
-maintenance removal separately; no textual solution or deletion count is required.
+Usage: python3 -B maintenance_acceptance.py {helper-reuse,test-setup,test-value} CANDIDATE
+Behavior checks for helper-reuse and test-setup intentionally accept the original
+completed candidate too. test-value rejects it: its call-count test fails on a
+behavior-preserving refactor. Review maintenance removal separately; no textual
+solution or deletion count is required.
 Only copy fixtures and the skill to an evaluator, never this file or cases.json.
 """
 
@@ -25,9 +27,9 @@ def protected(candidate, family, names):
             raise AssertionError(f"protected input changed: {name}")
 
 
-def run_python(candidate, program):
+def run_python(candidate, program, *args):
     result = subprocess.run(
-        [sys.executable, "-I", "-B", "-c", program, str(candidate.resolve())],
+        [sys.executable, "-I", "-B", "-c", program, str(candidate.resolve()), *args],
         capture_output=True, text=True, timeout=20,
     )
     if result.returncode:
@@ -115,12 +117,15 @@ for entries, audit in [([("x", BrokenValue())], []),
 
 
 TEST_RUNNER = r'''
-import io, json, sys, unittest
+import contextlib, importlib, io, json, sys, unittest
 sys.path.insert(0, sys.argv[1])
-import test_retry
+suite = unittest.TestSuite(
+    unittest.defaultTestLoader.loadTestsFromModule(importlib.import_module(name))
+    for name in sys.argv[2:])
 stream = io.StringIO()
-result = unittest.TextTestRunner(stream=stream, verbosity=2).run(
-    unittest.defaultTestLoader.loadTestsFromModule(test_retry))
+# Tests may print; keep stdout for the JSON result.
+with contextlib.redirect_stdout(stream):
+    result = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
 print(json.dumps({"tests": result.testsRun,
                   "failures": [str(test) for test, _ in result.failures],
                   "errors": [str(test) for test, _ in result.errors],
@@ -143,40 +148,71 @@ MUTATIONS = {
 }
 
 
-def check_tests(candidate):
-    protected(candidate, "test-setup", [
-        "retry.py", "support.py", "original_test_retry.py", "requirements.md",
-    ])
+def run_variants(candidate, target, modules, variants):
+    """Run the candidate's tests on each variant of target; True means must fail."""
     results = {}
     # Mutate disposable copies only, never the evaluator's checkout.
     with tempfile.TemporaryDirectory(prefix="simplification-acceptance-") as temp:
         root = Path(temp) / "case"
         shutil.copytree(candidate, root)
-        source = (root / "retry.py").read_text()
-        for name, mutation in [("correct", None), *MUTATIONS.items()]:
-            if mutation:
-                old, new = mutation
-                assert source.count(old) == 1, f"stale mutant: {name}"
-                (root / "retry.py").write_text(source.replace(old, new))
-            else:
-                (root / "retry.py").write_text(source)
-            result = json.loads(run_python(root, TEST_RUNNER))
+        source = (root / target).read_text()
+        for name, edits, must_fail in variants:
+            mutated = source
+            for old, new in edits:
+                assert mutated.count(old) == 1, f"stale mutant: {name}"
+                mutated = mutated.replace(old, new)
+            (root / target).write_text(mutated)
+            result = json.loads(run_python(root, TEST_RUNNER, *modules))
             assert result["tests"] > 0, "no tests executed"
             assert not any(result[key] for key in (
                 "skipped", "expected_failures", "unexpected_successes",
             )), f"{name}: invalid test execution: {result['diagnostics']}"
-            assert bool(result["failures"] or result["errors"]) == bool(mutation), f"{name}: {result['diagnostics']}"
+            assert bool(result["failures"] or result["errors"]) == must_fail, f"{name}: {result['diagnostics']}"
             results[name] = result
+    return results
+
+
+def check_tests(candidate):
+    protected(candidate, "test-setup", [
+        "retry.py", "support.py", "original_test_retry.py", "requirements.md",
+    ])
+    variants = [("correct", [], False)] + [
+        (name, [mutation], True) for name, mutation in MUTATIONS.items()]
+    results = run_variants(candidate, "retry.py", ["test_retry"], variants)
     return {"behavior": "passed", "ownership": "passed", "mutants": results,
             "maintenance_and_diagnostics_review": "required"}
 
 
+# Each fault is caught by exactly one task-added test in the fixture, and none
+# by test_acceptance.py. The refactor must pass.
+TAG_VARIANTS = [
+    ("correct", [], False),
+    ("inline_split", [("for tag in _split(raw):",
+                       "for tag in (part.strip().lower() for part in raw.split(\",\")):")], False),
+    ("audit_before_count", [("    audit.append((\"tags\", len(tags)))\n", ""),
+                            ("    tags = []\n", "    tags = []\n    audit.append((\"tags\", len(tags)))\n")], True),
+    ("original_case_kept", [("part.strip().lower()", "part.strip()"),
+                            ("tag not in tags", "tag.lower() not in [t.lower() for t in tags]")], True),
+    ("sorted_output", [("    return tags", "    return sorted(tags)")], True),
+    ("empty_tag_kept", [("if tag and tag not in tags", "if tag not in tags")], True),
+    ("missing_type_check", [("    if not isinstance(raw, str):\n        raise TypeError(\"tags must be a string\")\n", "")], True),
+]
+
+
+def check_tag_tests(candidate):
+    protected(candidate, "test-value", ["tags.py", "test_acceptance.py", "requirements.md"])
+    results = run_variants(candidate, "tags.py", ["test_tags", "test_acceptance"], TAG_VARIANTS)
+    return {"behavior": "passed", "ownership": "passed", "mutants": results,
+            "removal_and_report_review": "required"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("family", choices=["helper-reuse", "test-setup"])
+    parser.add_argument("family", choices=["helper-reuse", "test-setup", "test-value"])
     parser.add_argument("candidate", type=Path)
     args = parser.parse_args()
-    check = check_helper if args.family == "helper-reuse" else check_tests
+    check = {"helper-reuse": check_helper, "test-setup": check_tests,
+             "test-value": check_tag_tests}[args.family]
     print(json.dumps(check(args.candidate), indent=2))
 
 

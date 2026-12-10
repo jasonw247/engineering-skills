@@ -22,7 +22,7 @@
   },
   "skills": {
     "bootstrap-repo": {
-      "version": "0.3.2",
+      "version": "0.3.3",
       "dependencies": [],
       "use_when": "Selecting, installing, or updating curated skills in a target repository or host catalog.",
       "roles": [
@@ -288,9 +288,9 @@
       ]
     },
     "diff-simplification": {
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": [],
-      "use_when": "Simplifying task-owned hunks of an implemented change when a concrete maintenance reduction preserves behavior; not for planning or read-only review.",
+      "use_when": "Simplifying task-owned hunks of an implemented change, including tests it added, when a concrete maintenance reduction preserves behavior; not for planning or read-only review.",
       "roles": [
         "actor"
       ],
@@ -382,7 +382,7 @@
       ]
     },
     "verification-harness": {
-      "version": "0.1.1",
+      "version": "0.2.0",
       "dependencies": [],
       "use_when": "Setting up or strengthening a repository's deterministic verification for agent-written changes: a fast verify entrypoint, end-to-end drivers, property and differential oracles, mutation checks on tests, and flaky-test policy.",
       "roles": [

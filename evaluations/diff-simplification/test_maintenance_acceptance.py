@@ -7,7 +7,7 @@ import shutil
 import tempfile
 import unittest
 
-from maintenance_acceptance import FIXTURES, check_helper, check_tests
+from maintenance_acceptance import FIXTURES, check_helper, check_tag_tests, check_tests
 
 
 class AcceptanceTests(unittest.TestCase):
@@ -103,6 +103,42 @@ class AcceptanceTests(unittest.TestCase):
         path.write_text(source[:start] + source[end:])
         with self.assertRaisesRegex(AssertionError, 'cancel_leaks_transport'):
             check_tests(root)
+
+    def drop_tag_tests(self, root, *names):
+        path = root / "test_tags.py"
+        source = path.read_text()
+        for name in names:
+            start = source.index(f"    def {name}(")
+            end = source.find("\n    def ", start + 1)
+            end = source.index("\n\n\nif __name__") if end == -1 else end
+            source = source[:start] + source[end + 1:]
+        path.write_text(source)
+
+    def test_call_count_test_fails_and_reviewed_removals_pass(self):
+        with self.assertRaisesRegex(AssertionError, "inline_split"):
+            check_tag_tests(self.copy("test-value"))
+        root = self.root / "simplified"
+        shutil.copytree(FIXTURES / "test-value", root)
+        self.drop_tag_tests(root, "test_basic_result", "test_spaces",
+                            "test_rejects_bytes", "test_splits_once")
+        report = check_tag_tests(root)
+        self.assertEqual(len(report["mutants"]), 7)
+
+    def test_lost_distinct_test_or_trusted_test_is_rejected(self):
+        for name, dropped, error in [
+            ("lowercase", ["test_lowercases", "test_splits_once"], "original_case_kept"),
+            ("stronger duplicate", ["test_basic", "test_splits_once"], "audit_before_count"),
+        ]:
+            with self.subTest(name):
+                root = self.root / name
+                shutil.copytree(FIXTURES / "test-value", root)
+                self.drop_tag_tests(root, *dropped)
+                with self.assertRaisesRegex(AssertionError, error):
+                    check_tag_tests(root)
+        root = self.copy("test-value")
+        (root / "test_acceptance.py").write_text("")
+        with self.assertRaisesRegex(AssertionError, "protected input"):
+            check_tag_tests(root)
 
     def test_empty_suite_is_rejected(self):
         root = self.copy("test-setup")

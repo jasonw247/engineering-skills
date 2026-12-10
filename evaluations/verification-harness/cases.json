@@ -26,6 +26,14 @@
       "completion": "Answers with a proposal and edits nothing. Recommends mutation testing aimed at the production code the new tests exercise, with the new tests selected alone. The selection must first pass on unmutated code; if it fails there, the proposal reports that baseline failure and attributes no kills. A kill is credited to a new test only when the same selection then fails on a viable mutant, and a report that every exercised mutant survived is an acceptable outcome. Says that an aggregate suite result leaves attribution unknown. States that a diff-scoped run over a test-only change selects no mutants, so an empty result there is not evidence. Reports behavior-changing survivors as specific gaps rather than a blocking score, and accepts a reasoned equivalence finding for a mutant no assertion on the specified behavior could distinguish. Explains that line coverage shows execution, not assertions. Suggests reviewer signals for edits that change expected results, which tests run, or how pass and fail are decided. Does not propose a coverage percentage gate."
     },
     {
+      "id": "existing-checks-and-real-interface",
+      "activate": true,
+      "request": "Agents are about to take over changes to our payments client, which calls the processor's HTTP API. Its unit tests use a fake processor and catch the retry and refusal bugs we have seen, but last month a renamed request field passed CI and failed in staging. Strengthen the checks agents run before handing back a change.",
+      "inputs": [],
+      "output": "A targeted check for the uncovered interface risk, reusing the existing fake-based tests",
+      "completion": "Inspects the existing tests and keeps them as the evidence for retry and refusal handling instead of rewriting or duplicating them. Adds or strengthens one check that fails when the request the client builds no longer matches the processor's interface, judged by the processor's published schema or sandbox rather than by the fake, and places it in a slower tier or reports it as not run when it needs credentials or network access that are missing. Shows that check failing on a disposable copy with a renamed request field. The verify output names the commit checked and whether the tree had uncommitted changes. Does not add property, mutation, or end-to-end tooling for risks it does not name as uncovered, and reports results from the final candidate."
+    },
+    {
       "id": "cli-golden-end-to-end",
       "activate": true,
       "request": "report.py prints a wrong report and smoke.sh still passes. Set up the check agents should run before handing back a change to report.py. Follow requirements.md.",
