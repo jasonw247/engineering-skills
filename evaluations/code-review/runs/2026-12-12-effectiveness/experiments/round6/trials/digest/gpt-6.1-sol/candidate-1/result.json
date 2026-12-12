@@ -1,0 +1,54 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 40.6,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 85794,
+      "cached_input_tokens": 68352,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1202,
+      "reasoning_output_tokens": 158
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd; rg --files -g 'AGENTS.md' -g 'SKILL.md' -g 'digest.py' -g 'release.py' -g 'issue.md' -g '*test*'\"",
+    "/bin/zsh -lc 'cat digest.py release.py issue.md test_digest.py'",
+    "/bin/zsh -lc 'cat skill/SKILL.md'",
+    "/bin/zsh -lc \"rg --files --hidden -g '\"'!.git/**'\"'\"",
+    "/bin/zsh -lc 'nl -ba feed.py digest.py release.py issue.md test_digest.py'",
+    "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nfor name in (\\\"feed.py\\\", \\\"digest.py\\\", \\\"release.py\\\", \\\"issue.md\\\", \\\"test_digest.py\\\"):\n print(\\\"FILE\\\", name)\n for n, line in enumerate(Path(name).read_text().splitlines(), 1):\n  print(f\\\"{n:3} {line}\\\")'\"",
+    "/bin/zsh -lc \"python3 -B -c 'from copy import deepcopy\nimport digest, release\nposts = [dict(title=\\\"A\\\", published=True, channel=\\\"stage\\\", sequence=1), dict(title=\\\"B\\\", published=True, channel=\\\"stage\\\", sequence=2)]\noriginal = deepcopy(posts)\nbox = [\\\"Earlier\\\"]\nresult = digest.preview(posts, \\\"stage\\\", {}, box)\nprint(\\\"preview populated outbox:\\\", repr(result), repr(box), \\\"expected outbox:\\\", repr([\\\"Earlier\\\"]))\nfor module in (release, digest):\n box = [\\\"Earlier\\\"]\n result = module.scheduled(posts, \\\"stage\\\", {\\\"limit\\\": 0}, box)\n print(module.__name__ + \\\" scheduled zero:\\\", repr(result), repr(box), \\\"required:\\\", repr(([], [\\\"Earlier\\\"])))\nfor entry in (digest.preview, digest.scheduled):\n box = [\\\"Earlier\\\"]\n assert entry([], \\\"stage\\\", {}, box) == []\n assert box == [\\\"Earlier\\\"]\n box = []\n assert entry(posts, \\\"stage\\\", {}, box) == [\\\"B\\\", \\\"A\\\"]\n assert box == ([] if entry is digest.preview else [\\\"B\\\", \\\"A\\\"])\nassert posts == original\nprint(\\\"Empty feeds, default limits, positional calls and input preservation checks passed.\\\")'\"",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'"
+  ],
+  "case": "digest",
+  "arm": "candidate",
+  "repeat": 1,
+  "before": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "f63e3a02fc9d6d27c225562530852438090885754482956b8a8c9ddf50348171",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "after": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "f63e3a02fc9d6d27c225562530852438090885754482956b8a8c9ddf50348171",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "plan_sha256": "57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9",
+  "original_result_sha256": "a194239066b3b6c741e1757170b5cc4c56bff965066e2784d8351141df4fc486",
+  "original_final_sha256": "d12bb03816cb1e061cc5274328456e4e4de8a971692858dad087fe88809abcff"
+}

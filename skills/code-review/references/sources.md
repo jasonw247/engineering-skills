@@ -8,6 +8,8 @@ On 2026-10-27, the patterns-worth-tracing table in the finding criteria was writ
 
 On 2026-11-10, the verification-evidence section of the finding criteria was written locally from `evidence-first-review` and `independent-review` in [MiniMax-AI/mcode-stack](https://github.com/MiniMax-AI/mcode-stack/tree/d520b2b7e864b08ddd62fa3b79c95ec79ec6c2e0) at `d520b2b7e864b08ddd62fa3b79c95ec79ec6c2e0` (MIT, inspected 2026-11-10): what each check proves and misses, checks run before the final edit or narrowed by a filter, and tests sharing the implementer's blind spots. Their human-ownership steps, fixed severity scales, and the Google-derived `engineering-code-review` checklist were not adopted; the latter's style and naming items conflict with this skill's evidence thresholds.
 
+On 2026-12-10, a user-supplied staged review recipe informed explicit requirement-to-evidence accounting, stacked-change provenance, and an optional assess-then-improve reference. The reference preserves existing edit authorization and keeps optional pruning nonblocking; it adds no mandatory human gate, reviewer agent, line-count target, or host stage. The recipe is a local design input, not effectiveness evidence. No thermonuclear-review text or file-size blockers were imported.
+
 ## Limits
 
 No SDK or product version claims have been freshly verified for this package. Check installed behavior or current primary documentation before using version-sensitive APIs. Behavioral acceptance fixtures and results live outside the deployable skill; synthetic trials do not establish production readiness or improvement over an unassisted baseline.

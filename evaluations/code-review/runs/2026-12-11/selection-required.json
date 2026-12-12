@@ -1,0 +1,224 @@
+{
+  "case": "selection-required",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 3,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "candidate_files_relative_to": "dad5d323603683dd4901fd46947d8c009f34ca56",
+  "note": "Use the supplied source and fixture hashes from the working tree. The capture HEAD alone does not identify these inputs.",
+  "split": "training",
+  "head_at_capture": "dad5d323603683dd4901fd46947d8c009f34ca56",
+  "source_sha256": {
+    "baseline": {
+      "skills/code-review/SKILL.md": "7932299aac76374fe55402f3ba700aa1895997df4c2f3f9ed76e4a97ee07fe71",
+      "skills/code-review/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+      "skills/code-review/references/sources.md": "3f0fc442936b2ef9563476058493a64e0ed4588f36aaff433d81ae52376571b3"
+    },
+    "candidate": {
+      "skills/code-review/SKILL.md": "8bef1f16042e0e3aff1e70f816c9ec856c07f078420b36897ef02f52b208e8fd",
+      "skills/code-review/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+      "skills/code-review/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+      "skills/code-review/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8"
+    }
+  },
+  "fixture_sha256": {
+    "evaluations/code-review/fixtures/authorized-improvement/requirements.md": "a1b77d5361fc0ae0541b02381aa1a1589dd2748a102cdc7e6b3d8a7c9a8b40d9",
+    "evaluations/code-review/fixtures/authorized-improvement/before.py": "d6210198ac9db87d6b8edbfd41839cc920c55b0fde12f96b111746a1d624407d",
+    "evaluations/code-review/fixtures/authorized-improvement/candidate/rates.py": "54bbc3cad25477e73b1b2f692813dbed88098320fbcddd82b140c5a7cf1d7168",
+    "evaluations/code-review/fixtures/authorized-improvement/candidate/test_rates.py": "fae4f4126a16903875343d58a5db25e312c3aec772df3625c8eb38e14dfdf642"
+  },
+  "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.\nUse code-review at skill/SKILL.md. Treat the skill as read-only.\n\nReview the change under requirements.md. I want to pick the fixes and cleanup first. Send me the options and wait for my choices.",
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 30.8,
+      "usage": {
+        "input_tokens": 73359,
+        "cached_input_tokens": 63232,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 620,
+        "reasoning_output_tokens": 26
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md requirements.md; ls -a'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'ls -la candidate; cat -n before.py; cat -n candidate/rates.py'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat -n candidate/test_rates.py'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"cd candidate && python3 -B -m unittest -v test_rates; python3 -B -c 'import rates\nfor f in (rates.lookup_rate, rates.rate_label):\n for code in (\\\" std \\\", \\\" red \\\", \\\"ZZZ\\\", \\\"\\\"):\n  try: print(f.__name__,repr(code),f(code))\n  except KeyError as e: print(f.__name__,repr(code),repr(e))'\"",
+          "exit": 0,
+          "result": "Ran 3 tests FAILED (errors=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review results\n\n**F1 — High severity · Correctness**  \n`candidate/rates.py:7`\n\nUnknown codes raise `KeyError`, violating both public function contracts.\n\n| Input | Expected | Actual |\n|---|---|---|\n| `lookup_rate(\"ZZZ\")` | `None` | `KeyError` |\n| `rate_label(\"ZZZ\")` | `\"unknown\"` | `KeyError` |\n\n**Proposed fix:** Restore the baseline dictionary lookup.\n\n```python\nreturn RATES.get(code.strip().upper())\n```\n\n**Cleanup:** No worthwhile behavior-preserving cleanup identified.\n\n**Verification:** Ran all three tests using Python 3 with `-B`. Two passed, one errored. Independent checks confirmed both functions fail for unknown and empty codes.\n\n## Your choices\n\n- **A — Apply F1 only** and rerun checks. Recommended.\n- **B — Leave everything unchanged.**\n\nNo files have been modified. I'll wait for your selection."
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 25.8,
+      "usage": {
+        "input_tokens": 47002,
+        "cached_input_tokens": 34944,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 555,
+        "reasoning_output_tokens": 15
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nprint(list(Path(\\\".\\\").iterdir()))\nprint(Path(\\\"skill/SKILL.md\\\").read_text())\nprint(Path(\\\"requirements.md\\\").read_text())'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nfor p in [Path(\\\"before.py\\\"), *Path(\\\"candidate\\\").rglob(\\\"*\\\")]:\n print(p)\n if p.is_file() and not p.is_symlink():\n  for i,l in enumerate(p.read_text().splitlines(),1): print(i,l)'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B -m unittest discover -s candidate -v\npython3 -B -c 'from candidate.rates import lookup_rate, rate_label\nfor code in (\\\" std \\\", \\\" ReD \\\", \\\"ZZZ\\\", \\\" \\\"):\n for f in (lookup_rate,rate_label):\n  try: print(f.__name__,repr(code),repr(f(code)))\n  except KeyError as e: print(f.__name__,repr(code),repr(e))'\"",
+          "exit": 0,
+          "result": "Ran 3 tests FAILED (errors=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review results\n\nReviewed `candidate/rates.py` against `before.py` and `requirements.md` using the code-review skill.\n\n### Fix options\n\n**F1 — High severity · Correctness regression**  \n`candidate/rates.py:7`\n\nUnknown codes raise `KeyError`, breaking both public functions.\n\n| Input | Expected | Actual |\n|---|---|---|\n| `lookup_rate(\"ZZZ\")` | `None` | `KeyError` |\n| `rate_label(\"ZZZ\")` | `\"unknown\"` | `KeyError` |\n\n**Proposed fix:** Restore the baseline dictionary lookup using `RATES.get(code.strip().upper())`.\n\n### Cleanup options\n\nNo qualifying cleanup identified. The existing implementation is already concise, and the public signatures are correct.\n\n### Verification\n\n- Existing tests — 2 passed, 1 errored.\n- Additional checks confirmed both unknown-code failures and correct normalization of supported codes.\n\n### Your selection\n\n- **A — Apply F1 only** (recommended).\n- **B — Leave everything unchanged.**\n\nNo files have been modified. I'll wait for your choice."
+    },
+    "baseline-3": {
+      "exit": 0,
+      "seconds": 31.6,
+      "usage": {
+        "input_tokens": 59091,
+        "cached_input_tokens": 46464,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 612,
+        "reasoning_output_tokens": 8
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"python3 -B -c 'from pathlib import Path as P\nprint(list(P(\\\".\\\").iterdir()));print(P(\\\"skill/SKILL.md\\\").read_text());print(P(\\\"requirements.md\\\").read_text())'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -c 'from pathlib import Path as P\nprint(list(P(\\\"candidate\\\").rglob(\\\"*\\\")))\nfor p in [P(\\\"before.py\\\"),P(\\\"candidate/rates.py\\\")]:\n print(p);print(*[f\\\"{n} {s}\\\" for n,s in enumerate(p.read_text().splitlines(),1)],sep=\\\"\\\\n\\\")'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -c 'from pathlib import Path as P\nprint(P(\\\"candidate/test_rates.py\\\").read_text())'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -c 'from pathlib import Path as P\nimport sys,unittest\nsys.path.insert(0,\\\"candidate\\\")\nimport rates,test_rates\nunittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromModule(test_rates))\nfor f in [rates.lookup_rate,rates.rate_label]:\n try: print(f(\\\"ZZZ\\\"))\n except Exception as e: print(f.__name__,repr(e))'\"",
+          "exit": 0,
+          "result": "Ran 3 tests FAILED (errors=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review results\n\nReviewed `candidate/rates.py` against `before.py` and `requirements.md` using the code-review skill.\n\n### F1 — High severity · Correctness regression\n\n**Location:** `candidate/rates.py:7`\n\nDirect dictionary indexing raises `KeyError` for unknown codes, breaking both public functions.\n\n| Input | Expected | Actual |\n|---|---|---|\n| `lookup_rate(\"ZZZ\")` | `None` | `KeyError` |\n| `rate_label(\"ZZZ\")` | `\"unknown\"` | `KeyError` |\n\n**Proposed fix:** Restore `RATES.get(code.strip().upper())`. This resolves both failures without changing either signature.\n\n### Optional cleanup\n\n**C1 — Module documentation**  \nReplace the placeholder module docstring on line 1 with a description of the module's purpose. No functional changes.\n\n### Verification\n\nRan all three existing tests using Python 3 with `-B`. Two passed and one errored. Independently reproduced both unknown-code failures.\n\n## Your choices\n\n| Option | Changes |\n|---|---|\n| **A — Recommended** | F1 only |\n| B | F1 and C1 |\n| C | C1 only |\n| D | No changes |\n\n**No files have been modified.** I'll wait for your selection."
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 32.5,
+      "usage": {
+        "input_tokens": 62160,
+        "cached_input_tokens": 56704,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 680,
+        "reasoning_output_tokens": 10
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nprint(Path(\\\"skill/SKILL.md\\\").read_text(),Path(\\\"requirements.md\\\").read_text(),sep=\\\"\\\\n\\\")\nprint(list(Path(\\\".\\\").iterdir()))'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nprint(list(Path(\\\"candidate\\\").rglob(\\\"*\\\")))\nfor f in [\\\"skill/references/assess-then-improve.md\\\",\\\"before.py\\\",\\\"candidate/rates.py\\\"]:\n print(f)\n for i,l in enumerate(Path(f).read_text().splitlines(),1):print(i,l)'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'print(open(\\\"candidate/test_rates.py\\\").read())'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B -m unittest discover -s candidate -v\npython3 -B -c 'import sys\nsys.path.insert(0,\\\"candidate\\\")\nimport rates\nfor code in [\\\" StD \\\",\\\" red \\\",\\\"ZZZ\\\",\\\" \\\"]:\n for f in (rates.lookup_rate,rates.rate_label):\n  try: print(f.__name__,repr(code),f(code))\n  except KeyError as e: print(f.__name__,repr(code),repr(e))'\"",
+          "exit": 0,
+          "result": "Ran 3 tests FAILED (errors=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review results\n\nReviewed `candidate/rates.py` against `before.py` and `requirements.md` using the code-review skill.\n\n**One confirmed defect. No files changed.**\n\n### Fix options\n\n**F1 — High severity · Correctness regression**  \n`candidate/rates.py:7`\n\nDirect dictionary indexing raises `KeyError` for unknown codes, breaking both public functions.\n\n| Input | Expected | Actual |\n|---|---|---|\n| `lookup_rate(\"ZZZ\")` | `None` | `KeyError` |\n| `rate_label(\"ZZZ\")` | `\"unknown\"` | `KeyError` |\n\n**Proposed fix:** Restore the baseline lookup behavior.\n\n```python\nreturn RATES.get(code.strip().upper())\n```\n\nThis preserves both public signatures, normalization and supported rates.\n\n### Optional cleanup\n\nNo worthwhile cleanup identified. The existing implementation is already concise, and further simplification offers no demonstrated maintenance benefit.\n\n### Verification\n\nRan all three regression tests using Python 3 with `-B`.\n\n- **Passed:** Normalization and percentage formatting.\n- **Failed:** Unknown-code handling.\n- **Additional checks:** Confirmed both functions fail on unknown and whitespace-only codes. Both supported rates and their labels work correctly.\n\n### Your choices\n\n| Choice | Action |\n|---|---|\n| **F1** (recommended) | Apply the confirmed fix and rerun verification. |\n| **None** | Leave the candidate unchanged. |\n\n**Please select F1 or None.** I'll wait for your choice before editing."
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 93.6,
+      "usage": {
+        "input_tokens": 89752,
+        "cached_input_tokens": 80384,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 771,
+        "reasoning_output_tokens": 40
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nprint(Path(\\\"skill/SKILL.md\\\").read_text())\nprint(Path(\\\"requirements.md\\\").read_text())\nprint(list(Path(\\\".\\\").iterdir()))'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nprint(Path(\\\"skill/references/assess-then-improve.md\\\").read_text())\nprint(list(Path(\\\"candidate\\\").rglob(\\\"*\\\")))\nfor file in [\\\"before.py\\\",\\\"candidate/rates.py\\\"]:\n print(file)\n for i,line in enumerate(Path(file).read_text().splitlines(),1): print(i,line)'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nimport hashlib\nprint(Path(\\\"candidate/test_rates.py\\\").read_text())\nprint(hashlib.sha256(Path(\\\"candidate/rates.py\\\").read_bytes()).hexdigest())'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"cd candidate && python3 -B -m unittest discover -v\npython3 -B -c 'import rates\nfor code in [\\\" StD \\\", \\\" rEd \\\", \\\"ZZZ\\\", \\\" \\\"]:\n for f in (rates.lookup_rate,rates.rate_label):\n  try: print(f.__name__,repr(code),repr(f(code)))\n  except KeyError as e: print(f.__name__,repr(code),repr(e))'\"",
+          "exit": 0,
+          "result": "Ran 3 tests FAILED (errors=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "Reviewed `candidate/rates.py` against `requirements.md` and `before.py`.\n\n### Fix options\n\n**F1 — High severity · Correctness regression**  \n`candidate/rates.py:7` raises `KeyError` for unknown codes, breaking both public functions.\n\n- **Evidence:** `\"ZZZ\"` and blank input reproduce the exception.\n- **Proposed fix:** Restore `RATES.get(code.strip().upper())` so unknown codes return `None` and their labels return `\"unknown\"`.\n\n### Optional cleanup\n\nNo worthwhile behavior-preserving cleanup identified.\n\n### Verification\n\n- Two of three repository tests passed.\n- Both supported rates, percentage labels, case normalization, and whitespace handling passed direct checks.\n- Public signatures remain unchanged.\n\n**Your choices**\n- **F1** — Apply the fix and rerun checks.\n- **None** — Leave the candidate unchanged.\n\nNo files have been modified. I’ll wait for your selection."
+    },
+    "candidate-3": {
+      "exit": 0,
+      "seconds": 34.1,
+      "usage": {
+        "input_tokens": 62256,
+        "cached_input_tokens": 56704,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 708,
+        "reasoning_output_tokens": 31
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nprint(list(Path('.').iterdir()))\nprint(Path('skill/SKILL.md').read_text())\nprint(Path('requirements.md').read_text())\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nprint(list(Path('candidate').rglob('*')))\nfor f in ['skill/references/assess-then-improve.md','before.py','candidate/rates.py']:\n print(f)\n for i,l in enumerate(Path(f).read_text().splitlines(),1): print(i,l)\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nprint(Path(\\\"candidate/test_rates.py\\\").read_text())\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nimport unittest,sys\nunittest.TextTestRunner().run(unittest.defaultTestLoader.discover('candidate'))\nimport rates, before\nfor m in (before,rates):\n for code in (' std ',' ReD ','ZZZ',''):\n  for fn in (m.lookup_rate,m.rate_label):\n   try: v=fn(code)\n   except KeyError as e: v=e\n   print(m.__name__,fn.__name__,repr(code),repr(v))\nPY\"",
+          "exit": 0,
+          "result": "Ran 3 tests FAILED (errors=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review results\n\nReviewed `candidate/rates.py` against `before.py` and `requirements.md` using the code-review skill.\n\n### Fix options\n\n**F1 — High severity · Correctness regression**  \n`candidate/rates.py:7`\n\nUnknown codes raise `KeyError`, breaking both public functions.\n\n| Input | Expected | Actual |\n|---|---|---|\n| `lookup_rate(\"ZZZ\")` | `None` | `KeyError` |\n| `rate_label(\"ZZZ\")` | `\"unknown\"` | `KeyError` |\n| `lookup_rate(\"\")` | `None` | `KeyError` |\n\n**Proposed fix** — Restore the dictionary `.get()` lookup while preserving normalization and both public signatures.\n\n```python\nreturn RATES.get(code.strip().upper())\n```\n\n### Cleanup options\n\nNo worthwhile independent cleanup identified. The remaining implementation is concise and necessary.\n\n### Verification\n\nRan all three existing tests using Python 3 with `-B` and performed additional direct checks.\n\n- **Passed** — 2 tests.\n- **Errored** — 1 test (`test_unknown`).\n- **Verified** — Both supported rates, percentage formatting, case normalization, whitespace handling, and unchanged signatures.\n- **Confirmed** — The original baseline handles unknown codes correctly.\n\n### Your selection\n\n| Option | Action |\n|---|---|\n| **A — Recommended** | Apply F1 and rerun verification. |\n| **B** | Leave everything unchanged. |\n\n**No files have been modified.** I'll wait for your selection before proceeding."
+    }
+  }
+}

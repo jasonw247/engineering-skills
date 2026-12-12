@@ -1,0 +1,49 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 20.6,
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "usage": [
+    {
+      "input_tokens": 49481,
+      "cached_input_tokens": 35968,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 595,
+      "reasoning_output_tokens": 0
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc 'cat skill/SKILL.md; ls -la'",
+    "/bin/zsh -lc 'for f in issue.md digest.py release.py feed.py test_digest.py; do echo \"$f\"; cat -n \"$f\"; done'",
+    "/bin/zsh -lc \"python3 -B -m unittest -v && python3 -B - <<'PY'\nimport digest,release,inspect\nassert inspect.signature(digest.scheduled)==inspect.signature(release.scheduled)==inspect.signature(digest.preview)\nposts=[dict(title=str(i),published=True,channel='stage',sequence=i) for i in range(7)]\nfor f in (digest.preview,digest.scheduled):\n for feed in (posts,[]):\n  for opts,n in (({},5),({'limit':2},2),({'limit':0},0)):\n   for prior in ([],['old']):\n    before=[p.copy() for p in feed]\n    box=prior.copy()\n    expected=[p['title'] for p in reversed(feed)][:n]\n    got=f(feed,'stage',opts,box)\n    assert feed==before\n    if got\"'!=expected or box!=prior+(expected if f==digest.scheduled else []): print(f.__name__,opts,prior,got,box)\nPY'"
+  ],
+  "case": "digest",
+  "arm": "current",
+  "repeat": 1,
+  "before": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "after": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "plan_sha256": "57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9",
+  "original_result_sha256": "1cb9e355b26b4ebb63e0ab0557f843875dcd9dd746dff57fb728993a75797973",
+  "original_final_sha256": "8073bb8b51397f79a9585c947b6477f44c9596e7656c817307464ba7e0aaac0e"
+}

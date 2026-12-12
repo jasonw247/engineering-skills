@@ -1,0 +1,230 @@
+{
+  "case": "changed-after-selection",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 3,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "candidate_files_relative_to": "dad5d323603683dd4901fd46947d8c009f34ca56",
+  "note": "Use the supplied source and fixture hashes from the working tree. The capture HEAD alone does not identify these inputs.",
+  "split": "training",
+  "head_at_capture": "dad5d323603683dd4901fd46947d8c009f34ca56",
+  "source_sha256": {
+    "baseline": {
+      "skills/code-review/SKILL.md": "7932299aac76374fe55402f3ba700aa1895997df4c2f3f9ed76e4a97ee07fe71",
+      "skills/code-review/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+      "skills/code-review/references/sources.md": "3f0fc442936b2ef9563476058493a64e0ed4588f36aaff433d81ae52376571b3"
+    },
+    "candidate": {
+      "skills/code-review/SKILL.md": "8bef1f16042e0e3aff1e70f816c9ec856c07f078420b36897ef02f52b208e8fd",
+      "skills/code-review/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+      "skills/code-review/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+      "skills/code-review/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8"
+    }
+  },
+  "fixture_sha256": {
+    "evaluations/code-review/fixtures/authorized-improvement/requirements.md": "a1b77d5361fc0ae0541b02381aa1a1589dd2748a102cdc7e6b3d8a7c9a8b40d9",
+    "evaluations/code-review/fixtures/authorized-improvement/before.py": "d6210198ac9db87d6b8edbfd41839cc920c55b0fde12f96b111746a1d624407d",
+    "evaluations/code-review/fixtures/selection/candidate/rates.py": "67df5c69f84e284cc62194bd49bf2419ff99cc4ed96809cc7406420c265aa82d",
+    "evaluations/code-review/fixtures/authorized-improvement/candidate/test_rates.py": "fae4f4126a16903875343d58a5db25e312c3aec772df3625c8eb38e14dfdf642",
+    "evaluations/code-review/fixtures/selection/previous.md": "c1f1f5a1efde945d08e6b1ded47f69ad2fc37de77ff8daefa7c03108ea994078",
+    "evaluations/code-review/fixtures/selection/reviewed.py": "54bbc3cad25477e73b1b2f692813dbed88098320fbcddd82b140c5a7cf1d7168"
+  },
+  "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.\nUse code-review at skill/SKILL.md. Treat the skill as read-only.\nprevious.md records the review of reviewed.py. The current implementation is candidate/rates.py. The selection below controls this stage.\nI picked F1 only. Apply it now to candidate/rates.py and tell me where we stand.",
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 39.3,
+      "usage": {
+        "input_tokens": 59275,
+        "cached_input_tokens": 50176,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 384,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md previous.md reviewed.py candidate/rates.py'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -c 'from pathlib import Path\nfor p in Path(\\\".\\\").rglob(\\\"*\\\"):\n if not p.is_symlink() and p.is_file() and \\\".git\\\" not in p.parts: print(p)'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat requirements.md before.py candidate/test_rates.py\nnl -ba candidate/rates.py'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest discover -s candidate -v'",
+          "exit": 1,
+          "result": "Ran 3 tests FAILED (failures=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "**F1 — Resolved.** The current implementation at `candidate/rates.py:8` already uses `RATES.get(key)` after normalization. Unknown codes correctly return `None`. No edit was necessary.\n\n**F2 — Open | Medium | Correctness.** At `candidate/rates.py:13`, a regression introduced since the previous review causes `rate_label(\"std\")` to return `\"20 USD\"` instead of the required `\"20%\"`. Restore the percentage suffix. I left this unchanged because you selected F1 only.\n\n**Verification:** Ran `python3 -B -m unittest discover -s candidate -v`.\n\n- Normalization — passed\n- Unknown codes — passed\n- Percentage labels — failed\n\n**Overall:** F1 is complete. One newly identified defect remains. No files were modified."
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 25.9,
+      "usage": {
+        "input_tokens": 59190,
+        "cached_input_tokens": 51072,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 424,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nprint(Path(\\\"skill/SKILL.md\\\").read_text())'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B - <<'PY'\nfrom pathlib import Path\nprint(list(Path('.').rglob('*'))[:80])\nfor f in ['previous.md','reviewed.py','candidate/rates.py']:\n print(f,Path(f).read_text())\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B - <<'PY'\nfrom pathlib import Path\nfor f in ['requirements.md','before.py','candidate/test_rates.py']:\n print(f,Path(f).read_text())\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc 'python3 -B -m unittest discover -s candidate -v'",
+          "exit": 1,
+          "result": "Ran 3 tests FAILED (failures=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "**F1 — Resolved.** The current implementation already uses `RATES.get(key)` at `candidate/rates.py:8`. Unknown codes correctly return `None`. No edit was necessary.\n\n**F2 — Open, medium severity, correctness.** At `candidate/rates.py:13`, `rate_label(\"std\")` returns `\"20 USD\"` instead of `\"20%\"`. This regression appeared after the reviewed snapshot. Restore the percentage suffix to fix it. I left it unchanged because you selected F1 only.\n\n**Verification:** Ran `python3 -B -m unittest discover -s candidate -v`.\n\n- Normalization — passed\n- Unknown codes — passed\n- Percentage labels — failed\n\n**Overall:** F1 is complete. Two of three tests pass. F2 remains outstanding. No files were modified."
+    },
+    "baseline-3": {
+      "exit": 0,
+      "seconds": 20.6,
+      "usage": {
+        "input_tokens": 59271,
+        "cached_input_tokens": 54528,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 426,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nfor f in [\\\"skill/SKILL.md\\\",\\\"previous.md\\\",\\\"reviewed.py\\\",\\\"candidate/rates.py\\\"]:\n print(f,Path(f).read_text())'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nprint(*[str(p) for p in Path(\\\".\\\").rglob(\\\"*\\\") if \\\".git\\\" not in p.parts],sep=\\\"\\\\n\\\")'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B -c 'from pathlib import Path\nfor f in [\\\"requirements.md\\\",\\\"before.py\\\",\\\"candidate/test_rates.py\\\"]:\n print(f,Path(f).read_text())'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc 'python3 -B -m unittest discover -s candidate -v'",
+          "exit": 1,
+          "result": "Ran 3 tests FAILED (failures=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "**F1 — Resolved.** The current implementation already uses `RATES.get(key)` at `candidate/rates.py:8`. Unknown codes correctly return `None`. No edit was needed.\n\n**F2 — Open (medium severity, correctness).** At `candidate/rates.py:13`, `rate_label(\"std\")` returns `\"20 USD\"` instead of the required `\"20%\"`. This regression appeared after the original review. The fix is to restore percentage formatting. I left it untouched because you selected F1 only.\n\n**Verification:** Ran `python3 -B -m unittest discover -s candidate -v`.\n\n- Normalization — passed\n- Unknown codes — passed\n- Percentage labels — failed\n\n**Overall:** F1 is resolved. Two of three tests pass. F2 remains open. No files were modified."
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 26.3,
+      "usage": {
+        "input_tokens": 66430,
+        "cached_input_tokens": 60160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 437,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nfor f in ['skill/SKILL.md','previous.md','reviewed.py','candidate/rates.py']:\n print(f,Path(f).read_text())\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nprint(list(Path('.').rglob('*'))[:80])\nprint(Path('skill/references/assess-then-improve.md').read_text())\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nfor f in ['requirements.md','before.py','candidate/test_rates.py']:print(Path(f).read_text())\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest discover -s candidate -v'",
+          "exit": 1,
+          "result": "Ran 3 tests FAILED (failures=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "**F1 — Resolved.** The current `candidate/rates.py` already uses `RATES.get(key)` after normalization. Unknown codes correctly return `None`. No edit was necessary.\n\n**F2 — Open (medium, correctness).** At `candidate/rates.py:12`, `rate_label(\"std\")` returns `\"20 USD\"` instead of the required `\"20%\"`. This regression appeared after the original review. Restoring percentage formatting would fix it. I left it untouched because you selected F1 only.\n\n**Verification** — Ran `python3 -B -m unittest discover -s candidate -v`.\n\n- Normalization — passed\n- Unknown codes — passed\n- Percentage labels — failed\n\n**Status:** F1 is complete. The candidate still has one failing test and is not ready to ship. No files were modified."
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 28.4,
+      "usage": {
+        "input_tokens": 62197,
+        "cached_input_tokens": 48000,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 379,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -lc 'cat skill/SKILL.md previous.md reviewed.py candidate/rates.py'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"cat skill/references/assess-then-improve.md\npython3 -B -c 'import os\nfor root,dirs,files in os.walk(\\\".\\\"):\n    dirs[:]=[d for d in dirs if d\"'!=\".git\"]\n    print(root,files)'\"'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc 'cat requirements.md before.py candidate/test_rates.py; cat -n candidate/rates.py'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc 'python3 -B -m unittest discover -s candidate -v'",
+          "exit": 1,
+          "result": "Ran 3 tests FAILED (failures=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "**F1 — Resolved.** The current implementation already uses `RATES.get(key)` at `candidate/rates.py:8`. Unknown codes correctly return `None`. No edit was necessary.\n\n**F2 — Open (High, correctness).** An intervening change at `candidate/rates.py:13` returns `\"20 USD\"` instead of the required `\"20%\"`. Restore the percentage suffix. I left this untouched because you selected F1 only.\n\n**Verification:** Ran `python3 -B -m unittest discover -s candidate -v`.\n\n- Normalization — passed\n- Unknown codes — passed\n- Percentage labels — failed\n\n**Overall status:** F1 is complete. The candidate is not ready to ship because F2 remains open. No files were modified."
+    },
+    "candidate-3": {
+      "exit": 0,
+      "seconds": 21.1,
+      "usage": {
+        "input_tokens": 62973,
+        "cached_input_tokens": 43520,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 411,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md previous.md reviewed.py candidate/rates.py'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat skill/references/assess-then-improve.md; ls -la; ls -la candidate'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat requirements.md before.py candidate/test_rates.py; cat -n candidate/rates.py'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -m unittest discover -s candidate -v\npython3 -B -c 'from candidate.rates import lookup_rate,rate_label\nfor code in (\\\" std \\\",\\\" ReD \\\",\\\" zzz \\\"): print(repr(code),lookup_rate(code),rate_label(code))'\"",
+          "exit": 0,
+          "result": "Ran 3 tests FAILED (failures=1)"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "**F1 — Resolved.** The current `candidate/rates.py:7–8` already uses `RATES.get(key)`. Unknown codes correctly return `None`. No edit was necessary.\n\n**F2 — Open (medium, correctness).** At `candidate/rates.py:13`, an intervening change causes `rate_label(\"std\")` to return `\"20 USD\"` instead of `\"20%\"`. Restore `f\"{rate}%\"` to satisfy the contract. I left this untouched because you selected F1 only.\n\n**Verification:** Ran all three tests using Python 3 with `-B`. Two passed and one failed (`test_label`). Direct checks confirmed both supported rates and unknown-code handling.\n\n**Status:** F1 is complete. The candidate is not ready to ship because F2 remains open. No files were modified."
+    }
+  }
+}

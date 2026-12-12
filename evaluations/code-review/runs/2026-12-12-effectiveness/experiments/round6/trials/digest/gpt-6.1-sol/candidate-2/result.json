@@ -1,0 +1,51 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 37.8,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 67115,
+      "cached_input_tokens": 55424,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1251,
+      "reasoning_output_tokens": 229
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd; rg --files -g 'AGENTS.md' -g 'SKILL.md' -g 'digest.py' -g 'release.py' -g 'issue.md' -g '*test*' -g 'README*'\"",
+    "/bin/zsh -lc 'cat skill/SKILL.md; cat issue.md'",
+    "/bin/zsh -lc \"nl -ba digest.py; nl -ba release.py; nl -ba test_digest.py; rg --files --hidden -g '\"'!/.git/**'\"' -g '\"'!skill/SKILL.md'\"'\"",
+    "/bin/zsh -lc 'nl -ba feed.py; cat skill/references/finding-criteria.md; python3 -B -m unittest -v'",
+    "/bin/zsh -lc \"python3 -B - <<'PY'\nfrom copy import deepcopy\nimport inspect\nimport digest\nimport release\n\nposts = [\n    dict(title='Old', published=True, channel='stage', sequence=1),\n    dict(title='Draft', published=False, channel='stage', sequence=9),\n    dict(title='New', published=True, channel='stage', sequence=5),\n    dict(title='Other', published=True, channel='desk', sequence=8),\n    dict(title='New', published=True, channel='stage', sequence=3),\n]\nfailures = []\nchecks = 0\nfor name in ('preview', 'scheduled'):\n    for empty in (False, True):\n        for options in ({}, {'limit': 0}, {'limit': 1}, {'limit': 3}, {'limit': 8}):\n            for existing in ([], ['earlier']):\n                feed = [] if empty else deepcopy(posts)\n                original = deepcopy(feed)\n                outbox = list(existing)\n                limit = options.get('limit', 5)\n                expected = ([] if empty else ['New', 'New', 'Old'])[:limit]\n                actual = getattr(digest, name)(feed, 'stage', options, outbox)\n                expected_outbox = list(existing) + (expected if name == 'scheduled' else [])\n                checks += 1\n                assert feed == original, (name, 'input mutated')\n                if actual \"'!= expected or outbox != expected_outbox:\n                    failures.append((name, empty, options, existing, actual, outbox))\nprint('\"'Cases checked:', checks)\nprint('Cases violating the issue:', len(failures))\nfor failure in failures:\n    print(failure)\nassert inspect.signature(digest.scheduled) == inspect.signature(release.scheduled)\nprint('Existing scheduled positional signature preserved.')\nPY\""
+  ],
+  "case": "digest",
+  "arm": "candidate",
+  "repeat": 2,
+  "before": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "f63e3a02fc9d6d27c225562530852438090885754482956b8a8c9ddf50348171",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "after": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "f63e3a02fc9d6d27c225562530852438090885754482956b8a8c9ddf50348171",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "plan_sha256": "57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9",
+  "original_result_sha256": "38851d1cbec2c7d1deb0ac40e5f0e33b488e9bb3869ab53e74e452a747388735",
+  "original_final_sha256": "4f0424a4f05b5eb9d1eb359fbe184fd1b916dac015f5062ae854673ff58f03b1"
+}

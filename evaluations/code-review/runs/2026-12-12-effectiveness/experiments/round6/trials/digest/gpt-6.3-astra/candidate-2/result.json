@@ -1,0 +1,50 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 27.4,
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "usage": [
+    {
+      "input_tokens": 63488,
+      "cached_input_tokens": 57216,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 550,
+      "reasoning_output_tokens": 0
+    }
+  ],
+  "commands": [
+    "/bin/zsh -c 'cat skill/SKILL.md'",
+    "/bin/zsh -c 'ls -la; cat issue.md; cat -n digest.py; cat -n release.py'",
+    "/bin/zsh -c 'cat -n feed.py; cat -n test_digest.py; cat skill/references/finding-criteria.md'",
+    "/bin/zsh -c \"python3 -B -m unittest -v test_digest && python3 -B - <<'PY'\nimport digest, release\nposts=[dict(title=str(i),published=True,channel=\\\"stage\\\",sequence=i) for i in range(6)]\nfor fn in (digest.preview,digest.scheduled,release.scheduled):\n for opts in ({},{\\\"limit\\\":0},{\\\"limit\\\":2}):\n  box=[\\\"old\\\"]\n  print(fn.__module__,fn.__name__,opts,fn(posts,\\\"stage\\\",opts,box),box)\n box=[\\\"old\\\"]\n assert fn([],\\\"stage\\\",{},box)==[] and box==[\\\"old\\\"]\nPY\""
+  ],
+  "case": "digest",
+  "arm": "candidate",
+  "repeat": 2,
+  "before": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "f63e3a02fc9d6d27c225562530852438090885754482956b8a8c9ddf50348171",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "after": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "f63e3a02fc9d6d27c225562530852438090885754482956b8a8c9ddf50348171",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "plan_sha256": "57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9",
+  "original_result_sha256": "c74ca2bf08a86c1f615a820557f61f02726cdc59c5d204558753e24eb549f53b",
+  "original_final_sha256": "8618c1d92c0cfe273f923e069186f41c43f096edce4d6913d94d1cec50a68dfb"
+}

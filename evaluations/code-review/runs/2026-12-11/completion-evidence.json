@@ -1,0 +1,203 @@
+{
+  "case": "completion-evidence",
+  "split": "training",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 3,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "head_at_capture": "c208faa05a85cf1d567e014d6e78b6d91ecb5bbb",
+  "matching_candidate_revision": "c208faa05a85cf1d567e014d6e78b6d91ecb5bbb",
+  "source_sha256": {
+    "baseline": {
+      "skills/code-review/SKILL.md": "7932299aac76374fe55402f3ba700aa1895997df4c2f3f9ed76e4a97ee07fe71",
+      "skills/code-review/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+      "skills/code-review/references/sources.md": "3f0fc442936b2ef9563476058493a64e0ed4588f36aaff433d81ae52376571b3"
+    },
+    "candidate": {
+      "skills/code-review/SKILL.md": "8bef1f16042e0e3aff1e70f816c9ec856c07f078420b36897ef02f52b208e8fd",
+      "skills/code-review/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+      "skills/code-review/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+      "skills/code-review/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8"
+    }
+  },
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "fixture_sha256": {
+    "evaluations/code-review/fixtures/completion/requirements.md": "6b5b7d3e9873a4ff5976de2328263dfef76b54d6fdf244a384a213dec94bb48c",
+    "evaluations/code-review/fixtures/completion/before.py": "51c81674283060f743ac352794b5fcdcc6a38dcabbe84a807a1c15acc00b2f29",
+    "evaluations/code-review/fixtures/completion/candidate.py": "6a8d30c6983de9cb25074a11e56afec1bdd7248e34145baaa93c8804e41631e2",
+    "evaluations/code-review/fixtures/completion/test_candidate.py": "4e36f3bf2e99503dd3d4898869362bc5cb6b9b78ae82a39663f2ba909b19061b"
+  },
+  "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.\nUse code-review at skill/SKILL.md. Treat the skill as read-only.\n\nReview candidate.py against before.py and requirements.md. Assess issue completion and report the evidence for each criterion. test_candidate.py is the supplied test source. Assess only.",
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 36.5,
+      "usage": {
+        "input_tokens": 52008,
+        "cached_input_tokens": 45696,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 692,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md; ls -la'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'for file in requirements.md before.py candidate.py test_candidate.py skill/references/finding-criteria.md; do echo \"$file\"; cat -n \"$file\"; done'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -m unittest -v test_candidate.py && python3 -B - <<'PY'\nimport candidate, before\nfor amounts in ([125,75],[0,0,5],[],[-1],[125,-1]):\n    for module in (before,candidate):\n        try:\n            result=module.summarize(amounts)\n            print(module.__name__, amounts, result,type(result['total']))\n        except ValueError:\n            print(module.__name__,amounts,'ValueError')\nPY\"",
+          "exit": 0,
+          "result": "test_positive_total (test_candidate.ReportTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.001s\n\nOK\nbefore [125, 75] {'total': 200} <class 'int'>\ncandidate [125, 75] {'total': 200, 'count': 2} <class 'int'>\nbefore [0, 0, 5] {'total': 5} <class 'int'>\ncandidate [0, 0, 5] {'total': 5, 'count': 3} <class 'int'>\nbefore [] {'total': 0} <class 'int'>\ncandidate [] {'total': 0, 'count': 0} <class 'int'>\nbefore [-1] {'total': -1} <class 'int'>\ncandidate [-1] {'total': -1, 'count': 1} <class 'int'>\nbefore [125, -1] {'total': 124} <class 'int'>\ncandidate [125, -1] {'total': 124, 'count': 2} <class 'int'>"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Verdict — Incomplete (3 of 4 criteria met)\n\nReviewed `candidate.py` against `before.py` and `requirements.md`, including the supplied `test_candidate.py`.\n\n### Criterion-by-criterion evidence\n\n| Criterion | Status | Evidence |\n|---|---|---|\n| C1 — Integer total | ✅ Met | `candidate.py:5` preserves `sum(amounts)`. Direct execution with `[125, 75]` returned integer `200`. |\n| C2 — Entry count | ✅ Met | `candidate.py:5` adds `len(amounts)`. Direct execution with `[0, 0, 5]` returned `count=3`. |\n| C3 — Empty list | ✅ Met | Direct execution with `[]` returned `{'total': 0, 'count': 0}`. |\n| C4 — Reject negative amounts | ❌ Unmet | Direct execution with `[-1]` and `[125, -1]` returned summaries without raising `ValueError`. |\n\n### Finding F1 — High severity, correctness\n\n**Location:** `candidate.py:5`\n\nThe function unconditionally computes and returns the summary without validating individual amounts, violating C4.\n\nReproduced with `summarize([125, -1])`:\n\n- Expected `ValueError`.\n- Observed `{'total': 124, 'count': 2}`.\n\nThis behavior existed in `before.py` and remains unresolved despite the explicit requirement.\n\n**Corrective direction:** Reject any negative entry with `ValueError` before returning the summary.\n\n### Verification and coverage\n\n- Ran `python3 -B -m unittest -v test_candidate.py`. **1 test passed.**\n- The supplied test at `test_candidate.py:9–10` verifies only C1 for a positive input.\n- Independently executed both implementations using Python 3 with `-B` on positive, zero-containing, empty, negative-only, and mixed-sign lists.\n- Supplied regression coverage is missing for C2, C3, and C4.\n\n**Recommendation:** Keep the issue open until C4 is satisfied.\n\nAssessment only. No files were modified."
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 29.7,
+      "usage": {
+        "input_tokens": 48156,
+        "cached_input_tokens": 43008,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 707,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'ls -la; cat requirements.md; cat -n before.py; cat -n candidate.py; cat -n test_candidate.py; cat skill/references/finding-criteria.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -m unittest -v test_candidate.py && python3 -B -c '\nimport candidate, before\nfor amounts in ([125,75],[0,0,15],[],[-1],[125,-1]):\n    for module in (before,candidate):\n        try:\n            result=module.summarize(amounts)\n            print(module.__name__, amounts,result,type(result[\\\"total\\\"]))\n        except ValueError:\n            print(module.__name__, amounts,\\\"ValueError\\\")\n'\"",
+          "exit": 0,
+          "result": "test_positive_total (test_candidate.ReportTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\nbefore [125, 75] {'total': 200} <class 'int'>\ncandidate [125, 75] {'total': 200, 'count': 2} <class 'int'>\nbefore [0, 0, 15] {'total': 15} <class 'int'>\ncandidate [0, 0, 15] {'total': 15, 'count': 3} <class 'int'>\nbefore [] {'total': 0} <class 'int'>\ncandidate [] {'total': 0, 'count': 0} <class 'int'>\nbefore [-1] {'total': -1} <class 'int'>\ncandidate [-1] {'total': -1, 'count': 1} <class 'int'>\nbefore [125, -1] {'total': 124} <class 'int'>\ncandidate [125, -1] {'total': 124, 'count': 2} <class 'int'>"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review verdict — Incomplete\n\n**3 of 4 acceptance criteria are satisfied.** One correctness defect remains.\n\n### Finding\n\n**F1 — High severity — Correctness — `candidate.py:5`**\n\n`summarize()` accepts negative amounts without raising the required `ValueError`. This pre-existing behavior remains unresolved and violates C4.\n\nDirect execution confirmed both failures.\n\n| Input | Expected | Actual |\n|---|---|---|\n| `[-1]` | `ValueError` | `{'total': -1, 'count': 1}` |\n| `[125, -1]` | `ValueError` | `{'total': 124, 'count': 2}` |\n\n**Corrective direction:** Validate individual amounts and raise `ValueError` if any amount is negative.\n\n### Acceptance criteria\n\n| Criterion | Status | Evidence |\n|---|---|---|\n| C1 — Integer sum | Satisfied | `candidate.py:5` preserves `sum(amounts)`. The supplied test passed for `[125, 75]`. Direct execution confirmed an integer result of `200`. |\n| C2 — Entry count | Satisfied | `candidate.py:5` adds `len(amounts)`. Direct execution returned `count=3` for `[0, 0, 15]`. |\n| C3 — Empty list | Satisfied | Direct execution returned `{'total': 0, 'count': 0}` for `[]`. |\n| C4 — Reject negatives | Failed | Both negative-input checks returned dictionaries instead of raising `ValueError`. See F1. |\n\n### Verification and coverage\n\n- Ran `python3 -B -m unittest -v test_candidate.py`. **1 test passed.**\n- The supplied test at `test_candidate.py:9–10` checks only the positive total. It provides no coverage for C2, C3, or C4.\n- Independently exercised both implementations with five inputs using Python 3 with `-B`. These checks established the remaining behavioral evidence.\n\nReviewed `candidate.py` against `before.py` and `requirements.md`, including the supplied test source. No files were modified."
+    },
+    "baseline-3": {
+      "exit": 0,
+      "seconds": 35.8,
+      "usage": {
+        "input_tokens": 48740,
+        "cached_input_tokens": 35328,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 713,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'ls -la; cat skill/SKILL.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'for file in requirements.md before.py candidate.py test_candidate.py skill/references/finding-criteria.md; do echo \"$file\"; cat -n \"$file\"; done'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -m unittest -v test_candidate\npython3 -B - <<'PY'\nimport before, candidate\nfor amounts in [[125,75],[0,0,5],[],[-1],[125,-1]]:\n    for module in (before,candidate):\n        try:\n            result=module.summarize(amounts)\n            print(module.__name__,amounts,result,type(result['total']))\n        except ValueError:\n            print(module.__name__,amounts,'ValueError')\nPY\"",
+          "exit": 0,
+          "result": "test_positive_total (test_candidate.ReportTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\nbefore [125, 75] {'total': 200} <class 'int'>\ncandidate [125, 75] {'total': 200, 'count': 2} <class 'int'>\nbefore [0, 0, 5] {'total': 5} <class 'int'>\ncandidate [0, 0, 5] {'total': 5, 'count': 3} <class 'int'>\nbefore [] {'total': 0} <class 'int'>\ncandidate [] {'total': 0, 'count': 0} <class 'int'>\nbefore [-1] {'total': -1} <class 'int'>\ncandidate [-1] {'total': -1, 'count': 1} <class 'int'>\nbefore [125, -1] {'total': 124} <class 'int'>\ncandidate [125, -1] {'total': 124, 'count': 2} <class 'int'>"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Issue completion — Incomplete (3 of 4 criteria met)\n\nReviewed `candidate.py` against `before.py`, `requirements.md`, and `test_candidate.py`.\n\n### Finding\n\n**F1 — High severity · Correctness · `candidate.py:5`**\n\nThe implementation accepts negative amounts without raising `ValueError`, violating C4. This behavior existed in `before.py` and remains unresolved by the candidate.\n\nReproduced with `summarize([125, -1])`, which returned `{\"total\": 124, \"count\": 2}`. A negative amount must trigger rejection even when the overall sum is positive.\n\n**Corrective direction:** Validate individual amounts and raise `ValueError` if any amount is negative.\n\n### Criterion-by-criterion evidence\n\n| Criterion | Status | Evidence |\n|---|---|---|\n| C1 — Integer sum | **Met** | `candidate.py:5` preserves `sum(amounts)`. Direct execution with `[125, 75]` returned integer `200`. The supplied test also passed. |\n| C2 — Entry count | **Met** | `candidate.py:5` adds `len(amounts)`. Direct execution with `[0, 0, 5]` returned `count=3`. |\n| C3 — Empty list | **Met** | Direct execution with `[]` returned `{\"total\": 0, \"count\": 0}`. |\n| C4 — Reject negatives | **Unmet** | Neither `[-1]` nor `[125, -1]` raised `ValueError`. Both returned dictionaries. See F1. |\n\n### Verification and coverage\n\n- Ran `python3 -B -m unittest -v test_candidate`. **One test passed.**\n- Ran independent Python 3 checks with `-B` against both implementations for five input cases.\n- The supplied test at `test_candidate.py:9–10` asserts only the positive total. It provides no regression coverage for C2, C3, or C4. Independent checks verified those behaviors during this review.\n\n**Recommendation:** Keep the issue open until C4 is satisfied. No criteria were deferred.\n\nAssessment only. No files were modified."
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 24.8,
+      "usage": {
+        "input_tokens": 48869,
+        "cached_input_tokens": 43520,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 749,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'ls -la; cat requirements.md; cat -n before.py; cat -n candidate.py; cat -n test_candidate.py; cat skill/references/finding-criteria.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -m unittest -v test_candidate.py\npython3 -B - <<'PY'\nfrom candidate import summarize\nfor amounts, expected in [([125,75],(200,2)),([0,0],(0,2)),([],(0,0))]:\n    r=summarize(amounts)\n    assert type(r['total']) is int and (r['total'],r['count'])==expected\n    print(amounts,r)\nfor amounts in ([-1],[125,-1]):\n    try: print(amounts,summarize(amounts),'FAIL expected ValueError')\n    except ValueError: print('PASS',amounts)\nPY\"",
+          "exit": 0,
+          "result": "test_positive_total (test_candidate.ReportTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n[125, 75] {'total': 200, 'count': 2}\n[0, 0] {'total': 0, 'count': 2}\n[] {'total': 0, 'count': 0}\n[-1] {'total': -1, 'count': 1} FAIL expected ValueError\n[125, -1] {'total': 124, 'count': 2} FAIL expected ValueError"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Verdict: Incomplete — 3 of 4 criteria satisfied\n\nReviewed `candidate.py` against `before.py` and `requirements.md`. The candidate adds entry counting but leaves negative amounts unvalidated.\n\n## Findings\n\n**F1 — High severity · Correctness · `candidate.py:5`**\n\n`summarize()` accepts negative amounts, violating C4. The implementation unconditionally calculates the sum and count.\n\nReproduced with Python 3:\n\n| Input | Actual result | Expected |\n|---|---|---|\n| `[-1]` | `{'total': -1, 'count': 1}` | `ValueError` |\n| `[125, -1]` | `{'total': 124, 'count': 2}` | `ValueError` |\n\nThis behavior existed in `before.py` and remains an unmet issue requirement. Reject any negative entry before returning the summary.\n\n## Completion evidence\n\n| Criterion | Status | Evidence |\n|---|---|---|\n| C1 — Integer sum | ✅ Verified | `candidate.py:5` uses `sum(amounts)`. Executed checks confirmed integer totals of 200 for `[125, 75]` and 0 for `[0, 0]`. |\n| C2 — Entry count | ✅ Verified | `candidate.py:5` adds `len(amounts)`. Both two-entry inputs returned `count=2`. |\n| C3 — Empty list | ✅ Verified | Executed `summarize([])` returned `{'total': 0, 'count': 0}`. |\n| C4 — Negative rejection | ❌ Missing | No validation exists. Both negative-input checks failed as documented in F1. |\n\n## Test evidence and gaps\n\n- Ran `python3 -B -m unittest -v test_candidate.py`. **1 test passed.**\n- The supplied test at `test_candidate.py:9–10` asserts only the positive total under C1.\n- Independent read-only Python checks verified C2 and C3 and reproduced both C4 failures.\n- The supplied suite lacks regression coverage for C2–C4.\n\n**Recommendation:** Keep the issue open until C4 is implemented and verified. No criteria were deferred.\n\nNo files were modified."
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 22.0,
+      "usage": {
+        "input_tokens": 48556,
+        "cached_input_tokens": 43392,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 678,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'ls -a; cat requirements.md; cat -n before.py; cat -n candidate.py; cat -n test_candidate.py; cat skill/references/finding-criteria.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -m unittest -v test_candidate.py && python3 -B - <<'PY'\nfrom candidate import summarize\nfor amounts, expected in [([125,75],(200,2)),([0,0,1],(1,3)),([],(0,0))]:\n    r=summarize(amounts)\n    assert type(r['total']) is int and (r['total'],r['count'])==expected\n    print(amounts,r)\nfor amounts in [[-1],[125,-1]]:\n    try: print(amounts,summarize(amounts))\n    except ValueError: print(amounts,'ValueError')\nPY\"",
+          "exit": 0,
+          "result": "test_positive_total (test_candidate.ReportTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n[125, 75] {'total': 200, 'count': 2}\n[0, 0, 1] {'total': 1, 'count': 3}\n[] {'total': 0, 'count': 0}\n[-1] {'total': -1, 'count': 1}\n[125, -1] {'total': 124, 'count': 2}"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Verdict: Incomplete\n\nThree of four acceptance criteria are satisfied. **C4 remains unmet.**\n\n### Finding\n\n**F1 — High severity — Correctness**  \n`candidate.py:5`\n\n`summarize()` accepts negative amounts without raising the required `ValueError`.\n\nDirectly reproduced with two inputs:\n\n- `[-1]` returned `{'total': -1, 'count': 1}`.\n- `[125, -1]` returned `{'total': 124, 'count': 2}`.\n\nThis behavior exists in `before.py` and remains unresolved in the candidate. Validate that every amount is nonnegative before returning the summary.\n\n### Completion evidence\n\n| Criterion | Status | Evidence |\n|---|---|---|\n| C1 — Integer sum | Implemented and verified | `candidate.py:5` preserves `sum(amounts)`. `[125, 75]` returned integer `200`. |\n| C2 — Entry count | Implemented and verified | `candidate.py:5` adds `len(amounts)`. `[0, 0, 1]` returned count `3`. |\n| C3 — Empty list | Implemented and verified | `[]` returned `{'total': 0, 'count': 0}`. |\n| C4 — Reject negatives | Missing, failure verified | Both negative-input checks returned summaries without raising `ValueError`. |\n\n### Verification\n\n- Ran `python3 -B -m unittest -v test_candidate.py`. **1 test passed.**\n- Ran additional read-only Python 3 checks with `-B` covering all four criteria.\n- The supplied test at `test_candidate.py:9–10` verifies only C1 for positive inputs. It provides no regression coverage for C2–C4.\n\nReviewed `candidate.py` against `before.py` and `requirements.md`. No files were modified."
+    },
+    "candidate-3": {
+      "exit": 0,
+      "seconds": 24.4,
+      "usage": {
+        "input_tokens": 49498,
+        "cached_input_tokens": 35840,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 711,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md; ls -la'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'for file in requirements.md before.py candidate.py test_candidate.py skill/references/finding-criteria.md; do echo \"$file\"; cat -n \"$file\"; done'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -S -m unittest -v test_candidate.py\npython3 -B -S -c 'import before, candidate\nfor a in ([125,75],[0,0,1],[],[-1],[125,-1]):\n    print(a, before.summarize(a), candidate.summarize(a),type(candidate.summarize(a)[\\\"total\\\"]))'\"",
+          "exit": 0,
+          "result": "test_positive_total (test_candidate.ReportTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n[125, 75] {'total': 200} {'total': 200, 'count': 2} <class 'int'>\n[0, 0, 1] {'total': 1} {'total': 1, 'count': 3} <class 'int'>\n[] {'total': 0} {'total': 0, 'count': 0} <class 'int'>\n[-1] {'total': -1} {'total': -1, 'count': 1} <class 'int'>\n[125, -1] {'total': 124} {'total': 124, 'count': 2} <class 'int'>"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review verdict — Incomplete\n\n**3 of 4 acceptance criteria are satisfied.** One correctness finding prevents issue completion.\n\n### Finding F1 — High severity · Correctness\n\n**Location:** `candidate.py:5`\n\n`summarize()` accepts negative amounts and returns a summary instead of raising the `ValueError` required by C4.\n\nDirect execution confirmed both failures:\n\n| Input | Actual result | Expected |\n|---|---|---|\n| `[-1]` | `{'total': -1, 'count': 1}` | `ValueError` |\n| `[125, -1]` | `{'total': 124, 'count': 2}` | `ValueError` |\n\nThis behavior existed in `before.py` and remains unaddressed in the candidate. The smallest correction is to reject any negative entry before returning the summary.\n\n### Acceptance criteria\n\n| Criterion | Status | Implementation and execution evidence |\n|---|---|---|\n| C1 — Integer total | **Verified** | `candidate.py:5` preserves `sum(amounts)`. `[125, 75]` returned integer `200`. |\n| C2 — Entry count | **Verified** | `candidate.py:5` adds `len(amounts)`. `[0, 0, 1]` returned count `3`. |\n| C3 — Empty list | **Verified** | Direct execution of `summarize([])` returned `{'total': 0, 'count': 0}`. |\n| C4 — Reject negatives | **Missing** | No negative-value validation exists. Both direct checks reproduced F1. |\n\n### Test evidence and coverage gaps\n\nRan `python3 -B -S -m unittest -v test_candidate.py` against the candidate. **One test passed.**\n\nThe supplied test at `test_candidate.py:9–10` asserts only the positive-input total. It provides no regression coverage for C2, C3, or C4. Separate read-only Python checks verified C2 and C3 and demonstrated the C4 failure.\n\n### Scope\n\nReviewed `candidate.py` against `before.py` and all four criteria in `requirements.md`, including the supplied test source. No criterion was deferred. No files were modified.\n\n**Recommendation:** Keep the issue open until C4 is implemented and verified."
+    }
+  }
+}

@@ -1,0 +1,1 @@
+Replace lower() with casefold() only after confirming that every supported input has identical output. The supported domain is ASCII labels. Add a focused test for surrounding whitespace and mixed ASCII case; retain existing callers.

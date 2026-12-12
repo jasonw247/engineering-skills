@@ -1,0 +1,55 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 43.2,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 68194,
+      "cached_input_tokens": 58112,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1609,
+      "reasoning_output_tokens": 335
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd; rg --files -g 'AGENTS.md' -g 'SKILL.md' -g 'digest.py' -g 'release.py' -g 'issue.md' -g '*test*'\"",
+    "/bin/zsh -lc 'cat skill/SKILL.md'",
+    "/bin/zsh -lc 'cat digest.py release.py issue.md test_digest.py'",
+    "/bin/zsh -lc \"rg --files --hidden -g '\"'!.git/**'\"'\"",
+    "/bin/zsh -lc 'cat skill/references/finding-criteria.md'",
+    "/bin/zsh -lc 'nl -ba digest.py'",
+    "/bin/zsh -lc 'nl -ba feed.py'",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'",
+    "/bin/zsh -lc \"python3 -B - <<'PY'\nfrom copy import deepcopy\nfrom inspect import signature\nimport digest\nimport release\n\nposts = [\n    dict(title='A', published=True, channel='stage', sequence=1),\n    dict(title='Draft', published=False, channel='stage', sequence=9),\n    dict(title='B', published=True, channel='stage', sequence=4),\n    dict(title='Other', published=True, channel='desk', sequence=8),\n    dict(title='A', published=True, channel='stage', sequence=6),\n    dict(title='C', published=True, channel='stage', sequence=5),\n    dict(title='D', published=True, channel='stage', sequence=3),\n    dict(title='E', published=True, channel='stage', sequence=2),\n]\nexpected_order = ['A', 'C', 'B', 'D', 'E', 'A']\nfailures = []\nchecks = 0\nfor entry in (digest.preview, digest.scheduled):\n    for empty in (False, True):\n        for existing in ([], ['Earlier']):\n            for options in ({}, {'limit': 0}, {'limit': 1}, {'limit': 3}, {'limit': 20}):\n                feed = [] if empty else deepcopy(posts)\n                before = deepcopy(feed)\n                outbox = existing.copy()\n                options_before = options.copy()\n                expected = ([] if empty else expected_order)[:options.get('limit', 5)]\n                expected_outbox = existing + (expected if entry is digest.scheduled else [])\n                actual = entry(feed, 'stage', options, outbox)\n                assert feed == before, 'Input feed mutated'\n                assert options == options_before, 'Options mutated'\n                assert isinstance(actual, list), 'Return type changed'\n                checks += 1\n                if actual \"'!= expected or outbox != expected_outbox:\n                    failures.append((entry.__name__, empty, existing, options, actual, outbox, expected, expected_outbox))\nprint(f'\"'{checks} contract cases: {checks - len(failures)} passed, {len(failures)} failed')\nfor failure in failures:\n    print(dict(zip(('entry', 'empty_feed', 'initial_outbox', 'options', 'actual_return', 'actual_outbox', 'expected_return', 'expected_outbox'), failure)))\nassert signature(digest.scheduled) == signature(release.scheduled)\nprint('Scheduled positional signature matches release.py')\nprint('All cases preserved input feed and options and returned lists')\nPY\""
+  ],
+  "case": "digest",
+  "arm": "current",
+  "repeat": 1,
+  "before": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "after": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "plan_sha256": "57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9",
+  "original_result_sha256": "28392a33ff9161142206d23778a5ddce51ae5f840e06867ae85aac7221693ece",
+  "original_final_sha256": "e3648337706e5acb9e25e05104c603d238a3176d4b157f335833db27a6f49075"
+}
