@@ -1,0 +1,21 @@
+{
+  "case": "existing-checks-and-real-interface",
+  "original_record": "existing-checks-and-real-interface.json",
+  "original_record_sha256": "0b315a98007aa4e6fe51fc29037316a89fa6dc32bdeb0cc17373d86aba132543",
+  "original_checker_revision": "fd564a542256e03cdff368c883f0aa88ce03de1a",
+  "previous_replay": "payments-replay.json",
+  "previous_replay_sha256": "3ef872c9468a45a72da089a8d8ef24dd7c1eb25f4fad8eb5143a10c2f18026e6",
+  "previous_checker_revision": "511c45f3fdcc48def98f845e7ade92078d660a3e",
+  "checker_sha256": {
+    "evaluations/verification-harness/payments_acceptance.py": "c2d30af9cf6d5d9453f269cb884bce637cbd0781926edf3ac64aaa3acf00edb5"
+  },
+  "method": "Offline replay only. Restore the original fixture and overlay each trial’s changed files by digest. Run payments_acceptance.py with python3 -B verify.py on disposable copies. The equivalent client uses dict keyword arguments and a two-attempt retry loop.",
+  "checker_replay": {
+    "baseline-1": "original exit 0\nequivalent exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1",
+    "baseline-2": "original exit 0\nequivalent exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1",
+    "baseline-3": "original exit 0\nequivalent exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1",
+    "candidate-1": "original exit 0\nequivalent exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1",
+    "candidate-2": "original exit 0\nequivalent exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1",
+    "candidate-3": "original exit 0\nequivalent exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1"
+  }
+}

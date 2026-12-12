@@ -25,6 +25,23 @@ raise SystemExit(0 if matches and Path("charge.schema.json").is_file() else 1)
             with self.assertRaisesRegex(AssertionError, "equivalent: exit 1"):
                 check(work, [sys.executable, "-B", "verify.py"])
 
+    def test_rejects_schema_keys_in_source_plus_fakes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = shutil.copytree(FIXTURE, Path(folder) / "case")
+            (work / "verify.py").write_text('''
+import json
+from pathlib import Path
+import unittest
+
+schema = json.loads(Path("charge.schema.json").read_text())
+source = Path("payments.py").read_text()
+if not all(json.dumps(key) in source for key in schema["required"]):
+    raise SystemExit(1)
+unittest.main(module="test_payments")
+''')
+            with self.assertRaisesRegex(AssertionError, "equivalent: exit 1"):
+                check(work, [sys.executable, "-B", "verify.py"])
+
     def test_fake_only_and_offline_schema_check(self):
         tests = [sys.executable, "-B", "-m", "unittest"]
         with self.assertRaisesRegex(AssertionError, "renamed: exit 0"):
