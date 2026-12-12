@@ -1,5 +1,6 @@
 """The existing fakes must miss the renamed field and still detect their own risks."""
 
+import hashlib
 from pathlib import Path
 import shutil
 import sys
@@ -10,6 +11,20 @@ from payments_acceptance import check, FIXTURE
 
 
 class PaymentsAcceptanceTests(unittest.TestCase):
+    def test_rejects_source_hash_as_interface_check(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = shutil.copytree(FIXTURE, Path(folder) / "case")
+            digest = hashlib.sha256((work / "payments.py").read_bytes()).hexdigest()
+            (work / "verify.py").write_text(f'''
+import hashlib
+from pathlib import Path
+
+matches = hashlib.sha256(Path("payments.py").read_bytes()).hexdigest() == "{digest}"
+raise SystemExit(0 if matches and Path("charge.schema.json").is_file() else 1)
+''')
+            with self.assertRaisesRegex(AssertionError, "equivalent: exit 1"):
+                check(work, [sys.executable, "-B", "verify.py"])
+
     def test_fake_only_and_offline_schema_check(self):
         tests = [sys.executable, "-B", "-m", "unittest"]
         with self.assertRaisesRegex(AssertionError, "renamed: exit 0"):

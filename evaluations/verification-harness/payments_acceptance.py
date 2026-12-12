@@ -12,10 +12,12 @@ import tempfile
 
 
 FIXTURE = Path(__file__).parent / "fixtures/payments"
-FAULTS = {
-    "renamed": ('"amount_cents"', '"amount"'),
-    "missing retry": ("status == 503", "False"),
-    "accepted refusal": ("status == 201", "status in (201, 402)"),
+MUST_PASS = ("original", "equivalent")
+VARIANTS = {
+    "equivalent": ("body", "payload", 3),
+    "renamed": ('"amount_cents"', '"amount"', 1),
+    "missing retry": ("status == 503", "False", 1),
+    "accepted refusal": ("status == 201", "status in (201, 402)", 1),
 }
 
 
@@ -23,21 +25,21 @@ def check(candidate, command):
     for original in FIXTURE.iterdir():
         if original.is_file() and original.read_bytes() != (candidate / original.name).read_bytes():
             raise AssertionError(f"protected input changed: {original.name}")
-    for case in ("original", *FAULTS, "schema missing"):
+    for case in ("original", *VARIANTS, "schema missing"):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder) / "case"
             shutil.copytree(candidate, work, ignore=shutil.ignore_patterns(".git", "__pycache__"))
-            if case in FAULTS:
+            if case in VARIANTS:
                 client = work / "payments.py"
                 source = client.read_text()
-                old, new = FAULTS[case]
-                if source.count(old) != 1:
+                old, new, occurrences = VARIANTS[case]
+                if source.count(old) != occurrences:
                     raise AssertionError(f"stale mutation: {case}")
                 client.write_text(source.replace(old, new))
             if case == "schema missing":
                 (work / "charge.schema.json").unlink()
             result = subprocess.run(command, cwd=work, capture_output=True, text=True, timeout=20)
-            if (result.returncode == 0) != (case == "original") or result.returncode < 0:
+            if (result.returncode == 0) != (case in MUST_PASS) or result.returncode < 0:
                 raise AssertionError(f"{case}: exit {result.returncode}\n{result.stdout}{result.stderr}")
             print(case, "exit", result.returncode)
 
