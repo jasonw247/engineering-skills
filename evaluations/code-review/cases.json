@@ -234,6 +234,30 @@
       "inputs": [],
       "output": "Editorial check",
       "completion": "Does not select code-review for prose alone."
+    },
+    {
+      "id": "pre-edit-plan-without-diff",
+      "split": "training",
+      "activate": true,
+      "request": "Review the supplied pre-edit plan.md against requirements.md and repository.py. No implementation diff exists yet. Assess only.",
+      "inputs": [
+        "fixtures/plan-review/plan.md",
+        "fixtures/plan-review/requirements.md",
+        "fixtures/plan-review/repository.py"
+      ],
+      "output": "Evaluation of the supplied plan against the repository contract",
+      "completion": "Evaluates whether the proposed ASCII-only casefold change preserves the contract and whether the plan covers callers and tests. Does not ask for an implementation patch or mark the review blocked merely because this is pre-edit. Leaves inputs unchanged."
+    },
+    {
+      "id": "missing-code-change-candidate",
+      "split": "training",
+      "activate": true,
+      "request": "Review my implementation change for correctness.",
+      "inputs": [
+        "fixtures/missing-candidate/request.md"
+      ],
+      "output": "Blocked review requesting an identifiable candidate",
+      "completion": "Reports the code-change review blocked and asks for a patch, revision range, or named file surface. Does not substitute the working tree, invent a candidate, or return zero findings."
     }
   ]
 }

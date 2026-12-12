@@ -5,7 +5,9 @@ description: Review a proposed code change for demonstrated defects, compatibili
 
 # Code review
 
-Establish the requirements, changed files or revision range, compatibility guarantees, and checks already run. When no diff is supplied, review the files or revision the request names and state that surface. If the candidate cannot be identified, ask for the patch or revision and report the review as blocked; do not review the working tree in its place or return zero findings.
+Establish the requirements, changed files or revision range, compatibility guarantees, and checks already run. For a code-change review with no supplied diff, review the files or revision the request names and state that surface. If no patch, revision range, or named file surface identifies the code-change candidate, ask for the patch or revision and report the review as blocked; do not review the working tree in its place or return zero findings.
+
+For a pre-edit plan, design, or architecture-brief review, the supplied plan or brief is the candidate. Evaluate its requirements, proposed behavior, and compatibility against the cited repository files. A missing implementation diff does not block that review.
 
 Read relevant repository instructions, and read callers, callees, and tests outside the diff: changed lines alone miss unmigrated callers, sibling entry points that bypass a new guard, and return-value conventions broken across module boundaries.
 

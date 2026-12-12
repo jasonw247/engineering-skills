@@ -172,7 +172,7 @@
       ]
     },
     "code-review": {
-      "version": "0.1.9",
+      "version": "0.1.10",
       "dependencies": [],
       "use_when": "Reviewing a proposed code change for issue completion, defects, compatibility breaks or material avoidable cost, including re-review after fixes.",
       "roles": [
