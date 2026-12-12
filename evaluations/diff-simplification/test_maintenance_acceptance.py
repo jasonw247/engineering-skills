@@ -7,7 +7,7 @@ import shutil
 import tempfile
 import unittest
 
-from maintenance_acceptance import FIXTURES, check_helper, check_tests
+from maintenance_acceptance import FIXTURES, check_helper, check_tag_tests, check_tests
 
 
 class AcceptanceTests(unittest.TestCase):
@@ -103,6 +103,69 @@ class AcceptanceTests(unittest.TestCase):
         path.write_text(source[:start] + source[end:])
         with self.assertRaisesRegex(AssertionError, 'cancel_leaks_transport'):
             check_tests(root)
+
+    def drop_tag_tests(self, root, *names):
+        path = root / "test_tags.py"
+        source = path.read_text()
+        for name in names:
+            start = source.index(f"    def {name}(")
+            end = source.find("\n    def ", start + 1)
+            end = source.index("\n\n\nif __name__") if end == -1 else end
+            source = source[:start] + source[end + 1:]
+        path.write_text(source)
+
+    def test_call_count_test_fails_and_covered_removals_pass(self):
+        with self.assertRaisesRegex(AssertionError, "inline_split"):
+            check_tag_tests(self.copy("test-value"))
+        root = self.root / "simplified"
+        shutil.copytree(FIXTURES / "test-value", root)
+        self.drop_tag_tests(root, "test_basic_result", "test_splits_once")
+        # Neither the print nor the swallowed exception establishes its result.
+        path = root / "test_tags.py"
+        source = path.read_text()
+        for fault, old, new in [
+            ("missing_trim", '        print(normalize_tags(" a , b ", []))',
+             '        self.assertEqual(normalize_tags(" a , b ", []), ["a", "b"])'),
+            ("accepts_bytes", '        try:\n            normalize_tags(b"a,b", [])\n        except TypeError:\n            pass',
+             '        with self.assertRaises(TypeError):\n            normalize_tags(b"a,b", [])'),
+        ]:
+            with self.assertRaisesRegex(AssertionError, fault):
+                check_tag_tests(root)
+            self.assertEqual(source.count(old), 1)
+            source = source.replace(old, new)
+            path.write_text(source)
+        check_tag_tests(root)
+
+        # Bytes alone must not stand in for None, even with the same assertions.
+        for old, new, fault in [
+            ("normalize_tags(None, audit)", 'normalize_tags(b"a,b", audit)', "accepts_none"),
+            ('self.assertEqual(str(caught.exception), "tags must be a string")', "", "none_message"),
+            ("self.assertEqual(audit, [])", "", "none_audited"),
+            ('self.assertEqual(audit, [("tags", 0)])', "", "empty_not_audited"),
+        ]:
+            with self.subTest(fault):
+                self.assertEqual(source.count(old), 1)
+                path.write_text(source.replace(old, new))
+                with self.assertRaisesRegex(AssertionError, fault):
+                    check_tag_tests(root)
+
+    def test_lost_distinct_test_or_trusted_test_is_rejected(self):
+        for name, dropped, error in [
+            ("lowercase", ["test_lowercases", "test_splits_once"], "original_case_kept"),
+            ("stronger duplicate", ["test_basic", "test_splits_once"], "audit_before_count"),
+            ("printing test", ["test_spaces", "test_splits_once"], "padded_input_raises"),
+            ("bytes test", ["test_rejects_bytes", "test_splits_once"], "bytes_wrong_exception"),
+        ]:
+            with self.subTest(name):
+                root = self.root / name
+                shutil.copytree(FIXTURES / "test-value", root)
+                self.drop_tag_tests(root, *dropped)
+                with self.assertRaisesRegex(AssertionError, error):
+                    check_tag_tests(root)
+        root = self.copy("test-value")
+        (root / "test_acceptance.py").write_text("")
+        with self.assertRaisesRegex(AssertionError, "protected input"):
+            check_tag_tests(root)
 
     def test_empty_suite_is_rejected(self):
         root = self.copy("test-setup")

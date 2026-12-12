@@ -78,6 +78,9 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertTrue(report["verified"])
         shared = self.home / ".agents/AGENTS.md"
         self.assertEqual(shared.read_bytes(), (ROOT / "tools/global-AGENTS.md").read_bytes())
+        contract = (ROOT / "skills/bootstrap-repo/references/implementation-quality.md").read_text()
+        design = next(line[2:] for line in contract.splitlines() if line.startswith("> Before writing a test"))
+        self.assertIn(design, shared.read_text())
         self.assertEqual((self.home / ".claude/CLAUDE.md").read_text(), f"@{shared}\n")
         for link in (".codex/AGENTS.md", ".copilot/copilot-instructions.md"):
             self.assertEqual(os.readlink(self.home / link), str(shared))
@@ -92,7 +95,25 @@ class GlobalSetupTests(unittest.TestCase):
         again = self.run_tool("--apply")
         self.assertTrue(again["verified"])
         self.assertEqual(set(self.statuses(again).values()), {"ok"})
+        self.assertNotIn("note", next(item for item in again["entries"] if item["path"] == str(shared)))
         self.assertEqual(tree(self.home), after)
+
+    def test_only_missing_test_guidance_gets_a_specific_merge_note(self):
+        self.manifest([])
+        self.run_tool("--apply")
+        shared = self.home / ".agents/AGENTS.md"
+        starter = shared.read_text()
+        design = next(p for p in starter.split("\n\n") if p.startswith("Before writing a test,"))
+        older = starter.replace(design + "\n\n", "")
+        custom = starter.replace("Before writing a test, ", "Before writing a test,\n") + "\nLocal rules\n"
+        for content, missing in ((older, True), (custom, False)):
+            with self.subTest(missing=missing):
+                shared.write_text(content)
+                report = self.run_tool("--apply")
+                item = next(i for i in report["entries"] if i["path"] == str(shared))
+                self.assertIn("global-AGENTS.md", item["note"])
+                self.assertEqual("Before writing a test" in item["note"], missing)
+                self.assertEqual(shared.read_text(), content)
 
     def test_files_you_already_have_are_kept_byte_for_byte(self):
         mine = {".claude/CLAUDE.md": "# My Claude notes\n", ".codex/AGENTS.md": "# My Codex notes\n",
@@ -106,8 +127,10 @@ class GlobalSetupTests(unittest.TestCase):
         statuses = self.statuses(report)
         self.assertEqual((statuses[".claude/CLAUDE.md"], statuses[".codex/AGENTS.md"], statuses[".agents/AGENTS.md"]),
                          ("kept", "kept", "ok"))
-        notes = {Path(item["path"]).name: item.get("note", "") for item in report["entries"]}
-        self.assertIn(f"add @{self.home / '.agents/AGENTS.md'} on a line of its own", notes["CLAUDE.md"])
+        notes = {Path(item["path"]).relative_to(self.home).as_posix(): item.get("note", "")
+                 for item in report["entries"]}
+        self.assertIn("global-AGENTS.md", notes[".agents/AGENTS.md"])
+        self.assertIn(f"add @{self.home / '.agents/AGENTS.md'} on a line of its own", notes[".claude/CLAUDE.md"])
 
     def test_only_the_import_file_the_tool_writes_is_reported_ok(self):
         line = f"@{self.home / '.agents/AGENTS.md'}"

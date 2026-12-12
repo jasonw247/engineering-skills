@@ -175,6 +175,24 @@ def cannot_create(path):
     return None
 
 
+def instructions_note(path):
+    """Compare a personal file without making updates depend on the optional starter."""
+    if STARTER.is_symlink() or not STARTER.is_file():
+        return None
+    try:
+        starter = STARTER.read_bytes()
+        current = path.read_bytes()
+    except OSError:
+        return f"could not compare with {STARTER.name}. Your instructions are preserved."
+    if current == starter:
+        return None
+    design = next((p for p in starter.split(b"\n\n") if p.startswith(b"Before writing a test,")), None)
+    if design and b" ".join(design.split()) not in b" ".join(current.split()):
+        return (f'updates preserve this file. Compare the "Before writing a test" paragraph in '
+                f'{STARTER.name} and merge any missing guidance by hand.')
+    return f"updates preserve this file. Compare with {STARTER.name} for any guidance you want to merge."
+
+
 def build_plan(setup, source, home, requested):
     """Describe every catalog and entry the setup needs. Reads only."""
     shared, instructions = home / SHARED, home / SHARED / "AGENTS.md"
@@ -242,7 +260,7 @@ def build_plan(setup, source, home, requested):
     elif not instructions.is_file() or not os.access(instructions, os.R_OK):
         plan["conflicts"].append(f"{instructions}: exists and is not a readable file")
     elif usable(instructions):
-        entry(instructions, "instructions", "ok")
+        entry(instructions, "instructions", "ok", instructions_note(instructions))
     # Every known host is checked, selected or not: an update must not leave any of them without instructions.
     for host in HOSTS:
         other = home / HOSTS[host][0] / HOSTS[host][1]

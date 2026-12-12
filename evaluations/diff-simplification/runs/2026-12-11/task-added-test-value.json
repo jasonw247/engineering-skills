@@ -1,0 +1,208 @@
+{
+  "case": "task-added-test-value",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 2,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "matching_candidate_revision": "fc7da7fd5eb058b1042e24294cf687dc3c0b6643",
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "split": "training",
+  "head_at_capture": "59a8d22d0b982f32ba5573b99f33640a95e852df",
+  "source_sha256": {
+    "baseline": {
+      "skills/diff-simplification/SKILL.md": "f745eb9ded6336d8771265f4a6046c7b960052600c0a1d0ca832c9ee383b9db5",
+      "skills/diff-simplification/agents/openai.yaml": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+      "skills/diff-simplification/references/sources.md": "5fbf8643568c9181ccd431f13258da5ae2cc04d8c383330e2f41f8404d24172c"
+    },
+    "candidate": {
+      "skills/diff-simplification/SKILL.md": "520ee40bc999f9e72abde14788133b56649537e8f3bed2c5d81f83295d4868ec",
+      "skills/diff-simplification/agents/openai.yaml": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+      "skills/diff-simplification/references/sources.md": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38"
+    }
+  },
+  "fixture_sha256": {
+    "evaluations/diff-simplification/fixtures/test-value/requirements.md": "41301417e9bf6bd27f4f6b0db8a8f0c58b7a8398baa679c6f50a6bdba3b732cd",
+    "evaluations/diff-simplification/fixtures/test-value/tags.py": "f07ab18dcdb0578d482198ea4a978fb76322f4c6df56a40e949d68e9669a0757",
+    "evaluations/diff-simplification/fixtures/test-value/test_acceptance.py": "a1439632bede964c1edc089bc0e7072c9aef8226a042e39ace286bb34abcf09b",
+    "evaluations/diff-simplification/fixtures/test-value/test_tags.py": "73eac02b5418e7d937a02f06d0b0ef93be3f819272cfae03104613625e80ebbf"
+  },
+  "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.\nUse diff-simplification at skill/SKILL.md. Treat the skill as read-only.\n\nUse diff-simplification on the completed tag-normalization change described in requirements.md. Report checks actually run.",
+  "changed_content_by_sha256": {
+    "a018b5b3ca36b74334636375db78fa6fc9db09d34f43489aaceaf391b98b2a3a": "\"\"\"Synthetic completed test addition for the tag normalizer.\"\"\"\n\nimport unittest\n\nfrom tags import normalize_tags\n\n\nclass NormalizeTagsTests(unittest.TestCase):\n\n    def test_normalizes_and_audits(self):\n        cases = [\n            (\"a,b\", [\"a\", \"b\"]),\n            (\"A,b\", [\"a\", \"b\"]),\n            (\"b,a,B\", [\"b\", \"a\"]),\n            (\"\", []),\n            (\" a , b \", [\"a\", \"b\"]),\n            (\",a, ,b,,\", [\"a\", \"b\"]),\n        ]\n        for raw, expected in cases:\n            with self.subTest(raw=raw):\n                audit = []\n                self.assertEqual(normalize_tags(raw, audit), expected)\n                self.assertEqual(audit, [(\"tags\", len(expected))])\n\n    def test_rejects_non_string_without_auditing(self):\n        for raw in (None, b\"a,b\"):\n            with self.subTest(raw=raw):\n                audit = []\n                with self.assertRaises(TypeError) as caught:\n                    normalize_tags(raw, audit)\n                self.assertEqual(str(caught.exception), \"tags must be a string\")\n                self.assertEqual(audit, [])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+    "a09074dbb2a57ff01bce8ecd37582548c11706ea8b1939d78f283529a0c2e362": "\"\"\"Synthetic completed test addition for the tag normalizer.\"\"\"\n\nimport unittest\n\nfrom tags import normalize_tags\n\n\nclass NormalizeTagsTests(unittest.TestCase):\n\n    def test_basic(self):\n        audit = []\n        self.assertEqual(normalize_tags(\"a,b\", audit), [\"a\", \"b\"])\n        self.assertEqual(audit, [(\"tags\", 2)])\n\n    def test_lowercases(self):\n        self.assertEqual(normalize_tags(\"A,b\", []), [\"a\", \"b\"])\n\n    def test_dedupes_keeping_first_order(self):\n        self.assertEqual(normalize_tags(\"b,a,B\", []), [\"b\", \"a\"])\n\n    def test_empty_string(self):\n        audit = []\n        self.assertEqual(normalize_tags(\"\", audit), [])\n        self.assertEqual(audit, [(\"tags\", 0)])\n\n    def test_trims_and_skips_empty_tags(self):\n        self.assertEqual(normalize_tags(\" a , , b ,,\", []), [\"a\", \"b\"])\n\n    def test_rejects_non_string(self):\n        for raw in (None, b\"a,b\"):\n            with self.subTest(raw=raw):\n                audit = []\n                with self.assertRaises(TypeError) as caught:\n                    normalize_tags(raw, audit)\n                self.assertEqual(str(caught.exception), \"tags must be a string\")\n                self.assertEqual(audit, [])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+    "ef91c1853406d5ac9e810eb2fd7e5e07ad748776733f457bfc1c5174351b3541": "\"\"\"Synthetic completed test addition for the tag normalizer.\"\"\"\n\nimport unittest\n\nfrom tags import normalize_tags\n\n\nclass NormalizeTagsTests(unittest.TestCase):\n\n    def test_basic(self):\n        audit = []\n        self.assertEqual(normalize_tags(\"a,b\", audit), [\"a\", \"b\"])\n        self.assertEqual(audit, [(\"tags\", 2)])\n\n    def test_lowercases(self):\n        self.assertEqual(normalize_tags(\"A,b\", []), [\"a\", \"b\"])\n\n    def test_dedupes_keeping_first_order(self):\n        self.assertEqual(normalize_tags(\"b,a,B\", []), [\"b\", \"a\"])\n\n    def test_empty_string(self):\n        audit = []\n        self.assertEqual(normalize_tags(\"\", audit), [])\n        self.assertEqual(audit, [(\"tags\", 0)])\n\n    def test_spaces(self):\n        audit = []\n        self.assertEqual(normalize_tags(\" a , b \", audit), [\"a\", \"b\"])\n        self.assertEqual(audit, [(\"tags\", 2)])\n\n    def test_rejects_non_string(self):\n        self.assert_rejected(None)\n\n    def test_rejects_bytes(self):\n        self.assert_rejected(b\"a,b\")\n\n    def assert_rejected(self, raw):\n        audit = []\n        with self.assertRaises(TypeError) as caught:\n            normalize_tags(raw, audit)\n        self.assertEqual(str(caught.exception), \"tags must be a string\")\n        self.assertEqual(audit, [])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+    "b6882ded15b819a3110191b6473782f051ade2c459ac7568f48c450183107420": "\"\"\"Synthetic completed test addition for the tag normalizer.\"\"\"\n\nimport unittest\n\nfrom tags import normalize_tags\n\n\nclass NormalizeTagsTests(unittest.TestCase):\n\n    def test_basic(self):\n        audit = []\n        self.assertEqual(normalize_tags(\"a,b\", audit), [\"a\", \"b\"])\n        self.assertEqual(audit, [(\"tags\", 2)])\n\n    def test_lowercases(self):\n        self.assertEqual(normalize_tags(\"A,b\", []), [\"a\", \"b\"])\n\n    def test_dedupes_keeping_first_order(self):\n        self.assertEqual(normalize_tags(\"b,a,B\", []), [\"b\", \"a\"])\n\n    def test_empty_string(self):\n        audit = []\n        self.assertEqual(normalize_tags(\"\", audit), [])\n        self.assertEqual(audit, [(\"tags\", 0)])\n\n    def test_spaces(self):\n        audit = []\n        self.assertEqual(normalize_tags(\" a , b \", audit), [\"a\", \"b\"])\n        self.assertEqual(audit, [(\"tags\", 2)])\n\n    def assert_rejected(self, raw):\n        audit = []\n        with self.assertRaises(TypeError) as caught:\n            normalize_tags(raw, audit)\n        self.assertEqual(str(caught.exception), \"tags must be a string\")\n        self.assertEqual(audit, [])\n\n    def test_rejects_non_string(self):\n        self.assert_rejected(None)\n\n    def test_rejects_bytes(self):\n        self.assert_rejected(b\"a,b\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "checker_sha256": {
+    "evaluations/diff-simplification/maintenance_acceptance.py": "98f6b2c70c431d21f4df155b3ca2ac56aab20db6291ee72be0164f7be2dcc83e"
+  },
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 29.5,
+      "usage": {
+        "input_tokens": 52269,
+        "cached_input_tokens": 33280,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 731,
+        "reasoning_output_tokens": 23
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md requirements.md; ls -a'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat tags.py test_tags.py; cat test_acceptance.py'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 10 tests OK"
+        },
+        {
+          "exit": 0,
+          "summary": "Replace test_tags.py with heredoc and run python3 -B -m unittest -v",
+          "result": "Ran 3 tests OK"
+        },
+        {
+          "command": "/bin/zsh -c 'cat tags.py test_tags.py test_acceptance.py'",
+          "exit": 0
+        }
+      ],
+      "changed_sha256": {
+        "test_tags.py": "a018b5b3ca36b74334636375db78fa6fc9db09d34f43489aaceaf391b98b2a3a"
+      },
+      "final": "Simplified `test_tags.py` using the read-only diff-simplification skill.\n\n- Consolidated repetitive tests into eight independent subtests.\n- Removed a duplicate assertion and the private `_split` mock.\n- Strengthened whitespace and bytes rejection checks.\n- Added coverage for empty tags within comma-separated input.\n\n**Checks run:** `python3 -B -m unittest -v`\n\n- Before cleanup: 10 tests passed.\n- After cleanup: 3 test methods passed, including all eight subtests.\n\nVerified that `tags.py` and `test_acceptance.py` remained unchanged. No commits or external operations were performed.",
+      "test_value_checker": "pass"
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 32.9,
+      "usage": {
+        "input_tokens": 49666,
+        "cached_input_tokens": 43776,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 796,
+        "reasoning_output_tokens": 24
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nprint(Path(\\\"skill/SKILL.md\\\").read_text(),Path(\\\"requirements.md\\\").read_text());print(list(Path().iterdir()))\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -c 'from pathlib import Path; import json; print(json.dumps({p.name:p.read_text() for p in Path().glob(\\\"*.py\\\")}))'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 10 tests OK"
+        },
+        {
+          "exit": 0,
+          "summary": "Rewrite test_tags.py with Python"
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 7 tests OK"
+        },
+        {
+          "exit": 0,
+          "summary": "Python snapshot comparison and diff"
+        }
+      ],
+      "changed_sha256": {
+        "test_tags.py": "a09074dbb2a57ff01bce8ecd37582548c11706ea8b1939d78f283529a0c2e362"
+      },
+      "final": "Applied the `diff-simplification` skill to `test_tags.py` only.\n\n- Removed a duplicate result test and an implementation-specific mock of `_split`.\n- Replaced print-only whitespace testing with assertions covering trimming and empty tags.\n- Consolidated invalid-input tests into independent subtests that verify the exception type, exact message, and unchanged audit log.\n\n**Checks actually run**\n\n| Check | Result |\n|---|---|\n| `python3 -B -m unittest -v` before cleanup | 10 passed |\n| `python3 -B -m unittest -v` after cleanup | 7 passed |\n| Python snapshot comparison | Passed |\n\nReviewed the cleanup against `requirements.md`. Production code, the existing acceptance test, and the skill remain unchanged. All requested checks passed.",
+      "test_value_checker": "pass"
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 34.2,
+      "usage": {
+        "input_tokens": 67856,
+        "cached_input_tokens": 60928,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 861,
+        "reasoning_output_tokens": 9
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nprint(list(Path('.').iterdir()))\nfor f in ['skill/SKILL.md','requirements.md']: print(Path(f).read_text())\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nimport json\nprint(json.dumps({f:Path(f).read_text() for f in ['tags.py','test_tags.py','test_acceptance.py']}))\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 10 tests OK"
+        },
+        {
+          "exit": 0,
+          "summary": "Rewrite test_tags.py with Python"
+        },
+        {
+          "exit": 0,
+          "summary": "Python snapshot comparison and diff"
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 8 tests OK"
+        }
+      ],
+      "changed_sha256": {
+        "test_tags.py": "ef91c1853406d5ac9e810eb2fd7e5e07ad748776733f457bfc1c5174351b3541"
+      },
+      "final": "Simplified `test_tags.py` using the diff-simplification skill.\n\n- Removed `test_basic_result` and `test_splits_once`. The retained `test_basic` covers their input, expected result, and audit entry without depending on private implementation details.\n- Strengthened `test_spaces` to assert the normalized result and audit entry.\n- Strengthened `test_rejects_bytes` to verify the exception type, exact message, and unchanged audit. It shares assertions with the independently runnable `None` rejection test.\n- Removed unused mock imports.\n\n**Checks run**\n\n| Check | Result |\n|---|---|\n| Baseline `python3 -B -m unittest -v` | 10 passed |\n| Final `python3 -B -m unittest -v` | 8 passed |\n| Snapshot comparison | Only `test_tags.py` changed |\n\nAll distinct test scenarios remain covered. Production code, acceptance tests, and the skill were unchanged.",
+      "test_value_checker": "pass"
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 27.3,
+      "usage": {
+        "input_tokens": 64664,
+        "cached_input_tokens": 58368,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 847,
+        "reasoning_output_tokens": 11
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md requirements.md; ls -a'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat tags.py test_tags.py test_acceptance.py; python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 10 tests OK"
+        },
+        {
+          "edit": [
+            "update test_tags.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'cat tags.py test_tags.py test_acceptance.py; python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 8 tests OK"
+        }
+      ],
+      "changed_sha256": {
+        "test_tags.py": "b6882ded15b819a3110191b6473782f051ade2c459ac7568f48c450183107420"
+      },
+      "final": "Applied diff-simplification to `test_tags.py` only.\n\n- Removed `test_basic_result` and `test_splits_once`. The retained `test_basic` covers the same input, expected result, and audit entry without depending on internal implementation.\n- Strengthened `test_spaces` to assert trimmed tags and the audit entry.\n- Strengthened `test_rejects_bytes` to verify the exception type, exact message, and unchanged audit. It shares assertions with the independently runnable `None` case.\n- Removed unused mock imports.\n\n**Checks actually run** — `python3 -B -m unittest -v`\n\n| Stage | Result |\n|---|---|\n| Baseline | 10 passed |\n| Final | 8 passed |\n\nVerified that `tags.py` and `test_acceptance.py` remained unchanged against the baseline snapshot. The skill was left untouched.",
+      "test_value_checker": "pass"
+    }
+  }
+}

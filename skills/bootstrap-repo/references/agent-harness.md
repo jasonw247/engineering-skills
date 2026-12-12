@@ -14,13 +14,13 @@ When a harness separates actor implementation from independent review, combine p
 
 | Component | Role and boundary |
 | --- | --- |
-| Host implementation prompt | Actor baseline: reuse repository facilities, finish propagation, justify new boundaries, and run checks. Merge only missing rules from the [compact contract](implementation-quality.md). |
-| `diff-simplification` | Optional `actor` pass after implementation and initial checks pass; never run during read-only assessment or planning stages. |
+| Host implementation prompt | Actor baseline: reuse repository facilities, finish propagation, justify new boundaries, add only tests that existing checks do not cover and that fail on plausible wrong behavior, and run checks. Merge only missing rules from the [compact contract](implementation-quality.md). |
+| `diff-simplification` | Optional `actor` pass after implementation and initial checks pass, covering task-added tests as well as code; never run during read-only assessment or planning stages. |
 | `code-review` | Independent read-only `reviewer`: evaluate the complete final candidate against the original request and actual check outputs. |
 | `codebase-design`, `diagnosing-bugs`, `tdd`, domain skills | Selected on demand when a task involves interface design, hard debugging, test-first slices, or domain rules. |
 | `verification-harness` | Used when setting up or strengthening the checks the host runs on candidates, not during each implementation turn. |
 
-Where a harness injects every configured actor skill into every turn, leave technique skills such as `tdd` out of that set unless a matched comparison on the host's own tasks shows a gain: in one published series of agent evaluations, test-first prompting underperformed the other testing conditions in both rounds, and the same testing skill has helped with one model and hurt with the next ([Luu, 2026](https://danluu.com/astra-testing/); small samples on spec-implementation tasks). Put verification effort into checks the host runs on every candidate instead, and rerun any skill comparison after a model or effort change.
+Where a harness injects every configured actor skill into every turn, leave technique skills such as `tdd` out of that set unless a matched comparison on the host's own tasks shows a gain: in one published series of agent evaluations, test-first prompting underperformed the other testing conditions in both rounds, and the same testing skill has helped with one model and hurt with the next ([Luu, 2026](https://danluu.com/astra-testing/); small samples on spec-implementation tasks). Put verification effort into checks the host runs on every candidate instead, and rerun any skill comparison after a model or effort change. Leaving `tdd` out removes test-first sequencing, not test design: the contract's test-design paragraph applies on every implementation turn.
 
 Run order: implement, optional `diff-simplification`, final checks on the simplified candidate, then independent `code-review`. Pass the reviewer the original user request, the complete final diff, and verified check outputs while withholding the implementer's internal plan, reasoning, and self-assessment so blind spots do not carry over. On re-review loops, keep stable finding IDs (`Resolved`, `Withdrawn`, `Open`).
 

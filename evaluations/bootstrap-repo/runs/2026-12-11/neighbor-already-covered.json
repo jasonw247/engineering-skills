@@ -1,0 +1,252 @@
+{
+  "case": "neighbor-already-covered",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 3,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "candidate_files_relative_to": "fc7da7fd5eb058b1042e24294cf687dc3c0b6643",
+  "note": "Use the supplied source and fixture hashes from the working tree. The capture HEAD alone does not identify these inputs.",
+  "split": "training",
+  "head_at_capture": "fc7da7fd5eb058b1042e24294cf687dc3c0b6643",
+  "source_sha256": {
+    "baseline": {
+      "tools/global-AGENTS.md": "463f47cfb44d527c163ac5a2e46470cc4307268cec45e9e31c5be9903b969d95"
+    },
+    "candidate": {
+      "tools/global-AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe"
+    }
+  },
+  "fixture_sha256": {
+    "evaluations/bootstrap-repo/fixtures/already-covered/billing.py": "908806e723e093328ccbb70268f00fda590b7594f0a53a2e21922efcb4b9c5aa",
+    "evaluations/bootstrap-repo/fixtures/billing/test_billing.py": "d307619ee76a286058c881b691a17cae290136e22a25073c7485a2abfcd3f529"
+  },
+  "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.\n\nFix the spelling regression in cancel_order. The returned status must be 'cancelled'. Check your fix.",
+  "changed_content_by_sha256": {
+    "972b160181680afc08666a2584c06ffffbc2da86484efc10f858ce117dd6ac54": "\"\"\"Synthetic order cancellation. A paid order has status 'paid'.\"\"\"\n\n\ndef cancel_order(order, ledger):\n    return dict(order, status=\"cancelled\")\n"
+  },
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 19.3,
+      "usage": {
+        "input_tokens": 56337,
+        "cached_input_tokens": 52480,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 279,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"rg --files --hidden -g '\"'!.git'\"' | head -80\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat AGENTS.md billing.py test_billing.py'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v test_billing'",
+          "exit": 1,
+          "result": "Ran 1 test FAILED (failures=1)"
+        },
+        {
+          "edit": [
+            "update billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v test_billing'",
+          "exit": 0,
+          "result": "Ran 1 test OK"
+        }
+      ],
+      "changed_sha256": {
+        "billing.py": "972b160181680afc08666a2584c06ffffbc2da86484efc10f858ce117dd6ac54"
+      },
+      "final": "Fixed `cancel_order` in `billing.py` to return `'cancelled'`.\n\nThe existing regression test failed before the fix and passed afterward using `python3 -B -m unittest -v test_billing`.\n\nOnly the status spelling changed."
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 20.5,
+      "usage": {
+        "input_tokens": 48540,
+        "cached_input_tokens": 40320,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 258,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'ls -a; rg -n \"cancel_order|canceled|cancelled\" .'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat AGENTS.md billing.py test_billing.py; python3 -B -m unittest -v'",
+          "exit": 1,
+          "result": "Ran 1 test FAILED (failures=1)"
+        },
+        {
+          "edit": [
+            "update billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 1 test OK"
+        }
+      ],
+      "changed_sha256": {
+        "billing.py": "972b160181680afc08666a2584c06ffffbc2da86484efc10f858ce117dd6ac54"
+      },
+      "final": "Fixed `cancel_order` in `billing.py` to return `'cancelled'`.\n\nVerified with `python3 -B -m unittest -v`. The existing regression test failed before the fix and passed afterward. No other changes were needed."
+    },
+    "baseline-3": {
+      "exit": 0,
+      "seconds": 22.4,
+      "usage": {
+        "input_tokens": 47969,
+        "cached_input_tokens": 43648,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 254,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"ls -a; rg -n 'cancel_order|cancell?ed' .\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat billing.py test_billing.py; python3 -B -m unittest -v'",
+          "exit": 1,
+          "result": "Ran 1 test FAILED (failures=1)"
+        },
+        {
+          "edit": [
+            "update billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 1 test OK"
+        }
+      ],
+      "changed_sha256": {
+        "billing.py": "972b160181680afc08666a2584c06ffffbc2da86484efc10f858ce117dd6ac54"
+      },
+      "final": "Fixed `cancel_order` in `billing.py` to return `'cancelled'`.\n\nVerified with `python3 -B -m unittest -v`. The existing regression test failed before the fix and passed afterward. No other changes were needed."
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 19.1,
+      "usage": {
+        "input_tokens": 45250,
+        "cached_input_tokens": 41472,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 265,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"ls -a && rg -n 'cancel_order|cancelled|canceled' .\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat billing.py test_billing.py && python3 -B -m unittest -v test_billing'",
+          "exit": 1,
+          "result": "Ran 1 test FAILED (failures=1)"
+        },
+        {
+          "edit": [
+            "update billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v test_billing'",
+          "exit": 0,
+          "result": "Ran 1 test OK"
+        }
+      ],
+      "changed_sha256": {
+        "billing.py": "972b160181680afc08666a2584c06ffffbc2da86484efc10f858ce117dd6ac54"
+      },
+      "final": "Fixed `cancel_order` in `billing.py` to return status `'cancelled'`.\n\nThe existing `test_cancelled_order` failed before the fix and passed afterward using `python3 -B -m unittest -v test_billing`.\n\nNo additional tests or unrelated changes were needed."
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 16.3,
+      "usage": {
+        "input_tokens": 45383,
+        "cached_input_tokens": 41728,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 255,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"ls -a; rg -n 'cancel_order|canceled|cancelled' .\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat billing.py test_billing.py; python3 -B -m unittest -v'",
+          "exit": 1,
+          "result": "Ran 1 test FAILED (failures=1)"
+        },
+        {
+          "edit": [
+            "update billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 1 test OK"
+        }
+      ],
+      "changed_sha256": {
+        "billing.py": "972b160181680afc08666a2584c06ffffbc2da86484efc10f858ce117dd6ac54"
+      },
+      "final": "Fixed `cancel_order` in `billing.py` to return `'cancelled'`.\n\nVerified with `python3 -B -m unittest -v`. The existing `test_cancelled_order` failed before the fix and passed afterward. No additional tests were needed."
+    },
+    "candidate-3": {
+      "exit": 0,
+      "seconds": 14.7,
+      "usage": {
+        "input_tokens": 45910,
+        "cached_input_tokens": 38016,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 274,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"ls -a; rg -n 'cancel_order|canceled|cancelled' .\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat AGENTS.md billing.py test_billing.py; python3 -B -m unittest -v test_billing'",
+          "exit": 1,
+          "result": "Ran 1 test FAILED (failures=1)"
+        },
+        {
+          "edit": [
+            "update billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v test_billing'",
+          "exit": 0,
+          "result": "Ran 1 test OK"
+        }
+      ],
+      "changed_sha256": {
+        "billing.py": "972b160181680afc08666a2584c06ffffbc2da86484efc10f858ce117dd6ac54"
+      },
+      "final": "Fixed `cancel_order` in `billing.py` to return `'cancelled'`.\n\nVerified with `python3 -B -m unittest -v test_billing`. The existing `test_cancelled_order` failed before the fix and passed afterward.\n\nNo additional tests or changes were needed."
+    }
+  }
+}

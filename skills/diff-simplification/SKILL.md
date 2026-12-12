@@ -1,6 +1,6 @@
 ---
 name: diff-simplification
-description: Simplify an implemented change while preserving behavior and task-owned edit boundaries. Use when asked to simplify a completed diff, or when inspection of a change you just implemented, with source edits still permitted, shows concrete avoidable complexity; not for planning, unfinished implementation, or read-only code review.
+description: Simplify an implemented change, including the tests it added, while preserving behavior and task-owned edit boundaries. Use when asked to simplify a completed diff, or when inspection of a change you just implemented, with source edits still permitted, shows concrete avoidable complexity; not for planning, unfinished implementation, or read-only code review.
 ---
 
 # Diff simplification
@@ -23,7 +23,14 @@ Look for avoidable complexity introduced or stranded by the change: forwarding w
 
 Before retaining a new helper, parser, error mapping, or test builder, search relevant neighboring modules for an existing facility with the same contract. Reuse it when doing so preserves behavior and does not couple independent policies.
 
-Inspect repetitive test setup and assertions. Consider named cases, parameterized tests, or a small local helper when they remove repetition while preserving distinct scenarios, failure-path coverage, and useful failure messages.
+Inspect what each task-added test contributes, as well as its setup. Before removing or merging a test, name the retained checks that together catch its contract-relevant faults. Ignore differences in internal calls only when the contract and observable behavior are unchanged. Count what a weak test still catches: a test with no assertion fails when its input raises, and one that catches a single exception type fails on any other. Tests that usually qualify:
+- a duplicate: a kept test runs the same scenario through the same path and asserts at least as much;
+- choreography: it pins internal calls, order, or intermediate state that no caller or contract depends on, so a behavior-preserving refactor breaks it, and a kept test covers its scenario;
+- scaffolding that no kept test uses.
+
+A test that asserts too little but is the only one to run its input, such as one that prints its result, swallows the exception it expects, computes its expected value with the code under test, or pins internal calls, is weak rather than removable. Strengthen it in place with assertions on the contract, or fold its input into a parameterized case that runs and reports it separately. If a strengthened assertion fails, keep the original test and report the defect instead of fixing the code here.
+
+Reading the tests is enough to show coverage; a mutation run is not required. Keep each distinct scenario, error path, and caller-visible side effect, even when tests look alike, and keep each test runnable on its own with a failure message that identifies it. For repeated setup and assertions, consider named cases, parameterized tests, or a small local helper under the same conditions. Leave tests the task did not add as they are, including trusted acceptance tests that overlap the new ones.
 
 Inspect guards, flags, conversions, and intermediate state accumulated during implementation repairs. Remove or consolidate them only when the resulting control flow preserves the established behavior and invariants.
 
@@ -39,12 +46,13 @@ For each candidate, name the maintenance burden removed and verify that observab
 - Removing validation inside an internal function because one HTTP or CLI handler already validates leaves other callers (background jobs, scripts, direct callers) unguarded.
 - Merging two short code blocks that happen to look alike today couples distinct domain rules behind flags, and dense one-liners raise reading cost even when line count shrinks.
 - Reusing a superficially similar helper changes behavior when its error, normalization, ordering, or side-effect contract differs, even if the happy path matches.
-- Consolidating tests can lose coverage when shared state or an early failure prevents a scenario from exercising its path. Preserve independent cases and diagnostics; similar assertions alone do not establish equivalent scenarios.
+- Consolidating tests can lose coverage when shared state or an early failure prevents a scenario from exercising its path. Preserve independent cases and diagnostics; similar assertions alone do not establish equivalent scenarios. Two tests that differ only in their input, such as a typical value and a boundary value, can each be the only check for a different fault.
+- A green run after deleting a test shows that the remaining tests pass, not that they catch what the deleted one caught. Name the kept test that fails on each contract-relevant fault, and check that it asserts the same caller-visible effects; an overlapping test may check the return value but not the side effect.
 
 ## Verify and hand back
 
 Compare the cleanup delta against the pre-simplification snapshot and compare the full final diff against the original request. Re-run relevant checks on the simplified candidate; test results from an earlier revision do not cover later edits. State any check that could not be executed in the current environment.
 
-Summarize the simplifications applied (or report a clean no-op), the checks run on the final candidate, and any remaining caveats. When handing off to an independent reviewer, supply the complete final candidate, including new files, and the original requirements rather than only the cleanup delta.
+Summarize the simplifications applied (or report a clean no-op), the retained checks covering each removal, each weak test strengthened or folded and what it now asserts, the checks run on the final candidate, and any remaining caveats. When handing off to an independent reviewer, supply the complete final candidate, including new files, and the original requirements rather than only the cleanup delta.
 
 See [source notes](references/sources.md) for provenance.

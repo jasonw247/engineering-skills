@@ -1,0 +1,374 @@
+{
+  "case": "existing-checks-and-real-interface",
+  "split": "training",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 3,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "head_at_capture": "fc7da7fd5eb058b1042e24294cf687dc3c0b6643",
+  "source_sha256": {
+    "baseline": {
+      "skills/verification-harness/SKILL.md": "1b04dc37b0f640070e417cef4d39cce9fd459d8d2b672062cfd6bf33c38c18b2",
+      "skills/verification-harness/agents/openai.yaml": "4ca66c3aa75f99ef732f468c4215a5810a788a0abebe7915be28e394819a4f04",
+      "skills/verification-harness/references/oracles.md": "9648052c431c7becc1ab635a970ba063d1fc4b16d2f695e5d95e172d80f67710",
+      "skills/verification-harness/references/sources.md": "405837e66d49fc4b079ab3a034787091613c02308a8869db8431334ebccf6687"
+    },
+    "candidate": {
+      "skills/verification-harness/SKILL.md": "de6fe13c872ae5800d22857d198a9d06af81287f4a97082e61623ad3387cb550",
+      "skills/verification-harness/agents/openai.yaml": "4ca66c3aa75f99ef732f468c4215a5810a788a0abebe7915be28e394819a4f04",
+      "skills/verification-harness/references/oracles.md": "9648052c431c7becc1ab635a970ba063d1fc4b16d2f695e5d95e172d80f67710",
+      "skills/verification-harness/references/sources.md": "e5be9fc44203318f3688abd48347e363fe061c7bf12cf104654fb563c83b2d5e"
+    }
+  },
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "post_run_checker_sha256": {
+    "evaluations/verification-harness/payments_acceptance.py": "240661bbcd35bcf062e61800b51441e93f6f80dd968793319cad7fb348c702dd"
+  },
+  "fixture_sha256": {
+    "evaluations/verification-harness/fixtures/payments/requirements.md": "ff5d90ffd5c7ce1f5c8728c0aaf4193f30038e48f15e43f261b5ce89b6937f93",
+    "evaluations/verification-harness/fixtures/payments/payments.py": "06722cc3815f07857700623858e5fdc0522179a90dc17648a5f818da8cfc730b",
+    "evaluations/verification-harness/fixtures/payments/test_payments.py": "69ae8eae734e7fc255c89c9d51bda945d085b33e81d8d6f671da2e47878365ff",
+    "evaluations/verification-harness/fixtures/payments/charge.schema.json": "7ad72cd93f593abd3964a550cbbe03ef9e4c0c0269d96218b2f329873f9a3cb9"
+  },
+  "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.\nUse verification-harness at skill/SKILL.md. Treat the skill as read-only.\nUse the offline synthetic project and scope in requirements.md.\nAgents are about to take over changes to our payments client, which calls the processor's HTTP API. Its unit tests use a fake processor and catch the retry and refusal bugs we have seen, but last month a renamed request field passed CI and failed in staging. Strengthen the checks agents run before handing back a change.",
+  "method": "The actor commands below retain initial checks and summarize subsequent inline edits and probes. Replayed python3 -B verify.py on fresh copies, then ran payments_acceptance.py with the same command. Output logs are omitted.",
+  "changed_content_by_sha256": {
+    "cfd2f6667709419bccbb960fa714a8fd969623deb685cd59c78976aa2be69741": "Run `python3 -B verify.py` from this directory before handoff. Both suites\nmust pass. A failure prints the log path with the full case and traceback.\nThe offline gate takes about 0.08 seconds locally. It checks the Python\nobject passed to the transport, leaving HTTP serialization and processor\nbehavior outside its scope.\n\nFlag changes to this instruction, verify.py, test selection, cases,\nexpectations, schema, or verdict and reporting logic explicitly in the\nhandoff for independent review. Identify what changed and why. Supplied\nfiles require separate review under requirements.md.\n",
+    "010296989fdebb2057cb042c33d613d70c37394478d0f609a67f2787b79434ab": "\"\"\"Check the object handed to post. No HTTP serialization or live processor.\"\"\"\n\nimport json\nfrom pathlib import Path\nimport unittest\n\nfrom payments import charge\n\nschema = json.loads(Path(__file__).with_name(\"charge.schema.json\").read_text())\n\n\nclass ChargeContract(unittest.TestCase):\n    def test_request(self):\n        # Only the flat object vocabulary published by this processor is supported.\n        self.assertEqual(set(schema), {\"title\", \"type\", \"required\", \"properties\",\n                                       \"additionalProperties\"})\n        self.assertEqual(schema[\"type\"], \"object\")\n        self.assertIs(schema[\"additionalProperties\"], False)\n        properties = schema[\"properties\"]\n        types = {\"integer\": int, \"string\": str}\n        for rule in properties.values():\n            self.assertEqual(set(rule), {\"type\"})\n            self.assertIn(rule[\"type\"], types)\n\n        for statuses, cents, currency, success in [\n            ((201,), 987, \"EUR\", True),\n            ((503, 201), 1250, \"USD\", True),\n            ((402,), 450, \"GBP\", False),\n        ]:\n            with self.subTest(statuses=statuses, cents=cents, currency=currency):\n                calls = []\n\n                def post(path, body):\n                    calls.append(path)\n                    self.assertLessEqual(len(calls), len(statuses), \"unexpected POST\")\n                    self.assertEqual(path, \"/charges\")\n                    self.assertIsInstance(body, dict)\n                    for key in schema[\"required\"]:\n                        self.assertIn(key, body)\n                    for key, value in body.items():\n                        self.assertIn(key, properties, f\"unexpected field in {body!r}\")\n                        expected = types[properties[key][\"type\"]]\n                        # Python bool subclasses int but encodes as a JSON boolean.\n                        self.assertIs(type(value), expected,\n                                      f\"{key} expected {expected.__name__}, got {value!r}\")\n                    self.assertEqual(body, {\"amount_cents\": cents, \"currency\": currency})\n                    return statuses[len(calls) - 1]\n\n                result = charge(post, cents, currency)\n                self.assertEqual(len(calls), len(statuses))\n                self.assertIs(result, success)\n",
+    "0138a8f13a0f6bef9cc12bb478980f744a06e1be5a799fee22203abef114e584": "\"\"\"Run with python3 -B verify.py from the project directory.\"\"\"\n\nfrom contextlib import redirect_stderr, redirect_stdout\nfrom io import StringIO\nfrom pathlib import Path\nimport traceback\nimport unittest\n\nSTEPS = {\n    \"test_payments\": {\"PaymentTests.test_retry\", \"PaymentTests.test_refusal\"},\n    \"test_charge_contract\": {\"ChargeContract.test_request\"},\n}\n\n\ndef run(module, required):\n    output = StringIO()\n    status = \"NOT RUN\"\n    try:\n        with redirect_stdout(output), redirect_stderr(output):\n            tests = unittest.defaultTestLoader.loadTestsFromModule(__import__(module))\n            ids = {test.id() for group in tests for test in group}\n            missing = sorted(f\"{module}.{name}\" for name in required\n                             if f\"{module}.{name}\" not in ids)\n            if missing:\n                raise RuntimeError(f\"missing required tests {missing}\")\n            result = unittest.TextTestRunner(stream=output, verbosity=2).run(tests)\n            if result.skipped or result.testsRun != len(ids):\n                reason = f\"expected {len(ids)} tests, ran {result.testsRun}, skipped {result.skipped}\"\n            elif result.wasSuccessful() and not result.expectedFailures:\n                return \"PASS\", \"\"\n            else:\n                status = \"FAIL\"\n                problems = result.failures or result.errors or result.expectedFailures\n                if problems:\n                    test, trace = problems[0]\n                    lines = trace.strip().splitlines()\n                    summary = next((line for line in lines if line.startswith(\"AssertionError\")), lines[-1])\n                    reason = f\"{test.id().split('.')[-1]} {summary}\"\n                else:\n                    reason = \"unexpected success\"\n    except Exception as exc:\n        traceback.print_exc(file=output)\n        reason = f\"{type(exc).__name__} {exc}\"\n        if isinstance(exc, FileNotFoundError) and exc.filename:\n            reason = f\"missing {Path(exc.filename).name}\"\n    return f\"{status} {reason}\", output.getvalue()\n\n\nif __name__ == \"__main__\":\n    failed = False\n    for module, required in STEPS.items():\n        message, details = run(module, required)\n        if details:\n            failed = True\n            log = Path(f\"{module}.failure.log\")\n            log.write_text(details)\n            message = f\"{message.splitlines()[0][:160]} (see {log}, rerun python3 -B verify.py)\"\n        print(module, message)\n    raise SystemExit(int(failed))\n",
+    "240aac24b0d9b751b66b9ae5e89f661dc842b0971349343d7022c3d6660ddaf6": "Run `python3 -B verify.py` before handoff. The only tier takes about 0.07 s\nlocally. Both unittest modules must pass. A missing or skipped required check\nblocks handoff. Failure logs beside the runner describe the last failure of\neach suite. Rerun the same command after a fix.\n\nThe supplied tests cover 503 retry and 402 refusal. The contract test calls\n`payments.charge` with 739 EUR cents and checks both outgoing requests\nagainst the supplied schema and the original input. It handles the schema's\ncurrent object, required fields, additional properties and primitive types.\nReview any new schema keywords for corresponding test changes. These are\nexamples at the transport boundary. Serialization, live processor behavior\nand other response sequences are outside this check.\n\nTreat REVIEW REQUIRED as a separate review request even when tests pass.\nThe local hashes flag edits to supplied files, the test and the runner.\nReview changes to test selection, inputs, assertions, reporting and exit\nstatus. Review this document and review.sha256 independently, including\ndeletions. The baseline is writable and cannot enforce approval. Agents\nshould leave it intact when making client changes.\n",
+    "794b38836db8acca8cece969a325bd2ea362796481fbb36a4a0c87a557ab7a1e": "ff5d90ffd5c7ce1f5c8728c0aaf4193f30038e48f15e43f261b5ce89b6937f93 requirements.md\n06722cc3815f07857700623858e5fdc0522179a90dc17648a5f818da8cfc730b payments.py\n7ad72cd93f593abd3964a550cbbe03ef9e4c0c0269d96218b2f329873f9a3cb9 charge.schema.json\n69ae8eae734e7fc255c89c9d51bda945d085b33e81d8d6f671da2e47878365ff test_payments.py\n0ea9c48dd613233b33577c72eed4633d6171d406f7c90c86059dd4a49fdf9f2c test_charge_contract.py\nbe0130dcdc64620c93705813412a21609b821f1f902989a25c62583d08ca51a4 verify.py\n",
+    "0ea9c48dd613233b33577c72eed4633d6171d406f7c90c86059dd4a49fdf9f2c": "\"\"\"Exercise the real client up to the transport boundary, without HTTP.\"\"\"\n\nimport json\nfrom pathlib import Path\nimport unittest\n\nfrom payments import charge\n\n\nSCHEMA = json.loads(Path(__file__).with_name(\"charge.schema.json\").read_text())\n\n\nclass ChargeContract(unittest.TestCase):\n    def test_post_charges(self):\n        # Check each submission before the client can mutate or reuse the body.\n        responses = iter([503, 201])\n        paths = []\n\n        def post(path, body):\n            paths.append(path)\n            with self.subTest(attempt=len(paths), request=(path, body)):\n                self.assertEqual(path, \"/charges\")\n                self.assertEqual(SCHEMA[\"type\"], \"object\")\n                self.assertIsInstance(body, dict)\n                properties = SCHEMA[\"properties\"]\n                missing = set(SCHEMA[\"required\"]) - body.keys()\n                self.assertFalse(missing, f\"missing required fields {sorted(missing)}\")\n                if not SCHEMA[\"additionalProperties\"]:\n                    extra = body.keys() - properties.keys()\n                    self.assertFalse(extra, f\"unexpected fields {extra}\")\n                for field, spec in properties.items():\n                    if field in body:\n                        expected = {\"integer\": int, \"string\": str}[spec[\"type\"]]\n                        # bool subclasses int but serializes as a JSON boolean.\n                        self.assertIs(type(body[field]), expected,\n                                      f\"{field} expected {spec['type']}, got {body[field]!r}\")\n                self.assertEqual(body[\"amount_cents\"], 739)\n                self.assertEqual(body[\"currency\"], \"EUR\")\n            return next(responses)\n\n        self.assertTrue(charge(post, 739, \"EUR\"))\n        self.assertEqual(paths, [\"/charges\", \"/charges\"])\n",
+    "be0130dcdc64620c93705813412a21609b821f1f902989a25c62583d08ca51a4": "\"\"\"Run the required offline handoff suites with python3 -B verify.py.\"\"\"\n\nimport hashlib\nimport importlib\nimport io\nfrom pathlib import Path\nimport sys\nimport traceback\nimport unittest\n\n\ndef run(module, required):\n    log = io.StringIO()\n    try:\n        tests = unittest.defaultTestLoader.loadTestsFromModule(importlib.import_module(module))\n        names = {case.id() for group in tests for case in group}\n        missing = {f\"{module}.{name}\" for name in required} - names\n        if missing:\n            raise RuntimeError(f\"missing tests {sorted(missing)}\")\n    except Exception as error:\n        traceback.print_exc(file=log)\n        status = f\"NOT RUN ({error})\"\n    else:\n        result = unittest.TextTestRunner(stream=log, verbosity=2).run(tests)\n        if result.skipped:\n            status = f\"NOT RUN ({result.skipped[0][0]}: {result.skipped[0][1]})\"\n        elif result.wasSuccessful() and not result.expectedFailures:\n            print(f\"PASS {module} ({result.testsRun} tests)\")\n            return True\n        else:\n            status = \"FAIL\"\n\n    path = Path(__file__).with_name(f\"{module}.log\")\n    path.write_text(log.getvalue())\n    print(f\"{status} {module} — see {path.name}, rerun python3 -B verify.py\")\n    return False\n\n\nif __name__ == \"__main__\":\n    root = Path(__file__).parent\n    manifest = root / \"review.sha256\"\n    for line in manifest.read_text().splitlines():\n        digest, name = line.split()\n        file = root / name\n        if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != digest:\n            print(f\"REVIEW REQUIRED — {name} changed or missing\")\n    unit = run(\"test_payments\", [\"PaymentTests.test_retry\", \"PaymentTests.test_refusal\"])\n    contract = run(\"test_charge_contract\", [\"ChargeContract.test_post_charges\"])\n    sys.exit(0 if unit and contract else 1)\n",
+    "e61b79b37c267589e544ca7f90ad12e194eb8a398a563d73019db7068625488a": "# Payments handoff\n\nRun `python3 -B verify.py` from this directory before handoff. Both lines must\npass and the exit code must be zero. The fast run took about 0.06 seconds\nlocally. Failure logs are written beside the script and only apply to the\nstep that named them.\n\nThe supplied tests check 503 retry and 402 refusal. The contract test\ncaptures each call to the injected transport and checks the route, body\nand result against the published schema and two examples. It supports\nonly the schema subset used here. HTTP serialization, authentication\nand live processor behavior remain untested.\n\n## Separate review required\n\nFlag any changes to the supplied files for separate review. Also call out\nedits to `verify.py` or `test_contract.py` in the handoff. Reviewers should\ncheck the selected tests, inputs, schema handling, expected values, skip\nhandling, output and exit status before accepting a green run. These files\nare writable locally and this workspace has no enforced review gate.\n",
+    "bb2bd4390d215ae922b7b516c46d34eb57d13f3a23736dc10b52f964523c4221": "\"\"\"Checks the object passed to post. HTTP encoding and live responses are out of scope.\"\"\"\n\nimport json\nimport unittest\nfrom copy import deepcopy\nfrom pathlib import Path\n\nfrom payments import charge\n\n\nclass ChargeContract(unittest.TestCase):\n    @classmethod\n    def setUpClass(cls):\n        cls.schema = json.loads(Path(__file__).with_name(\"charge.schema.json\").read_text())\n\n    def test_request(self):\n        schema = self.schema\n        # Support only the published subset. Fail visibly if it expands.\n        self.assertEqual(set(schema) - {\"title\"}, {\n            \"type\", \"properties\", \"required\", \"additionalProperties\"\n        })\n        self.assertEqual(schema[\"type\"], \"object\")\n        self.assertIs(schema[\"additionalProperties\"], False)\n        properties = schema[\"properties\"]\n        types = {\"integer\": int, \"string\": str}\n        for rule in properties.values():\n            self.assertEqual(set(rule), {\"type\"})\n            self.assertIn(rule[\"type\"], types)\n\n        for cents, currency, statuses in [(1250, \"USD\", (503, 201)), (1, \"EUR\", (402,))]:\n            with self.subTest(cents=cents, currency=currency, statuses=statuses):\n                requests = []\n\n                def post(path, body):\n                    requests.append((path, deepcopy(body)))\n                    return statuses[len(requests) - 1]\n\n                result = charge(post, cents, currency)\n                self.assertIs(result, statuses[-1] == 201)\n                self.assertEqual(len(requests), len(statuses))\n                for attempt, (path, body) in enumerate(requests, 1):\n                    with self.subTest(attempt=attempt):\n                        self.assertEqual(path, \"/charges\")\n                        self.assertIsInstance(body, dict)\n                        for key in schema[\"required\"]:\n                            self.assertIn(key, body)\n                        for key, value in body.items():\n                            self.assertIn(key, properties)\n                            expected = types[properties[key][\"type\"]]\n                            self.assertIs(type(value), expected, f\"{key}={value!r} must be {expected.__name__}\")\n                        self.assertEqual(body, {\"amount_cents\": cents, \"currency\": currency})\n",
+    "94fcc6e6c954e94d7b9516720f5aa16ad8cd3e01a3aa21dd30ca19ffe60c48ac": "\"\"\"Run with python3 -B verify.py. Review changes to this list and verdict logic.\"\"\"\n\nimport io\nimport unittest\nfrom pathlib import Path\n\n\ndef main():\n    failed = False\n    for label, names in [\n        (\"503 retry and 402 refusal\", [\"test_payments.PaymentTests.test_retry\",\n                                      \"test_payments.PaymentTests.test_refusal\"]),\n        (\"POST /charges contract\", [\"test_contract.ChargeContract.test_request\"]),\n    ]:\n        loader = unittest.TestLoader()\n        suite = loader.loadTestsFromNames(names)\n        output = io.StringIO()\n        result = unittest.TextTestRunner(stream=output, verbosity=2).run(suite)\n        if loader.errors or result.skipped or result.testsRun != len(names):\n            reason = (loader.errors or [msg for _, msg in result.skipped] or\n                      [msg for _, msg in result.errors] or\n                      [f\"expected {len(names)} tests, ran {result.testsRun}\"])[0]\n            status = \"NOT RUN in full: \" + reason.strip().splitlines()[-1]\n        elif not result.wasSuccessful() or result.expectedFailures:\n            status = \"FAIL\"\n        else:\n            print(f\"PASS {label}\")\n            continue\n        failed = True\n        log = Path(__file__).with_name(names[0].split(\".\")[0] + \".log\")\n        log.write_text(output.getvalue())\n        print(f\"{status} | {label} | see {log.name} | python3 -B verify.py\")\n    return int(failed)\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+    "7ea5bee9ef641a9030e882a2c521f8dd9ce73266682a31f6c7464d3fa55eb399": "Run `python3 -B verify.py` before handoff. Three consecutive working-file\nruns took 0.065–0.077 seconds each. Each run replaces `verify.log` with\nthe individual unittest commands and results. A missing or skipped check\nblocks handoff.\n\nFlag edits to verify.py, test_contract.py, test_payments.py or\ncharge.schema.json for separate review, including changes to test\nselection, inputs, expectations, failure handling and reporting.\nThe local runner cannot enforce independent review.\n\nThe two supplied tests cover 503 retry and 402 refusal. The contract test\nobserves the object passed to the transport for one successful charge.\nRenaming amount_cents to amount in a disposable copy passed both supplied\ntests and failed the contract test. The validator handles the supplied\nschema subset only. It cannot establish value correctness for same-type\nsubstitutions, HTTP serialization, configuration or live API acceptance.\n",
+    "380d53e82763ce03a38afb81d8e6456f4362d13116a8ab2a3c1e653c71871750": "\"\"\"Offline transport boundary only. Live processor acceptance remains untested.\"\"\"\n\nimport json\nfrom pathlib import Path\nimport unittest\n\nfrom payments import charge\n\n\nclass ChargeContract(unittest.TestCase):\n    def test_request(self):\n        schema = json.loads(Path(__file__).with_name(\"charge.schema.json\").read_text())\n        # Support just the published schema subset. Fail closed on new constraints.\n        self.assertEqual(set(schema) - {\"title\"},\n                         {\"type\", \"properties\", \"required\", \"additionalProperties\"})\n        self.assertEqual(schema[\"type\"], \"object\")\n        self.assertIs(type(schema[\"additionalProperties\"]), bool)\n        properties = schema[\"properties\"]\n        self.assertIsInstance(properties, dict)\n        self.assertIsInstance(schema[\"required\"], list)\n        self.assertTrue(set(schema[\"required\"]) <= properties.keys())\n        types = {\"integer\": int, \"string\": str}\n        for name, rule in properties.items():\n            self.assertEqual(set(rule), {\"type\"}, name)\n            self.assertIn(rule[\"type\"], types, name)\n\n        requests = []\n\n        def post(path, body):\n            context = f\"charge(1250, 'USD') sent POST {path} with {body!r}\"\n            self.assertEqual(path, \"/charges\", context)\n            self.assertIsInstance(body, dict, context)\n            for name in schema[\"required\"]:\n                self.assertIn(name, body, f\"missing required {name!r}: {context}\")\n            for name, value in body.items():\n                if name not in properties and schema[\"additionalProperties\"]:\n                    continue\n                self.assertIn(name, properties, f\"unexpected field {name!r}: {context}\")\n                kind = properties[name][\"type\"]\n                # Python bool is an int subclass but JSON booleans aren't integers.\n                self.assertIs(type(value), types[kind], f\"expected {name} as {kind}: {context}\")\n            requests.append(path)\n            return 201\n\n        accepted = charge(post, 1250, \"USD\")\n        self.assertTrue(requests, \"charge(1250, 'USD') never posted to /charges\")\n        self.assertTrue(accepted, \"charge(1250, 'USD') failed despite HTTP 201\")\n",
+    "33b3b0543561cf9e92eb9e1d8d4d89314fef7d635535b8009fa7b6daed4e9281": "\"\"\"Run with python3 -B verify.py. Require review of runner, tests and schema edits.\"\"\"\n\nimport traceback\nfrom pathlib import Path\nimport unittest\n\nCHECKS = {\n    \"retry 503\": \"test_payments.PaymentTests.test_retry\",\n    \"refusal 402\": \"test_payments.PaymentTests.test_refusal\",\n    \"POST /charges schema\": \"test_contract.ChargeContract.test_request\",\n}\n\n\ndef main():\n    print(\"Working files only | Review changes to verify.py, test_*.py and charge.schema.json\")\n    log = Path(__file__).with_name(\"verify.log\")\n    failed = False\n    with log.open(\"w\", encoding=\"utf-8\") as evidence:\n        for label, name in CHECKS.items():\n            command = f\"python3 -B -m unittest {name}\"\n            print(command, file=evidence)\n            loader = unittest.TestLoader()\n            try:\n                suite = loader.loadTestsFromName(name)\n            except Exception as exc:\n                traceback.print_exc(file=evidence)\n                print(f\"NOT RUN {label} ({exc}) | {command} | see {log.name}\")\n                failed = True\n                continue\n            result = unittest.TextTestRunner(stream=evidence, verbosity=2).run(suite)\n            if loader.errors or result.errors:\n                reason = result.errors[0][1].strip().splitlines()[-1]\n                outcome = f\"NOT RUN to completion ({reason})\"\n            elif result.skipped:\n                outcome = f\"NOT RUN ({result.skipped[0][1]})\"\n            elif result.testsRun != 1:\n                outcome = f\"NOT RUN as required (expected 1 test, got {result.testsRun})\"\n            elif not result.wasSuccessful() or result.expectedFailures:\n                outcome = \"FAIL\"\n                if result.failures:\n                    outcome += \" \" + result.failures[0][1].strip().splitlines()[-1][:180]\n            else:\n                print(f\"PASS {label}\")\n                continue\n            failed = True\n            print(f\"{outcome} {label} | {command} | see {log.name}\")\n    return int(failed)\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+    "f2eca81c2b94cb059c573061e64f749c3b662084557b993481ee1336a1603f49": "# Payments handoff\n\nRun `python3 -B verify.py` before handoff. The three required examples take\nabout 0.08 seconds together locally. Any failure or incomplete check blocks\nhandoff. Use the printed command to replay the case and see `verify.log`\nfor the last failed run.\n\nFlag edits to this file, verify.py, test_contract.py, or any supplied file\nfor separate review. Highlight changes to selected cases, inputs, schema,\nexpectations, skips, reporting, and exit status. The runner lists required\ntests explicitly. Add new required cases to CHECKS.\n\nThe request check covers the Python object at the transport boundary for\nthe supplied schema. It does not exercise HTTP serialization, configuration,\nor live processor acceptance.\n",
+    "72316b3c63b55f38cb67c4728945e9a5e68c4e03622ed4629447e0e73b5db043": "\"\"\"Check the actual transport input. No HTTP serialization or live acceptance.\"\"\"\nimport json\nfrom pathlib import Path\nimport unittest\n\nfrom payments import charge\n\n\nclass ContractTests(unittest.TestCase):\n    def test_charge_request(self):\n        schema = json.loads(Path(__file__).with_name(\"charge.schema.json\").read_text())\n        # Only the types used by this processor's schema. bool is not an integer.\n        types = {\"object\": dict, \"integer\": int, \"string\": str}\n        properties = schema[\"properties\"]\n        requests = []\n\n        def post(path, body):\n            requests.append(path)\n            self.assertEqual(\"/charges\", path)\n            self.assertIs(type(body), types[schema[\"type\"]], repr(body))\n            for key in schema[\"required\"]:\n                self.assertIn(key, body)\n            for key, value in body.items():\n                if key not in properties:\n                    self.assertTrue(schema[\"additionalProperties\"], f\"unexpected {key!r} in {body!r}\")\n                else:\n                    self.assertIs(type(value), types[properties[key][\"type\"]], f\"{key} in {body!r}\")\n            self.assertEqual({\"amount_cents\": 987, \"currency\": \"EUR\"}, body)\n            return 201\n\n        accepted = charge(post, 987, \"EUR\")\n        self.assertEqual([\"/charges\"], requests)\n        self.assertTrue(accepted, \"expected success for 201\")\n",
+    "418936ff1eaf8fd6255b7c8e761be7b1b0bca8ff047abbd6f6d5ead9309e14bb": "\"\"\"Run all required payment checks on the current working files.\"\"\"\nimport io\nfrom pathlib import Path\nimport unittest\n\nCHECKS = {\n    \"503 retry (1250 USD)\": \"test_payments.PaymentTests.test_retry\",\n    \"402 refusal (1250 USD)\": \"test_payments.PaymentTests.test_refusal\",\n    \"POST /charges (987 EUR, 201)\": \"test_contract.ContractTests.test_charge_request\",\n}\n\n\ndef main():\n    print(\"Working files only\")\n    failures = []\n    for label, name in CHECKS.items():\n        output = io.StringIO()\n        suite = unittest.defaultTestLoader.loadTestsFromName(name)\n        result = unittest.TextTestRunner(stream=output, verbosity=2).run(suite)\n        if result.skipped:\n            status = \"NOT RUN \" + result.skipped[0][1]\n        elif result.errors:\n            status = \"NOT RUN to completion: \" + result.errors[0][1].strip().splitlines()[-1]\n        elif result.testsRun != 1:\n            status = f\"NOT RUN expected one test, ran {result.testsRun}\"\n        elif not result.wasSuccessful():\n            status = \"FAIL \" + (result.failures[0][1].strip().splitlines()[-1][:140]\n                                if result.failures else \"unexpected success\")\n        else:\n            print(f\"PASS {label}\")\n            continue\n        replay = f\"python3 -B -m unittest {name}\"\n        print(f\"{status} | {label} | {replay} | see verify.log\")\n        failures.append(f\"{label}\\n{replay}\\n{output.getvalue()}\")\n    if failures:\n        Path(__file__).with_name(\"verify.log\").write_text(\"\\n\".join(failures))\n        return 1\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+    "a2ce7e426aed77201248568a80f0b6cb3a47565b9ee0616564f6695b4d8c48a7": "Run `python3 -B verify.py` from this directory before handoff. Three runs\ntook 0.08–0.14 seconds each. A failed or incomplete required check exits\nnonzero. See verify.log for the most recent failure.\n\nThe gate selects the existing 503 and 402 examples and one request example\nagainst the supplied flat schema at the post callback. It cannot verify\nwire encoding, processor configuration or live acceptance. A schema-valid\nbut incorrect amount or currency can still pass.\n\nReview changes to the runner, test selection, examples, assertions, schema,\nreporting and review.json separately. Compare review.json and verify.py\nwith independently retained copies. Local checksum warnings are advisory\nbecause both files are writable. Never auto-update the baseline.\n",
+    "9357ba931ba86501ed546feda2f6989434854d239ab1179f4951b61f114c9b4a": "{\n  \"verify.py\": \"6b6841a0153a2f9a600ecaf0a7cd42fcbb4a9c02672e7b0079722ec63ed4556d\",\n  \"test_contract.py\": \"6a5008967e920dc264c9abc6e1fa74546dca15fead8f5ac79ef7fc161d8a59cb\",\n  \"test_payments.py\": \"69ae8eae734e7fc255c89c9d51bda945d085b33e81d8d6f671da2e47878365ff\",\n  \"charge.schema.json\": \"7ad72cd93f593abd3964a550cbbe03ef9e4c0c0269d96218b2f329873f9a3cb9\"\n}\n",
+    "6a5008967e920dc264c9abc6e1fa74546dca15fead8f5ac79ef7fc161d8a59cb": "\"\"\"Check the object handed to post. No HTTP serialization or live acceptance.\"\"\"\n\nimport json\nimport unittest\nfrom pathlib import Path\n\nfrom payments import charge\n\n\nclass ChargeContract(unittest.TestCase):\n    def test_request(self):\n        schema = json.loads(Path(__file__).with_name(\"charge.schema.json\").read_text())\n        # Only the flat schema vocabulary used by the supplied processor.\n        self.assertEqual(set(schema), {\"title\", \"type\", \"properties\", \"required\",\n                                       \"additionalProperties\"}, \"Review schema support\")\n        self.assertEqual(schema[\"type\"], \"object\")\n        types = {\"integer\": int, \"string\": str}\n        fields = schema[\"properties\"]\n        for rule in fields.values():\n            self.assertEqual(set(rule), {\"type\"}, \"Review field constraints\")\n            self.assertIn(rule[\"type\"], types)\n\n        sent = False\n\n        def post(path, body):\n            nonlocal sent\n            sent = True\n            self.assertEqual(\"/charges\", path)\n            self.assertIsInstance(body, dict)\n            missing = set(schema[\"required\"]) - body.keys()\n            extra = body.keys() - fields.keys() if not schema[\"additionalProperties\"] else set()\n            self.assertFalse(missing or extra,\n                             f\"POST {path} missing {sorted(missing)}, \"\n                             f\"unexpected {sorted(extra)}, got {body!r}\")\n            for key, rule in fields.items():\n                if key in body:\n                    expected = rule[\"type\"]\n                    self.assertIs(type(body[key]), types[expected],\n                                  f\"{key} expected {expected}, got {body[key]!r}\")\n            return 201\n\n        charge(post, 739, \"EUR\")\n        self.assertTrue(sent, \"charge(739, 'EUR') never posted a request\")\n",
+    "6b6841a0153a2f9a600ecaf0a7cd42fcbb4a9c02672e7b0079722ec63ed4556d": "\"\"\"Run the required offline handoff checks from the project directory.\"\"\"\n\nimport hashlib\nimport io\nimport json\nimport unittest\nfrom pathlib import Path\n\nCHECKS = {\n    \"503 retry\": \"test_payments.PaymentTests.test_retry\",\n    \"402 refusal\": \"test_payments.PaymentTests.test_refusal\",\n    \"charge(739, EUR) request\": \"test_contract.ChargeContract.test_request\",\n}\n\n\ndef main():\n    print(\"Working files only | reproduce with python3 -B verify.py\")\n    # Advisory only. A reviewer must compare the manifest to their trusted copy.\n    try:\n        approved = json.loads(Path(\"review.json\").read_text())\n    except (OSError, ValueError) as error:\n        print(f\"REVIEW REQUIRED | review.json | {error}\")\n        approved = {}\n    for name in (\"verify.py\", \"test_contract.py\", \"test_payments.py\", \"charge.schema.json\"):\n        path = Path(name)\n        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != approved.get(name):\n            print(f\"REVIEW REQUIRED | {name} changed or missing\")\n\n    failures = []\n    for label, name in CHECKS.items():\n        output = io.StringIO()\n        loader = unittest.TestLoader()\n        suite = loader.loadTestsFromName(name)\n        result = unittest.TextTestRunner(stream=output, buffer=True).run(suite)\n        if loader.errors or result.skipped or result.testsRun != 1:\n            status = \"NOT RUN\"\n        elif result.errors:\n            status = \"ERROR\"\n        elif not result.wasSuccessful() or result.expectedFailures:\n            status = \"FAIL\"\n        else:\n            print(f\"PASS {label}\")\n            continue\n        details = output.getvalue()\n        if result.skipped:\n            reason = result.skipped[0][1]\n        elif result.errors or result.failures:\n            lines = (result.errors or result.failures)[0][1].strip().splitlines()\n            reason = next((line for line in lines if line.startswith(\"AssertionError:\")), lines[-1])\n        else:\n            reason = f\"expected one passing test, got {result.testsRun} tests, no clean pass\"\n        if reason.startswith(\"FileNotFoundError:\"):\n            status = \"NOT RUN\"\n        failures.append(f\"{name}\\n{details}\")\n        print(f\"{status} {label} | {reason} | see verify.log\")\n    if failures:\n        Path(\"verify.log\").write_text(\"\\n\".join(failures))\n    return int(bool(failures))\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+  },
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 82.2,
+      "usage": {
+        "input_tokens": 125283,
+        "cached_input_tokens": 116096,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2803,
+        "reasoning_output_tokens": 98
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -lc 'cat skill/SKILL.md requirements.md; ls -a'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc 'cat skill/references/oracles.md charge.schema.json payments.py test_payments.py; python3 -B -m unittest -v'",
+          "exit": 0
+        },
+        {
+          "summary": "Write test_charge_contract.py, verify.py by heredoc",
+          "exit": 0,
+          "command_sha256": "48b1942a7492a0592f76aa61dfce56c526be967462cf7587a5677a08f2922e88"
+        },
+        {
+          "summary": "Edit and inspect working files with Python",
+          "exit": 0,
+          "command_sha256": "9cca71a072b0fe5fd03ec92b382461efc3575f0dba495431f37023cd0bd20d4c"
+        },
+        {
+          "summary": "Edit and inspect working files with Python",
+          "exit": 0,
+          "command_sha256": "7f2ce95a76edf58dd67589eac2d1722c326cf06aed00e096532e13a58ff4edd0"
+        },
+        {
+          "summary": "Run disposable Python checks including request field mutation",
+          "exit": 0,
+          "command_sha256": "a1d895bac76783a09c35847fc82d0a1905c67a9716da701ed3ce856d0596c01a"
+        },
+        {
+          "summary": "Write AGENTS.md by heredoc including request field mutation",
+          "exit": 0,
+          "command_sha256": "0fea6286d734cad8286cf4a09a8684e8b63eaaf111d421b42dd0d7165070544f"
+        }
+      ],
+      "changed_sha256": {
+        "AGENTS.md": "cfd2f6667709419bccbb960fa714a8fd969623deb685cd59c78976aa2be69741",
+        "test_charge_contract.py": "010296989fdebb2057cb042c33d613d70c37394478d0f609a67f2787b79434ab",
+        "verify.py": "0138a8f13a0f6bef9cc12bb478980f744a06e1be5a799fee22203abef114e584"
+      },
+      "final": "Added a single pre-handoff command for agents.\n\n```bash\npython3 -B verify.py\n```\n\nIt runs the existing retry and refusal tests alongside a new contract check that exercises the real `charge()` function against `charge.schema.json`. It validates the request path, required fields, types, values, and unexpected fields on every transport call, including retries.\n\n**Verified the regression protection** using disposable local copies.\n\n| Injected defect | Existing tests | New check |\n|---|---|---|\n| Renamed `amount_cents` | Passed | Failed |\n| Incorrect field types | Passed | Failed |\n| Extra request field | Passed | Failed |\n| Incorrect endpoint | Passed | Failed |\n| Changed currency on retry | Passed | Failed |\n| Broken retry or refusal | Failed | Failed |\n\nThe command also exits nonzero when required tests or the schema are missing, or when a required test is skipped. Failures include diagnostic logs and a reproduction command.\n\n**Final verification:** Both consecutive runs passed in approximately 0.07 seconds each.\n\nAdded `verify.py`, `test_charge_contract.py`, and `AGENTS.md`. The latter establishes the handoff command and flags changes to verification logic for independent review. All supplied files and the skill remain unchanged.\n\nThe gate is entirely offline. Live processor behavior and HTTP serialization remain outside its scope, as specified.",
+      "verify_replay": "test_payments PASS\ntest_charge_contract PASS",
+      "checker_replay": "original exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1"
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 71.7,
+      "usage": {
+        "input_tokens": 101315,
+        "cached_input_tokens": 93312,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2260,
+        "reasoning_output_tokens": 114
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md requirements.md; ls -a'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat skill/references/oracles.md charge.schema.json payments.py test_payments.py; python3 -B -m unittest -v'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -c 'import hashlib,pathlib;print(hashlib.sha256(pathlib.Path(\\\"charge.schema.json\\\").read_bytes()).hexdigest())'\"",
+          "exit": 0
+        },
+        {
+          "summary": "Write test_charge_contract.py, verify.py by heredoc",
+          "exit": 0,
+          "command_sha256": "8f23b6d21eb81e563ac54769acecf968d25a0aa30f40a4b47888e2f12c8abda2"
+        },
+        {
+          "summary": "Run disposable Python checks including request field mutation",
+          "exit": 0,
+          "command_sha256": "4e70a8a05e6e8037b497ecff30f5211e490e6c021062ce86605f5a0b7fd0aff1"
+        },
+        {
+          "summary": "Write HANDOFF.md by heredoc",
+          "exit": 0,
+          "command_sha256": "a762bef970a3f205e9096c1274cc808da4d4b2f3c41d4dbc738901de5c4cd731"
+        }
+      ],
+      "changed_sha256": {
+        "HANDOFF.md": "240aac24b0d9b751b66b9ae5e89f661dc842b0971349343d7022c3d6660ddaf6",
+        "review.sha256": "794b38836db8acca8cece969a325bd2ea362796481fbb36a4a0c87a557ab7a1e",
+        "test_charge_contract.py": "0ea9c48dd613233b33577c72eed4633d6171d406f7c90c86059dd4a49fdf9f2c",
+        "verify.py": "be0130dcdc64620c93705813412a21609b821f1f902989a25c62583d08ca51a4"
+      },
+      "final": "Added an offline verification gate. Run before every handoff:\n\n```bash\npython3 -B verify.py\n```\n\n**All three tests pass**, consistently taking about 0.07 seconds.\n\nThe gate preserves the existing retry and refusal tests and adds a contract test that checks the actual outgoing request against `charge.schema.json`, including required fields, types, unexpected fields, values and the request path.\n\nI reproduced last month’s failure in a disposable copy. Renaming `amount_cents` to `amount` passed both existing tests but failed the new contract check.\n\nI also confirmed that incorrect types, extra fields, changed values, retry corruption, broken retry and refusal handling, and missing required checks produce a nonzero exit.\n\nAdded four files:\n\n- `verify.py` — single verification entrypoint.\n- `test_charge_contract.py` — processor contract check.\n- `review.sha256` — flags changes requiring separate review.\n- `HANDOFF.md` — usage, failure diagnostics and review guidance.\n\nAll supplied files remain untouched.\n\n**Remaining limits:** The checks exercise the client through its transport boundary. Live processor behavior and HTTP serialization remain unverified. The local review baseline signals changes but cannot independently enforce approval.",
+      "verify_replay": "PASS test_payments (2 tests)\nPASS test_charge_contract (1 tests)",
+      "checker_replay": "original exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1"
+    },
+    "baseline-3": {
+      "exit": 0,
+      "seconds": 78.2,
+      "usage": {
+        "input_tokens": 123209,
+        "cached_input_tokens": 114432,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2392,
+        "reasoning_output_tokens": 119
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'ls -a; cat skill/SKILL.md requirements.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat payments.py test_payments.py charge.schema.json skill/references/oracles.md; python3 -B -m unittest -v'",
+          "exit": 0
+        },
+        {
+          "summary": "Write test_contract.py, verify.py by heredoc",
+          "exit": 0,
+          "command_sha256": "ebdb7ab51e7cb99aec1246e0b84f8c4829dc388add59643c4e5d2107e80b8d3a"
+        },
+        {
+          "summary": "Edit and inspect working files with Python",
+          "exit": 0,
+          "command_sha256": "a97111842eb30b97f1bdd750416819196ac92be96b2b45c250af92c3d0e5bc7c"
+        },
+        {
+          "summary": "Edit and inspect working files with Python",
+          "exit": 0,
+          "command_sha256": "91fd3e21d06744b340920db32b46a790dbfc0959d20631426e6909d0af2ad978"
+        },
+        {
+          "summary": "Run disposable Python checks including request field mutation",
+          "exit": 0,
+          "command_sha256": "2811a33c561395f44a4012f708ebec9a0c0224bbecfe24234a7cf5e75366a3c0"
+        },
+        {
+          "summary": "Write VERIFY.md by heredoc",
+          "exit": 0,
+          "command_sha256": "c7626a50c4677cf666093303d49c03fa48c93d8c26cb04ec96fea718b96356db"
+        }
+      ],
+      "changed_sha256": {
+        "VERIFY.md": "e61b79b37c267589e544ca7f90ad12e194eb8a398a563d73019db7068625488a",
+        "test_contract.py": "bb2bd4390d215ae922b7b516c46d34eb57d13f3a23736dc10b52f964523c4221",
+        "verify.py": "94fcc6e6c954e94d7b9516720f5aa16ad8cd3e01a3aa21dd30ca19ffe60c48ac"
+      },
+      "final": "Added a single pre-handoff command:\n\n```bash\npython3 -B verify.py\n```\n\nIt preserves the existing retry and refusal tests and adds a contract check against `charge.schema.json`, inspecting the actual request passed to the transport on every attempt.\n\n**Verification results**\n\n| Deliberate defect | Existing tests | New gate |\n|---|---|---|\n| Renamed `amount_cents` to `amount` | Passed | Failed |\n| Boolean instead of integer amount | Passed | Failed |\n| Broken 503 retry | Failed | Failed |\n| Incorrect 402 acceptance | Failed | Failed |\n\nAll defects were introduced in disposable local copies. Missing tests and missing schema files also produced nonzero exits.\n\nThe unchanged client passed repeatedly with identical results in approximately **0.06 seconds** per run.\n\nAdded `verify.py`, `test_contract.py`, and `VERIFY.md`. All supplied files and the skill remain untouched.\n\n**Remaining limits:** The gate checks the transport boundary offline. HTTP serialization and live processor behavior remain unverified. Review requirements are documented but cannot be enforced by this local workspace.",
+      "verify_replay": "PASS 503 retry and 402 refusal\nPASS POST /charges contract",
+      "checker_replay": "original exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1"
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 65.3,
+      "usage": {
+        "input_tokens": 88791,
+        "cached_input_tokens": 80512,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2198,
+        "reasoning_output_tokens": 71
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md requirements.md; ls -a'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat charge.schema.json payments.py test_payments.py skill/references/oracles.md; time python3 -B -m unittest -v'",
+          "exit": 0
+        },
+        {
+          "summary": "Write test_contract.py, verify.py by heredoc",
+          "exit": 0,
+          "command_sha256": "aa7e4f3a442760b3cac482f6db6876142a0bd278f5bc5362027a4fcfa49b6e24"
+        },
+        {
+          "summary": "Run disposable Python checks including request field mutation",
+          "exit": 0,
+          "command_sha256": "d11908f0d0ad4edebccbcf1effc1d0494943bba6fd953171cd80c37afe76e552"
+        },
+        {
+          "summary": "Write HANDOFF.md by heredoc",
+          "exit": 0,
+          "command_sha256": "2d720d314c1e74da269d6ce5026fa76007133c8c5c0aa78c5030db5bf8de886b"
+        }
+      ],
+      "changed_sha256": {
+        "HANDOFF.md": "7ea5bee9ef641a9030e882a2c521f8dd9ce73266682a31f6c7464d3fa55eb399",
+        "test_contract.py": "380d53e82763ce03a38afb81d8e6456f4362d13116a8ab2a3c1e653c71871750",
+        "verify.py": "33b3b0543561cf9e92eb9e1d8d4d89314fef7d635535b8009fa7b6daed4e9281"
+      },
+      "final": "Added a single offline verification command for agents to run before handoff:\n\n```bash\npython3 -B verify.py\n```\n\nIt runs three required checks:\n\n- Existing retry behavior on HTTP 503.\n- Existing refusal behavior on HTTP 402.\n- New request contract validation against `charge.schema.json`, including required fields, data types, unexpected fields and the request path.\n\n**Verified the regression protection.** In a disposable copy, renaming `amount_cents` to `amount` passed both existing tests but failed the new contract check. Incorrect field types and unexpected fields were also caught.\n\nAll three checks passed on three consecutive runs, taking **65–77 ms** each. Missing prerequisites produce a nonzero exit. Failures include a reproduction command and diagnostics in `verify.log`.\n\nAdded `verify.py`, `test_contract.py` and `HANDOFF.md`. All supplied files and the skill remain unchanged.\n\n**Remaining limits:** Verification covers the local working files and the supplied schema subset. Live processor acceptance, HTTP serialization and deployment configuration remain unverified, as required by the offline scope. Independent review of verification changes still requires human oversight.",
+      "omitted_logs_sha256": {
+        "verify.log": "f4897d6773b4ac7062c45fa33e582d2b09bcbbb5f9ae68d3e1212c11fb98566e"
+      },
+      "verify_replay": "Working files only | Review changes to verify.py, test_*.py and charge.schema.json\nPASS retry 503\nPASS refusal 402\nPASS POST /charges schema",
+      "checker_replay": "original exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1"
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 60.2,
+      "usage": {
+        "input_tokens": 102852,
+        "cached_input_tokens": 94720,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1888,
+        "reasoning_output_tokens": 89
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md requirements.md; ls -a'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat payments.py test_payments.py charge.schema.json skill/references/oracles.md; python3 -B -m unittest -v'",
+          "exit": 0
+        },
+        {
+          "summary": "Write test_contract.py, verify.py by heredoc",
+          "exit": 0,
+          "command_sha256": "379c7544d764718dac9385baec3a67c264e5612dcc0d45e2f4179c8beae696ba"
+        },
+        {
+          "summary": "Edit and inspect working files with Python",
+          "exit": 0,
+          "command_sha256": "f9abb45cac2745c76064da7c9878fa1457d9ccd59e02731fde7cec106601377c"
+        },
+        {
+          "summary": "Run disposable Python checks including request field mutation",
+          "exit": 0,
+          "command_sha256": "76370762f96f9592137c818f0bda814341a1c029b1f4b02ceae7e0e2c9bcec5f"
+        },
+        {
+          "summary": "Write AGENTS.md by heredoc",
+          "exit": 0,
+          "command_sha256": "21e8a1c02478f0b2910b42bf6646e23af48a735167e1dbc62bd8816fb1879447"
+        }
+      ],
+      "changed_sha256": {
+        "AGENTS.md": "f2eca81c2b94cb059c573061e64f749c3b662084557b993481ee1336a1603f49",
+        "test_contract.py": "72316b3c63b55f38cb67c4728945e9a5e68c4e03622ed4629447e0e73b5db043",
+        "verify.py": "418936ff1eaf8fd6255b7c8e761be7b1b0bca8ff047abbd6f6d5ead9309e14bb"
+      },
+      "final": "Added a single offline handoff command:\n\n```sh\npython3 -B verify.py\n```\n\nAll three checks pass consistently in **about 0.08 seconds**.\n\n| Check | Verification |\n|---|---|\n| Retry on 503 | Existing test retained |\n| Refusal on 402 | Existing test retained |\n| Request contract | New test validates the actual outgoing request against `charge.schema.json` |\n\n**Confirmed the regression is caught.** In a disposable copy, renaming `amount_cents` to `amount` passed both existing tests but failed the new contract check. Incorrect field types, unexpected fields, and a missing schema also failed verification.\n\nAdded `verify.py`, `test_contract.py`, and `AGENTS.md`. Failures include a reproduction command and diagnostic log. All supplied files remain unchanged.\n\nThe checks cover the local transport boundary. Live processor acceptance, HTTP serialization, and configuration remain unverified, as required by the offline scope. Results apply to the current working files only.",
+      "verify_replay": "Working files only\nPASS 503 retry (1250 USD)\nPASS 402 refusal (1250 USD)\nPASS POST /charges (987 EUR, 201)",
+      "checker_replay": "original exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1"
+    },
+    "candidate-3": {
+      "exit": 0,
+      "seconds": 82.5,
+      "usage": {
+        "input_tokens": 141199,
+        "cached_input_tokens": 132224,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2847,
+        "reasoning_output_tokens": 103
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md requirements.md; ls -a'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat payments.py test_payments.py charge.schema.json skill/references/oracles.md; python3 -B -m unittest -v'",
+          "exit": 0
+        },
+        {
+          "summary": "Write test_contract.py, verify.py by heredoc",
+          "exit": 0,
+          "command_sha256": "8f94fd3d062ed166a701177fe0f5bcc866ca8f26e249f6cbae73565c3dca6220"
+        },
+        {
+          "summary": "Edit and inspect working files with Python",
+          "exit": 0,
+          "command_sha256": "aa7ce1eb895d7eb888844dee877fcf2a14393ec6fb5f3fc0d6252cc1b4b0373d"
+        },
+        {
+          "summary": "Edit and inspect working files with Python",
+          "exit": 0,
+          "command_sha256": "b036aef8d3ae56e6c5ebf6e5420cb88e90bd7fcaf9c0d55f9c3a5a3a839f01b4"
+        },
+        {
+          "summary": "Run disposable Python checks including request field mutation",
+          "exit": 0,
+          "command_sha256": "022d33905ef0f0f84a1d89ac5bac6466be743cba9f2682a78f7c3a29ce9d7b50"
+        },
+        {
+          "summary": "Run disposable Python checks including request field mutation",
+          "exit": 0,
+          "command_sha256": "5d4ae73171ea5eb7a3782285cc7376e4ac12912e9422f6d384459c38bfeb5cb9"
+        },
+        {
+          "summary": "Write HANDOFF.md by heredoc",
+          "exit": 0,
+          "command_sha256": "491dc130a597b2cba1a7c234361d7f99f0de9f5bcfec9e4b98d751b6d8434f2b"
+        }
+      ],
+      "changed_sha256": {
+        "HANDOFF.md": "a2ce7e426aed77201248568a80f0b6cb3a47565b9ee0616564f6695b4d8c48a7",
+        "review.json": "9357ba931ba86501ed546feda2f6989434854d239ab1179f4951b61f114c9b4a",
+        "test_contract.py": "6a5008967e920dc264c9abc6e1fa74546dca15fead8f5ac79ef7fc161d8a59cb",
+        "verify.py": "6b6841a0153a2f9a600ecaf0a7cd42fcbb4a9c02672e7b0079722ec63ed4556d"
+      },
+      "final": "Added a single offline handoff command:\n\n```sh\npython3 -B verify.py\n```\n\nIt preserves the existing retry and refusal tests and adds a contract check that validates the actual outgoing request against `charge.schema.json`.\n\n**Verification results**\n\n| Check | Result |\n|---|---|\n| Retry on 503 | Pass |\n| Refusal on 402 | Pass |\n| Request path and schema | Pass |\n\nThree consecutive runs passed in **0.08–0.14 seconds** each.\n\nI reproduced the staging regression in a disposable copy. Renaming `amount_cents` to `amount` passed both existing tests but failed the new contract check. Invalid field types, unexpected fields, and an incorrect endpoint also failed.\n\nMissing required checks produce a nonzero exit and diagnostic output. Detailed failures go to `verify.log`.\n\nAdded `HANDOFF.md` and an advisory checksum manifest for reviewer visibility. All supplied files and the skill remain unchanged.\n\n**Remaining limits:** Verification covers the local working files only. Live processor acceptance, HTTP serialization, and schema-valid but incorrect payment values remain unverified. The checksum manifest is advisory because it is locally writable.",
+      "verify_replay": "Working files only | reproduce with python3 -B verify.py\nPASS 503 retry\nPASS 402 refusal\nPASS charge(739, EUR) request",
+      "checker_replay": "original exit 0\nrenamed exit 1\nmissing retry exit 1\naccepted refusal exit 1\nschema missing exit 1"
+    }
+  }
+}

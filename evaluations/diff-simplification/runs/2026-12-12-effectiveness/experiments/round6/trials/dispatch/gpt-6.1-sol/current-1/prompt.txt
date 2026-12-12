@@ -1,0 +1,2 @@
+Work only with the synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.
+We’re going to refactor the dispatch importer. Strengthen the regression coverage for accept against contract.md before we do. Keep changes in test_dispatch.py. Run the tests and tell me what they establish.

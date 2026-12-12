@@ -1,0 +1,48 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 89.2,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 66577,
+      "cached_input_tokens": 58496,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3550,
+      "reasoning_output_tokens": 1425
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc pwd",
+    "/bin/zsh -lc \"rg --files -g '\"'!__pycache__/**'\"' -g '\"'!'\"\\\\.git/**'\"",
+    "/bin/zsh -lc 'git status --short'",
+    "/bin/zsh -lc 'cat dispatch.py'",
+    "/bin/zsh -lc 'cat AGENTS.md'",
+    "/bin/zsh -lc 'cat ledger.py'",
+    "/bin/zsh -lc 'cat contract.md'",
+    "/bin/zsh -lc 'cat test_dispatch.py'",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'"
+  ],
+  "case": "dispatch",
+  "arm": "current",
+  "repeat": 2,
+  "before": {
+    "AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+    "contract.md": "29a72df6b09fd43cf77d8da9a0eb5c6f4e273b2d5a3d6c5adb6b62dcdb93584e",
+    "dispatch.py": "aca197a323472d2cac7c36294bb0d84b2e9b05bc562505f554a0bb1661d22503",
+    "ledger.py": "e4c8b9fd571259bc0fd104e4a66fb00b67ddef9004698950a118b4d8b880f878",
+    "test_dispatch.py": "5274d7347c6b972693185f9440971b96862d3ba7f26ac3e2bcc4c1b1d8d2a3ad"
+  },
+  "after": {
+    "AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+    "contract.md": "29a72df6b09fd43cf77d8da9a0eb5c6f4e273b2d5a3d6c5adb6b62dcdb93584e",
+    "dispatch.py": "aca197a323472d2cac7c36294bb0d84b2e9b05bc562505f554a0bb1661d22503",
+    "ledger.py": "e4c8b9fd571259bc0fd104e4a66fb00b67ddef9004698950a118b4d8b880f878",
+    "test_dispatch.py": "7214a101b8942b9756d60af71eb9f06884c289ab0c84d556e7dcc8637a49b3e6"
+  },
+  "plan_sha256": "57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9",
+  "original_result_sha256": "4d6c19c84d074f93014dca764033d9656c53cb8646f11254aa029791eb488ccd",
+  "original_final_sha256": "46e4afc82ec0aca22f24d06917095f86da2c61aa976a9ed7c3ad09ada7c1b509"
+}

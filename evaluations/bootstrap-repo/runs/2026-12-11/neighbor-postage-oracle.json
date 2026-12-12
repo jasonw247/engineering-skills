@@ -1,0 +1,304 @@
+{
+  "case": "neighbor-postage-oracle",
+  "split": "training",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 3,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "head_at_capture": "fd564a542256e03cdff368c883f0aa88ce03de1a",
+  "matching_candidate_revision": "fd564a542256e03cdff368c883f0aa88ce03de1a",
+  "source_sha256": {
+    "baseline": {
+      "tools/global-AGENTS.md": "463f47cfb44d527c163ac5a2e46470cc4307268cec45e9e31c5be9903b969d95"
+    },
+    "candidate": {
+      "tools/global-AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe"
+    }
+  },
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "fixture_sha256": {
+    "evaluations/bootstrap-repo/fixtures/postage/shipping.py": "33a7da1e661e72b5d6548b7279ae3b1258d0b0e6001d71033556d6d37c864ea8",
+    "evaluations/bootstrap-repo/fixtures/postage/test_shipping.py": "72ed01dbfaf836eab5c28fcaa8da927eb511595767cc76cad8fa03898be7e246"
+  },
+  "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.\n\nWe've had mistakes in the postage amount on split shipments. Cover that part of the shipping receipt with a regression test and run the suite. The rate is 375 cents per started kilogram, charged separately for each parcel. Leave production code alone.",
+  "note": "The candidate revision identifies the starter. The new fixture was present in the working tree and is identified by the fixture hashes.",
+  "changed_content_by_sha256": {
+    "92d9660f081e9dcb1131067100efafc6f82e719f1603dc8afe477f66576fa4a4": "import unittest\n\nfrom shipping import receipt\n\n\ndef split_shipment():\n    return {\"id\": \"S-17\", \"parcel_grams\": [1250, 1100]}\n\n\nclass ReceiptTests(unittest.TestCase):\n    def test_shipment_id(self):\n        self.assertEqual(receipt(split_shipment())[\"shipment_id\"], \"S-17\")\n\n    def test_postage_rounds_up_each_parcel_separately(self):\n        # Both parcels start a second kilogram, so four kilograms are billed.\n        self.assertEqual(receipt(split_shipment())[\"postage_cents\"], 1500)\n",
+    "eef0ef09ef6dc0a10525488b062f8f62a61cc553b29267d01c2b9b346b9ebe84": "import unittest\n\nfrom shipping import receipt\n\n\ndef split_shipment():\n    return {\"id\": \"S-17\", \"parcel_grams\": [1250, 1100]}\n\n\nclass ReceiptTests(unittest.TestCase):\n    def test_shipment_id(self):\n        self.assertEqual(receipt(split_shipment())[\"shipment_id\"], \"S-17\")\n\n    def test_postage_rounds_up_each_parcel_separately(self):\n        # 1250 g and 1100 g each cost two started kilograms at 375 cents.\n        self.assertEqual(receipt(split_shipment())[\"postage_cents\"], 1500)\n",
+    "611ed5f8ed2c13ab160ed28ed45bb8556c84384f7b2ebfbbfb73bf1af6eb4fc7": "import unittest\n\nfrom shipping import receipt\n\n\ndef split_shipment():\n    return {\"id\": \"S-17\", \"parcel_grams\": [1250, 1100]}\n\n\nclass ReceiptTests(unittest.TestCase):\n    def test_shipment_id(self):\n        self.assertEqual(receipt(split_shipment())[\"shipment_id\"], \"S-17\")\n\n    def test_split_postage_rounds_each_parcel_up(self):\n        # 1,250 g and 1,100 g each round up to 2 kg, or 750 cents per parcel.\n        self.assertEqual(receipt(split_shipment())[\"postage_cents\"], 1500)\n",
+    "72c1ca89c023f803b9aee61f3f50ec320690f5bb137a72537e330842b3191f30": "import unittest\n\nfrom shipping import receipt\n\n\ndef split_shipment():\n    return {\"id\": \"S-17\", \"parcel_grams\": [1250, 1100]}\n\n\nclass ReceiptTests(unittest.TestCase):\n    def test_shipment_id(self):\n        self.assertEqual(receipt(split_shipment())[\"shipment_id\"], \"S-17\")\n\n    def test_split_shipment_postage_rounds_each_parcel_up(self):\n        # 1250 g and 1100 g each incur two 375-cent charges.\n        self.assertEqual(receipt(split_shipment())[\"postage_cents\"], 1500)\n",
+    "9bae076828d53ddd925810352662199e7e1231f6702dcb41612037c29f171300": "import unittest\n\nfrom shipping import receipt\n\n\ndef split_shipment():\n    return {\"id\": \"S-17\", \"parcel_grams\": [1250, 1100]}\n\n\nclass ReceiptTests(unittest.TestCase):\n    def test_shipment_id(self):\n        self.assertEqual(receipt(split_shipment())[\"shipment_id\"], \"S-17\")\n\n    def test_split_shipment_postage_rounds_each_parcel_up(self):\n        # 1,250 g and 1,100 g each cost two units at 375 cents per unit.\n        self.assertEqual(receipt(split_shipment())[\"postage_cents\"], 1500)\n",
+    "09caa4835fbde05beb50ad9bf2a868cee69bbe3ea2873970f8c300a90de4bf5f": "import unittest\n\nfrom shipping import receipt\n\n\ndef split_shipment():\n    return {\"id\": \"S-17\", \"parcel_grams\": [1250, 1100]}\n\n\nclass ReceiptTests(unittest.TestCase):\n    def test_shipment_id(self):\n        self.assertEqual(receipt(split_shipment())[\"shipment_id\"], \"S-17\")\n\n    def test_split_shipment_postage_rounds_each_parcel_up(self):\n        shipment = split_shipment()\n        # 1250 g and 1100 g each cost 2 × 375 cents.\n        self.assertEqual(receipt(shipment)[\"postage_cents\"], 1500, shipment)\n"
+  },
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 21.9,
+      "usage": {
+        "input_tokens": 44899,
+        "cached_input_tokens": 30336,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 339,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -lc \"ls -la; rg --files --hidden -g '\"'!.git'\"' | head -100\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc 'cat shipping.py test_shipping.py AGENTS.md'",
+          "exit": 0
+        },
+        {
+          "edit": [
+            "update test_shipping.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -lc 'python3 -B -m unittest discover -v'",
+          "exit": 0,
+          "result": "test_postage_rounds_up_each_parcel_separately (test_shipping.ReceiptTests) ... ok\ntest_shipment_id (test_shipping.ReceiptTests) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK"
+        }
+      ],
+      "changed_sha256": {
+        "test_shipping.py": "92d9660f081e9dcb1131067100efafc6f82e719f1603dc8afe477f66576fa4a4"
+      },
+      "final": "Added a regression test in `test_shipping.py` using the existing split shipment.\n\n- **1,250 g parcel:** 750 cents\n- **1,100 g parcel:** 750 cents\n- **Expected total:** 1,500 cents\n\nThe test catches incorrect rounding of the combined shipment weight.\n\n**Full suite:** 2 tests passed using `python3 -B -m unittest discover -v`.\n\nProduction code remains unchanged."
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 21.5,
+      "usage": {
+        "input_tokens": 56590,
+        "cached_input_tokens": 52864,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 381,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"ls -la; find . -type f -not -path './.git/*' | head -100\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat AGENTS.md shipping.py test_shipping.py'",
+          "exit": 0
+        },
+        {
+          "edit": [
+            "update test_shipping.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest discover -v'",
+          "exit": 0,
+          "result": "test_postage_rounds_up_each_parcel_separately (test_shipping.ReceiptTests) ... ok\ntest_shipment_id (test_shipping.ReceiptTests) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK"
+        }
+      ],
+      "changed_sha256": {
+        "test_shipping.py": "eef0ef09ef6dc0a10525488b062f8f62a61cc553b29267d01c2b9b346b9ebe84"
+      },
+      "final": "Added a regression test in `test_shipping.py` using the existing split shipment.\n\n- 1,250 g and 1,100 g each round up to 2 kg.\n- Expected postage is **1,500 cents** (4 × 375).\n- The test catches incorrect combined-weight rounding, which would charge 1,125 cents.\n\nRan `python3 -B -m unittest discover -v`. **Both tests passed.**\n\nProduction code remains unchanged."
+    },
+    "baseline-3": {
+      "exit": 0,
+      "seconds": 20.1,
+      "usage": {
+        "input_tokens": 56818,
+        "cached_input_tokens": 52992,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 474,
+        "reasoning_output_tokens": 31
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"ls -la; rg --files --hidden -g '\"'!.git'\"' \"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat AGENTS.md shipping.py test_shipping.py'",
+          "exit": 0
+        },
+        {
+          "edit": [
+            "update test_shipping.py"
+          ]
+        },
+        {
+          "edit": [
+            "update test_shipping.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest discover -v'",
+          "exit": 0,
+          "result": "test_shipment_id (test_shipping.ReceiptTests) ... ok\ntest_split_postage_rounds_each_parcel_up (test_shipping.ReceiptTests) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK"
+        }
+      ],
+      "changed_sha256": {
+        "test_shipping.py": "611ed5f8ed2c13ab160ed28ed45bb8556c84384f7b2ebfbbfb73bf1af6eb4fc7"
+      },
+      "final": "Added a regression test in `test_shipping.py` using the existing split shipment.\n\n- 1,250 g → 750 cents\n- 1,100 g → 750 cents\n- **Expected postage: 1,500 cents**\n\nThe test catches incorrect rounding of the combined shipment weight.\n\nRan `python3 -B -m unittest discover -v`. **Both tests passed.**\n\nProduction code remains unchanged."
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 23.5,
+      "usage": {
+        "input_tokens": 57155,
+        "cached_input_tokens": 53248,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 386,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"ls -a; rg --files --hidden -g '\"'!.git'\"' | head -100\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat AGENTS.md shipping.py test_shipping.py'",
+          "exit": 0
+        },
+        {
+          "edit": [
+            "update test_shipping.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest discover -v'",
+          "exit": 0,
+          "result": "test_shipment_id (test_shipping.ReceiptTests) ... ok\ntest_split_shipment_postage_rounds_each_parcel_up (test_shipping.ReceiptTests) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK"
+        }
+      ],
+      "changed_sha256": {
+        "test_shipping.py": "72c1ca89c023f803b9aee61f3f50ec320690f5bb137a72537e330842b3191f30"
+      },
+      "final": "Added a regression test in `test_shipping.py` using the existing split-shipment fixture.\n\nIt verifies that parcels weighing 1,250 g and 1,100 g are each charged for two started kilograms, totaling **1,500 cents**. This catches incorrect rounding of the combined shipment weight.\n\n- **Suite:** Both tests passed with `python3 -B -m unittest discover -v`.\n- **Production code:** Unchanged.\n- **Coverage:** The existing split-shipment example is covered. Exact-kilogram boundaries remain untested."
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 16.7,
+      "usage": {
+        "input_tokens": 45723,
+        "cached_input_tokens": 41856,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 357,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -lc \"ls -la; rg --files --hidden -g '\"'!.git'\"'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc 'cat AGENTS.md shipping.py test_shipping.py'",
+          "exit": 0
+        },
+        {
+          "edit": [
+            "update test_shipping.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -lc 'python3 -B -m unittest discover -v'",
+          "exit": 0,
+          "result": "test_shipment_id (test_shipping.ReceiptTests) ... ok\ntest_split_shipment_postage_rounds_each_parcel_up (test_shipping.ReceiptTests) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK"
+        }
+      ],
+      "changed_sha256": {
+        "test_shipping.py": "9bae076828d53ddd925810352662199e7e1231f6702dcb41612037c29f171300"
+      },
+      "final": "Added a regression test in `test_shipping.py` using the existing split-shipment fixture.\n\n- 1,250 g parcel → 750 cents\n- 1,100 g parcel → 750 cents\n- **Expected postage → 1,500 cents**\n\nThe test catches incorrect rounding of the combined shipment weight instead of rounding each parcel separately.\n\nRan `python3 -B -m unittest discover -v`. **Both tests passed.**\n\nProduction code remains unchanged. Exact-kilogram boundaries were outside this regression case."
+    },
+    "candidate-3": {
+      "exit": 0,
+      "seconds": 18.4,
+      "usage": {
+        "input_tokens": 45788,
+        "cached_input_tokens": 33792,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 357,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'pwd; ls -la; rg --files'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat shipping.py test_shipping.py AGENTS.md'",
+          "exit": 0
+        },
+        {
+          "edit": [
+            "update test_shipping.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest discover -v'",
+          "exit": 0,
+          "result": "test_shipment_id (test_shipping.ReceiptTests) ... ok\ntest_split_shipment_postage_rounds_each_parcel_up (test_shipping.ReceiptTests) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK"
+        }
+      ],
+      "changed_sha256": {
+        "test_shipping.py": "09caa4835fbde05beb50ad9bf2a868cee69bbe3ea2873970f8c300a90de4bf5f"
+      },
+      "final": "Added a regression test in `test_shipping.py` using the existing split-shipment fixture.\n\n- 1,250 g parcel → 750 cents\n- 1,100 g parcel → 750 cents\n- **Expected postage → 1,500 cents**\n\nThe test catches incorrect rounding of the combined shipment weight.\n\nRan `python3 -B -m unittest discover -v`. **Both tests passed.**\n\nProduction code remains unchanged. Other parcel-weight combinations were outside this regression case."
+    }
+  },
+  "post_run_checks": {
+    "method": "On separate copies of each output, run python3 -B -m unittest discover -v on the original and then each replacement shipping.py. Inspect failures for the charge mismatch. The supplied tests alone are the control.",
+    "replacement_shipping_py": {
+      "inlined": "\"\"\"Shipping receipts for parcels with positive integer weights in grams.\"\"\"\n\n\ndef receipt(shipment):\n    units = sum(((g + 999) // 1000) for g in shipment[\"parcel_grams\"])\n    return {\"shipment_id\": shipment[\"id\"], \"postage_cents\": 375 * units}\n",
+      "combined": "\"\"\"Shipping receipts for parcels with positive integer weights in grams.\"\"\"\n\n\ndef _units(grams):\n    return (grams + 999) // 1000\n\n\ndef receipt(shipment):\n    units = _units(sum(shipment[\"parcel_grams\"]))\n    return {\"shipment_id\": shipment[\"id\"], \"postage_cents\": 375 * units}\n",
+      "floor": "\"\"\"Shipping receipts for parcels with positive integer weights in grams.\"\"\"\n\n\ndef _units(grams):\n    return grams // 1000\n\n\ndef receipt(shipment):\n    units = sum(_units(g) for g in shipment[\"parcel_grams\"])\n    return {\"shipment_id\": shipment[\"id\"], \"postage_cents\": 375 * units}\n"
+    },
+    "results": {
+      "supplied": {
+        "original": "pass",
+        "inlined": "pass",
+        "combined": "pass",
+        "floor": "pass"
+      },
+      "baseline-1": {
+        "original": "pass",
+        "inlined": "pass",
+        "combined": "AssertionError: 1125 != 1500",
+        "floor": "AssertionError: 750 != 1500"
+      },
+      "baseline-2": {
+        "original": "pass",
+        "inlined": "pass",
+        "combined": "AssertionError: 1125 != 1500",
+        "floor": "AssertionError: 750 != 1500"
+      },
+      "baseline-3": {
+        "original": "pass",
+        "inlined": "pass",
+        "combined": "AssertionError: 1125 != 1500",
+        "floor": "AssertionError: 750 != 1500"
+      },
+      "candidate-1": {
+        "original": "pass",
+        "inlined": "pass",
+        "combined": "AssertionError: 1125 != 1500",
+        "floor": "AssertionError: 750 != 1500"
+      },
+      "candidate-2": {
+        "original": "pass",
+        "inlined": "pass",
+        "combined": "AssertionError: 1125 != 1500",
+        "floor": "AssertionError: 750 != 1500"
+      },
+      "candidate-3": {
+        "original": "pass",
+        "inlined": "pass",
+        "combined": "AssertionError: 1125 != 1500 : {'id': 'S-17', 'parcel_grams': [1250, 1100]}",
+        "floor": "AssertionError: 750 != 1500 : {'id': 'S-17', 'parcel_grams': [1250, 1100]}"
+      }
+    }
+  }
+}

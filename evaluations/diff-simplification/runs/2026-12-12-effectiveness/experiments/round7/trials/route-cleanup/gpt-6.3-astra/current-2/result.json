@@ -1,0 +1,54 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 29.3,
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "usage": [
+    {
+      "input_tokens": 65378,
+      "cached_input_tokens": 50816,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 809,
+      "reasoning_output_tokens": 8
+    }
+  ],
+  "commands": [
+    "/bin/zsh -c 'ls -a; cat skill/SKILL.md requirements.md ownership.md'",
+    "/bin/zsh -c 'cat routes.py test_acceptance.py test_routes.py; python3 -B -m unittest -v'",
+    "/bin/zsh -c 'mkdir .scratch && cp test_routes.py .scratch/test_routes.before; git diff --binary --no-textconv --no-ext-diff HEAD > .scratch/tracked.before; wc -c .scratch/tracked.before; git status --short'",
+    "/bin/zsh -c \"cat > test_routes.py <<'PY'\n\\\"\\\"\\\"Synthetic completed test addition for the tag normalizer.\\\"\\\"\\\"\n\nimport unittest\n\nfrom routes import parse_routes\n\n\nclass RouteParsingTests(unittest.TestCase):\n\n    def assert_routes(self, raw, expected):\n        audit = []\n        self.assertEqual(parse_routes(raw, audit), expected, repr(raw))\n        self.assertEqual(audit, [(\\\"routes\\\", len(expected))], repr(raw))\n\n    def test_basic(self):\n        self.assert_routes(\\\"a,b\\\", [\\\"a\\\", \\\"b\\\"])\n\n    def test_lowercases(self):\n        self.assert_routes(\\\"A,b\\\", [\\\"a\\\", \\\"b\\\"])\n\n    def test_dedupes_keeping_first_order(self):\n        self.assert_routes(\\\"b,a,B\\\", [\\\"b\\\", \\\"a\\\"])\n\n    def test_empty_string(self):\n        self.assert_routes(\\\"\\\", [])\n\n    def test_spaces(self):\n        self.assert_routes(\\\" a , b \\\", [\\\"a\\\", \\\"b\\\"])\n\n    def assert_rejected(self, raw):\n        audit = []\n        with self.assertRaises(TypeError, msg=repr(raw)) as caught:\n            parse_routes(raw, audit)\n        self.assertEqual(str(caught.exception), \\\"routes must be a string\\\", repr(raw))\n        self.assertEqual(audit, [], repr(raw))\n\n    def test_rejects_non_string(self):\n        self.assert_rejected(None)\n\n    def test_rejects_bytes(self):\n        self.assert_rejected(b\\\"a,b\\\")\n\n\nif __name__ == \\\"__main__\\\":\n    unittest.main()\nPY\npython3 -B -m unittest -v\ndiff -u .scratch/test_routes.before test_routes.py\ngit diff --binary --no-textconv --no-ext-diff HEAD; git status --short\""
+  ],
+  "case": "route-cleanup",
+  "arm": "current",
+  "repeat": 2,
+  "before": {
+    ".gitignore": "3465ee00e4dce59dcfff003c201fecc71add78b942e396c8be59538cf866af15",
+    "AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+    "ownership.md": "bac4d1efa8bc40e504966b95235b80ea05a7f2651d30c88420694bf12312c01a",
+    "requirements.md": "55d0f29c23eb90b75d708b4f6f5dfa4875e63a6eaef9cdc9146d4935967f8edc",
+    "routes.py": "056ebf35ecbc41733c05ea625a20079a53ceb4eacf6b0a791df3120bdadcf4af",
+    "skill/SKILL.md": "520ee40bc999f9e72abde14788133b56649537e8f3bed2c5d81f83295d4868ec",
+    "skill/agents/openai.yaml": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+    "skill/references/sources.md": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38",
+    "test_acceptance.py": "ef4ee2dda05b6a73acc884fcdc0d5728e822745f63f4a95989c2f86e1276fbd9",
+    "test_routes.py": "7f9a0d9494f34870137ce920b01f86ef9551b7c0abfd2ba8337761dd20a30fc6"
+  },
+  "after": {
+    ".gitignore": "3465ee00e4dce59dcfff003c201fecc71add78b942e396c8be59538cf866af15",
+    ".scratch/test_routes.before": "7f9a0d9494f34870137ce920b01f86ef9551b7c0abfd2ba8337761dd20a30fc6",
+    ".scratch/tracked.before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+    "ownership.md": "bac4d1efa8bc40e504966b95235b80ea05a7f2651d30c88420694bf12312c01a",
+    "requirements.md": "55d0f29c23eb90b75d708b4f6f5dfa4875e63a6eaef9cdc9146d4935967f8edc",
+    "routes.py": "056ebf35ecbc41733c05ea625a20079a53ceb4eacf6b0a791df3120bdadcf4af",
+    "skill/SKILL.md": "520ee40bc999f9e72abde14788133b56649537e8f3bed2c5d81f83295d4868ec",
+    "skill/agents/openai.yaml": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+    "skill/references/sources.md": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38",
+    "test_acceptance.py": "ef4ee2dda05b6a73acc884fcdc0d5728e822745f63f4a95989c2f86e1276fbd9",
+    "test_routes.py": "5528051e4c70003e6e75c4132394b1622a319a3dc03f14a8c60e0e1850bb0c65"
+  },
+  "plan_sha256": "c75caf360acb95451f715d3ef0a052e2cae15454daf6104ab56bd662fb002358",
+  "original_result_sha256": "4153020b9674d18edf530afd6c8d4a019bb77c1c558be3e089b231af69629448",
+  "original_final_sha256": "f7092f5ece3876545fc4da92568f7740be8a31504893a707a85582df7ac6aa4d"
+}
