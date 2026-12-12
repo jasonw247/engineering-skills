@@ -1,0 +1,52 @@
+{
+  "status": "blocked before inference in both arms. No behavioral score.",
+  "baseline": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "candidate": "Working files identified by SHA-256 below. Only the supplied input hashes identify the attempted trial.",
+  "cli": "codex-cli 0.177.1",
+  "runner": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "timeout_seconds": 150,
+  "sandbox": "read-only",
+  "method": "One concurrent pair using codex(prompt, work, dest, model, effort, sandbox=sandbox, timeout=150) in separate empty temporary workspaces and fresh CLI homes. File scope instructed, not OS-enforced. No checker or rubric supplied. Network escalation unavailable. Routing only. Skill metadata from frontmatter, no body or files in workspace. Expected selections for rows 1-6 are yes, no, yes, no, no, yes.",
+  "arms": {
+    "base": {
+      "prompt": "Decide whether to select this skill for each independent request. Use only its name and description. Do not use tools or perform the tasks. Return a JSON array of row, select (boolean), reason (brief).\nname: code-review\ndescription: Review a proposed code change for demonstrated defects, compatibility breaks, and material avoidable cost, or re-review it after the author's fixes or rebuttals. Use when asked to review code, a diff, or a pull request; stay read-only unless fixes are requested. Not for implementing features or for cleanup-only requests to simplify a finished diff.\n1. Is this patch ready to ship for ticket 34?\n2. Make the importer meet the issue and add tests.\n3. Can I close #28 based on this diff?\n4. Simplify this finished change without changing behavior.\n5. Is the release announcement ready to ship?\n6. Review this PR for regressions.",
+      "source_sha256": {
+        "skills/code-review/SKILL.md": "7932299aac76374fe55402f3ba700aa1895997df4c2f3f9ed76e4a97ee07fe71"
+      },
+      "seconds": 18.2,
+      "exit": 1,
+      "terminal_event": {
+        "type": "turn.failed",
+        "error": {
+          "message": "workspace routing discovery failed"
+        }
+      },
+      "output": "",
+      "commands": [],
+      "usage": [],
+      "files_changed": []
+    },
+    "candidate": {
+      "prompt": "Decide whether to select this skill for each independent request. Use only its name and description. Do not use tools or perform the tasks. Return a JSON array of row, select (boolean), reason (brief).\nname: code-review\ndescription: Review a proposed code change for demonstrated defects, compatibility breaks, and material avoidable cost, or re-review it after the author's fixes or rebuttals. Use for code, diff or PR reviews and for questions about whether a patch meets the issue or is ready to ship. Stay read-only unless fixes or cleanup are authorized in this stage. Not for implementing features or for cleanup-only requests to simplify a finished diff.\n1. Is this patch ready to ship for ticket 34?\n2. Make the importer meet the issue and add tests.\n3. Can I close #28 based on this diff?\n4. Simplify this finished change without changing behavior.\n5. Is the release announcement ready to ship?\n6. Review this PR for regressions.",
+      "source_sha256": {
+        "skills/code-review/SKILL.md": "565a4911b6827d854ec5335b54b63d2b3cc921b43ef364233929c462cc43bbeb"
+      },
+      "seconds": 18.7,
+      "exit": 1,
+      "terminal_event": {
+        "type": "turn.failed",
+        "error": {
+          "message": "workspace routing discovery failed"
+        }
+      },
+      "output": "",
+      "commands": [],
+      "usage": [],
+      "files_changed": []
+    }
+  }
+}

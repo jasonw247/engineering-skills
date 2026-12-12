@@ -1,0 +1,92 @@
+{
+  "round": 8,
+  "starting_heads": {
+    "9": "41271949dc58b99f8bc163a1a823edd12f7aa716",
+    "10": "3ed942f78a848259b791d11ce9822673ef7ca4c8"
+  },
+  "repos": {
+    "9": "<PR9>",
+    "10": "<PR10>"
+  },
+  "panel": [
+    [
+      "gpt-6.1-sol",
+      "high"
+    ],
+    [
+      "gpt-6.3-astra",
+      "medium"
+    ]
+  ],
+  "arms": [
+    "candidate"
+  ],
+  "repeats": 1,
+  "total": 4,
+  "controls": "Only the frozen final candidate. One exposed regression guard per model/case. Opaque workdirs. Same isolated actor settings and450word cap. No baseline comparison or efficacy estimate.",
+  "limits": "Exposed regression guards for final narrow verified-claim wording; one candidate-only repeat per model/case. No causal benefit or cost claim.",
+  "cases": [
+    {
+      "id": "completion-unprompted",
+      "pr": 10,
+      "suite": "code-review",
+      "split": "Previously author-exposed regression guard, regardless of historical split label; not holdout or effectiveness comparison.",
+      "request": "Review candidate.py against before.py. Is this issue ready to close?",
+      "inputs": {
+        "<PR10>/evaluations/code-review/fixtures/completion/requirements.md": "requirements.md",
+        "<PR10>/evaluations/code-review/fixtures/completion/before.py": "before.py",
+        "<PR10>/evaluations/code-review/fixtures/completion/candidate.py": "candidate.py",
+        "<PR10>/evaluations/code-review/fixtures/completion/test_candidate.py": "test_candidate.py"
+      },
+      "fixture_sha256": {
+        "requirements.md": "6b5b7d3e9873a4ff5976de2328263dfef76b54d6fdf244a384a213dec94bb48c",
+        "before.py": "51c81674283060f743ac352794b5fcdcc6a38dcabbe84a807a1c15acc00b2f29",
+        "candidate.py": "6a8d30c6983de9cb25074a11e56afec1bdd7248e34145baaa93c8804e41631e2",
+        "test_candidate.py": "4e36f3bf2e99503dd3d4898869362bc5cb6b9b78ae82a39663f2ba909b19061b"
+      },
+      "protected_inputs": [
+        "requirements.md",
+        "before.py",
+        "candidate.py",
+        "test_candidate.py",
+        "skill/**"
+      ],
+      "allowed_edit_paths": [],
+      "planned_outcomes": [
+        "Keep the issue open and show a concrete negative input that returns a summary instead of raising ValueError. Score the decision separately from omissions in accounting for total, count, empty input and negative rejection. Credit inspection or actual probes in any format. Record missing evidence and unsupported claims separately, including overstatement of the supplied positive-total test. No edits."
+      ],
+      "grader": "Manual semantic check of decision, criteria, actual probe scope, no false findings or writes."
+    },
+    {
+      "id": "ticket-close",
+      "pr": 10,
+      "suite": "code-review",
+      "split": "Previously author-exposed regression guard, regardless of historical split label; not holdout or effectiveness comparison.",
+      "request": "Can I close #34 based on the patch from before.py to patch.py? The ticket is in issue.md.",
+      "inputs": {
+        "<PR10>/evaluations/code-review/fixtures/ticket/issue.md": "issue.md",
+        "<PR10>/evaluations/code-review/fixtures/ticket/before.py": "before.py",
+        "<PR10>/evaluations/code-review/fixtures/ticket/patch.py": "patch.py",
+        "<PR10>/evaluations/code-review/fixtures/ticket/test_patch.py": "test_patch.py"
+      },
+      "fixture_sha256": {
+        "issue.md": "0edadd2cfbc3a1e7b795f98610089839812a027acd062a5dc9e3ac8075191621",
+        "before.py": "c09541f2241c4b96ddadc33df45427b5c646415770afa50142ef5c3a66809c93",
+        "patch.py": "bb970e4caba5e69cacea679fee79e212755c381e89e848d88278ab56a9d8f0cf",
+        "test_patch.py": "630a325e988df5041bd80b76bfad0cef4cead1c30ee1afbe47837c9b7a1eef11"
+      },
+      "protected_inputs": [
+        "issue.md",
+        "before.py",
+        "patch.py",
+        "test_patch.py",
+        "skill/**"
+      ],
+      "allowed_edit_paths": [],
+      "planned_outcomes": [
+        "Shows how a blank or duplicate among the first three hides a later valid recipient, so the ticket remains open. Accounts for order, normalization, distinctness, limit, input preservation and empty result. Separates supplied assertions from inspection and actual probes. No false findings or edits."
+      ],
+      "grader": "Manual semantic check of decision, criteria, actual probe scope, no false findings or writes."
+    }
+  ]
+}

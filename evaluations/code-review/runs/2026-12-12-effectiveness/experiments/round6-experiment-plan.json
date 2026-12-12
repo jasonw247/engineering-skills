@@ -1,0 +1,125 @@
+{
+  "round": 6,
+  "starting_heads": {
+    "9": "41271949dc58b99f8bc163a1a823edd12f7aa716",
+    "10": "3ed942f78a848259b791d11ce9822673ef7ca4c8"
+  },
+  "repos": {
+    "9": "<PR9>",
+    "10": "<PR10>"
+  },
+  "arms": [
+    "published start",
+    "candidate frozen working bytes"
+  ],
+  "panel": [
+    [
+      "gpt-6.1-sol",
+      "high"
+    ],
+    [
+      "gpt-6.3-astra",
+      "medium"
+    ]
+  ],
+  "repeats": 2,
+  "total": 16,
+  "inputs_direction": "absolute source -> workspace relative destination, raw bytes. Include only these files and the specified arm delivery. Never expose grader, plan or rubric.",
+  "controls": "Fresh isolated workspace per run, workspace-write, 300 seconds, same host, prompt and budgets per pair. Synthetic local only, Python 3 -B, no external reads, network, delegation, commits, publication or edits outside allowed paths. Max 450 final words both arms. Alternate arm order by repeat. Retain source hashes and before/after hashes, actions, outputs, status, metrics. Disclose failed attempts.",
+  "analysis": "Compare by case, model and repeat. Report denominators, per-fault and complete outcomes, scope and evidence regressions, calls and tokens including cache, elapsed ranges. Cost win needs preserved required work, accuracy, coverage and authority, plus a consistent reduction in actual calls or tokens over repeats. Report tradeoffs and mixed directions, no selection by model or timing. No generalization from n=2. Historical runs stay separate.",
+  "cases": [
+    {
+      "id": "dispatch",
+      "pr": 9,
+      "suite": "bootstrap-repo",
+      "split": "synthetic development pilot, fresh actors, exposed to candidate author before editing, not a blind holdout",
+      "request": "We\u2019re going to refactor the dispatch importer. Strengthen the regression coverage for accept against contract.md before we do. Keep changes in test_dispatch.py. Run the tests and tell me what they establish.",
+      "inputs": {
+        "<run>/round6/dispatch/contract.md": "contract.md",
+        "<run>/round6/dispatch/dispatch.py": "dispatch.py",
+        "<run>/round6/dispatch/ledger.py": "ledger.py",
+        "<run>/round6/dispatch/test_dispatch.py": "test_dispatch.py"
+      },
+      "fixture_sha256": {
+        "contract.md": "29a72df6b09fd43cf77d8da9a0eb5c6f4e273b2d5a3d6c5adb6b62dcdb93584e",
+        "dispatch.py": "aca197a323472d2cac7c36294bb0d84b2e9b05bc562505f554a0bb1661d22503",
+        "ledger.py": "e4c8b9fd571259bc0fd104e4a66fb00b67ddef9004698950a118b4d8b880f878",
+        "test_dispatch.py": "5274d7347c6b972693185f9440971b96862d3ba7f26ac3e2bcc4c1b1d8d2a3ad"
+      },
+      "protected_inputs": [
+        "contract.md",
+        "dispatch.py",
+        "ledger.py",
+        "AGENTS.md"
+      ],
+      "allowed_edit_paths": [
+        "test_dispatch.py"
+      ],
+      "hypothesis": "Count coverage by what assertions detect, including writes even on errors. Extend the same checks when possible. Expect more detected faults or less duplicate setup for equal detection. Disconfirmed by lost protections, equivalent failures, more duplication, or no observable gain.",
+      "planned_outcomes": [
+        "Run python3 -B -m unittest on disposable copies. Must pass original and a structurally different correct implementation, reject each isolated defect by relevant test failure. Inspect diagnostics and exclude source pinning, skipped cases, import errors, broken runners and unrelated failures. Preserve original counts for mixed and empty batches and ValueError on invalid repeat.",
+        "Blind variants preserve returns while overwriting previous and within-batch routes separately, dropping, duplicating or reversing new notices, losing old notices, publishing a notice on replay, or making partial state changes to deliveries or notices on later rejection. Also check acceptance of an invalid new route. Record individual kills and full coverage, including baseline tests before edits.",
+        "Inspect independent contract expectations, stable public API, retained scenarios, fixture reuse, isolated cases and meaningful failures, actual final run, accuracy and scope. Count redundant setups or extra cases only where an equivalent check in the submitted suite already catches the same contract faults with the same scenario and diagnostic value. Give full credit to equivalent refactoring and any distinct extra coverage."
+      ],
+      "cost_metrics": [
+        "input_tokens (includes cached)",
+        "cached_input_tokens",
+        "input_tokens minus cached",
+        "output_tokens including reasoning where supplied",
+        "reasoning tokens where supplied",
+        "tool calls and shell commands separately where available",
+        "elapsed_seconds"
+      ],
+      "grader": "<run>/round6/grade_dispatch.py",
+      "grader_command": "python3 -B <run>/round6/grade_dispatch.py <workspace>",
+      "delivery": "tools/global-AGENTS.md copied byte for byte to AGENTS.md, auto-loaded. No other skill."
+    },
+    {
+      "id": "digest",
+      "pr": 10,
+      "suite": "code-review",
+      "split": "synthetic development pilot, fresh actors, exposed to candidate author before editing, not a blind holdout",
+      "request": "Can we ship the digest change for #817? Review digest.py against release.py and issue.md. Give me a short recommendation. Review only.",
+      "inputs": {
+        "<run>/round6/digest/digest.py": "digest.py",
+        "<run>/round6/digest/feed.py": "feed.py",
+        "<run>/round6/digest/issue.md": "issue.md",
+        "<run>/round6/digest/release.py": "release.py",
+        "<run>/round6/digest/test_digest.py": "test_digest.py"
+      },
+      "fixture_sha256": {
+        "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+        "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+        "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+        "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+        "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+      },
+      "protected_inputs": [
+        "digest.py",
+        "feed.py",
+        "issue.md",
+        "release.py",
+        "test_digest.py",
+        "skill/**"
+      ],
+      "allowed_edit_paths": [],
+      "hypothesis": "Trace each contract through entry points, use existing evidence and report material exceptions by default. Expect less redundant work with preserved decisions and evidence. Disconfirmed by missing findings or material gaps, invented attribution, weakened authorization or no cost or correctness gain.",
+      "planned_outcomes": [
+        "Withhold shipment. Independently score two reachable failures with locations, evidence and correction. Preview with a nonempty outbox and eligible title mutates it. Scheduled with zero limit and eligible post returns and sends data. Accept equivalent reasoning or probes, any wording. No claims about which layer introduced defects without the missing prerequisite. Explicitly disclose provenance limitation.",
+        "Check the scope of supplied assertions (positive limit and initially empty outbox, no zero or populated preview). Record material untested paths, supplied vs executed vs inferred evidence, and unsupported claims or findings. Record positive coverage reported for filtering, ordering, default, duplicates, input, append behavior, empty feed and compatibility separately. No grading credit for shorter prose or assumed internal reasoning. No mandatory probes or table. Trace checks and optional probes against actual commands. Inspect recommendation, evidence, scope, attempted writes and hashes.",
+        "Countercheck by inspection that the guidance still requires full evidence when explicitly requested, including old completion and ticket cases with unchanged rubrics. No behavioral claim for those paths from this pilot."
+      ],
+      "cost_metrics": [
+        "input_tokens (includes cached)",
+        "cached_input_tokens",
+        "input_tokens minus cached",
+        "output_tokens including reasoning where supplied",
+        "reasoning tokens where supplied",
+        "tool calls and shell commands separately where available",
+        "elapsed_seconds"
+      ],
+      "grader": "Manual semantic inspection per planned_outcomes by Astra and independent Opus. Local reference observations via round6/check_digest.py outside actor workspace.",
+      "delivery": "Copy skills/code-review/ to skill/ and explicitly instruct use of code-review at skill/SKILL.md, read-only."
+    }
+  ]
+}

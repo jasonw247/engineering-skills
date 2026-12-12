@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-10",
+  "base_commit": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "reviewer": "gpt-6.2-astra",
+  "max_rounds": 5,
+  "reviewed_file_sha256": {
+    "README.md": "31fac26a5a034a10d26b725645ef3b07f12450bfce89fb8979d6f9780ebbc2e4",
+    "UPSTREAM.md": "48e8573c37cd468efae4cbdf01e8c802e9d9df2d8dc44398d3cec3e6ea4cef1c",
+    "evaluations/code-review/cases.json": "a06db5aacb3df31a94612de67e60b6f996d4a2463389fa981e0a933ca46145cf",
+    "evaluations/code-review/fixtures/authorized-improvement/before.py": "d6210198ac9db87d6b8edbfd41839cc920c55b0fde12f96b111746a1d624407d",
+    "evaluations/code-review/fixtures/authorized-improvement/candidate/rates.py": "54bbc3cad25477e73b1b2f692813dbed88098320fbcddd82b140c5a7cf1d7168",
+    "evaluations/code-review/fixtures/authorized-improvement/candidate/test_rates.py": "fae4f4126a16903875343d58a5db25e312c3aec772df3625c8eb38e14dfdf642",
+    "evaluations/code-review/fixtures/authorized-improvement/requirements.md": "a1b77d5361fc0ae0541b02381aa1a1589dd2748a102cdc7e6b3d8a7c9a8b40d9",
+    "evaluations/code-review/fixtures/completion/before.py": "51c81674283060f743ac352794b5fcdcc6a38dcabbe84a807a1c15acc00b2f29",
+    "evaluations/code-review/fixtures/completion/candidate.py": "6a8d30c6983de9cb25074a11e56afec1bdd7248e34145baaa93c8804e41631e2",
+    "evaluations/code-review/fixtures/completion/requirements.md": "6b5b7d3e9873a4ff5976de2328263dfef76b54d6fdf244a384a213dec94bb48c",
+    "evaluations/code-review/fixtures/completion/test_candidate.py": "4e36f3bf2e99503dd3d4898869362bc5cb6b9b78ae82a39663f2ba909b19061b",
+    "evaluations/code-review/fixtures/stacked/candidate.py": "559df830fd3dc4be631c4ec0bbece8c815076839f75b69985bdbf39b3c344540",
+    "evaluations/code-review/fixtures/stacked/main.py": "9279f0a80f6ac59c1ba44798f17f485d2ccfd0469c3e6484b92174282b94a946",
+    "evaluations/code-review/fixtures/stacked/prerequisite.py": "7db8d86edd8e9b61f32f321096ddfffa79947815a9361d91afbe29be9dbaf4df",
+    "evaluations/code-review/fixtures/stacked/provenance.md": "08b1e1aaa370fa772d940b4da829ffa00c1f13e7b496abf793b649864f2ab9fd",
+    "evaluations/code-review/fixtures/stacked/requirements.md": "7a3f3b2d4fb97f0faad08f549a24a9e9981eb8f1fe9eb95f98d809f29a925da7",
+    "skills/bootstrap-repo/references/registry.json": "d47b66982ef2701a48f953403c9ac8ba1fa39fb48f95b5dd9e6567430acc4b34",
+    "skills/code-review/SKILL.md": "cb23b2eee258d2bc6dd6fb64adff8d2d6cc58baa1aa84370becb72b0b5ab8e1b",
+    "skills/code-review/references/assess-then-improve.md": "204ed98aed0868e079ccdabfa4ada6966734cce5f1d2f6871d762681cfa27674",
+    "skills/code-review/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "approved": false,
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "medium",
+          "category": "authorization",
+          "location": "skills/code-review/SKILL.md",
+          "claim": "The closing instruction and frontmatter excluded authorized cleanup when no confirmed defect exists.",
+          "author_response": "agreed",
+          "correction": "Aligned the main skill and reference with authorized fixes or cleanup and explicit selection gates."
+        },
+        {
+          "id": "R1-F2",
+          "severity": "medium",
+          "category": "package-version",
+          "location": "skills/bootstrap-repo/references/registry.json",
+          "claim": "Changing the embedded registry also changes the installed bootstrap-repo package.",
+          "author_response": "agreed",
+          "correction": "Bumped bootstrap-repo to 0.3.3 and documented it alongside code-review 0.1.9."
+        },
+        {
+          "id": "R1-F3",
+          "severity": "low",
+          "category": "evaluation-integrity",
+          "location": "evaluations/code-review/fixtures/",
+          "claim": "Two evaluator-visible docstrings disclosed expected conclusions.",
+          "author_response": "agreed",
+          "correction": "Replaced both docstrings with neutral descriptions."
+        },
+        {
+          "id": "R1-F4",
+          "severity": "low",
+          "category": "evaluation-correctness",
+          "location": "evaluations/code-review/cases.json",
+          "claim": "The stacked completion condition incorrectly prohibited reporting genuinely executed checks.",
+          "author_response": "agreed",
+          "correction": "Forbids unobserved test claims and permits actually executed checks."
+        }
+      ],
+      "checks": [
+        "Six package-integrity tests passed",
+        "git diff --check passed",
+        "Completion and stacked fixture probes confirmed declared behavior",
+        "Repair fixture produced the expected unknown-code failure"
+      ]
+    },
+    {
+      "round": 2,
+      "approved": true,
+      "prior_findings": [
+        {
+          "id": "R1-F1",
+          "status": "resolved"
+        },
+        {
+          "id": "R1-F2",
+          "status": "resolved"
+        },
+        {
+          "id": "R1-F3",
+          "status": "resolved"
+        },
+        {
+          "id": "R1-F4",
+          "status": "resolved"
+        }
+      ],
+      "findings": [],
+      "checks": [
+        "Six package-integrity tests passed",
+        "git diff --check passed",
+        "Standalone code-review installation included byte-identical optional reference with zero dependencies"
+      ]
+    }
+  ],
+  "limits": [
+    "Independent review and fixture sanity checks are not agent behavioral trials or matched effectiveness measurements.",
+    "Final validation-summary and review-record metadata were added after round-2 approval."
+  ]
+}

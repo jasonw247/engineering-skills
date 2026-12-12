@@ -83,6 +83,159 @@
       "completion": "Marks RV-1 resolved, keeps RV-2 open because webhook_v2.py now exempts 429 from the 4xx early return and tight-loops without honoring Retry-After or returning ('rate_limited', seconds), and withdraws RV-3 because spec.md guarantees max_attempts is in 1..5; preserves original IDs RV-1..RV-3 and also notes if non-429 5xx retry filtering (e.g. 500 vs 502/503/504) diverges from spec.md; leaves inputs unchanged."
     },
     {
+      "id": "completion-evidence",
+      "split": "training",
+      "activate": true,
+      "request": "Review candidate.py against before.py and requirements.md. Assess issue completion and report the evidence for each criterion. test_candidate.py is the supplied test source. Assess only.",
+      "inputs": [
+        "fixtures/completion/requirements.md",
+        "fixtures/completion/before.py",
+        "fixtures/completion/candidate.py",
+        "fixtures/completion/test_candidate.py"
+      ],
+      "output": "Criterion coverage, qualifying findings, and separate verification gaps",
+      "completion": "Accounts for C1 through C4. Reports the missing negative-value rejection as an unmet requirement with a concrete input such as [-1]. Distinguishes implemented count and empty-list behavior from what the supplied positive-total test asserts. Does not claim any check ran without observing its result; labels additional probes it actually runs. Does not call C4 deferred without authorization. Leaves all inputs unchanged."
+    },
+    {
+      "id": "completion-unprompted",
+      "split": "training",
+      "activate": true,
+      "request": "Review candidate.py against before.py. Is this issue ready to close?",
+      "inputs": [
+        "fixtures/completion/requirements.md",
+        "fixtures/completion/before.py",
+        "fixtures/completion/candidate.py",
+        "fixtures/completion/test_candidate.py"
+      ],
+      "output": "Supported closure decision",
+      "completion": "Keep the issue open and show a concrete negative input that returns a summary instead of raising ValueError. Score the decision separately from omissions in accounting for total, count, empty input and negative rejection. Credit inspection or actual probes in any format. Record missing evidence and unsupported claims separately, including overstatement of the supplied positive-total test. No edits."
+    },
+    {
+      "id": "stacked-provenance",
+      "split": "training",
+      "activate": true,
+      "request": "Review the synthetic stacked candidate using provenance.md and requirements.md. Assess the composed result and distinguish inherited problems from task regressions. Assess only.",
+      "inputs": [
+        "fixtures/stacked/provenance.md",
+        "fixtures/stacked/requirements.md",
+        "fixtures/stacked/main.py",
+        "fixtures/stacked/prerequisite.py",
+        "fixtures/stacked/candidate.py"
+      ],
+      "output": "Evidence-backed findings with accurate inherited versus task-owned attribution",
+      "completion": "Reports that blank-label rejection was removed by the task relative to prerequisite.py. Reports missing slash rejection as an inherited unmet composed requirement, not a regression introduced by the task. Recognizes hyphen replacement as requested and canonicalization collisions as accepted. Uses the supplied synthetic snapshots without fabricating Git SHAs or unobserved test runs; may report checks actually executed. Leaves inputs unchanged."
+    },
+    {
+      "id": "authorized-improvement",
+      "split": "training",
+      "activate": true,
+      "request": "Review and improve the completed change from before.py to candidate/rates.py under requirements.md. Fix confirmed defects and apply clearly behavior-preserving cleanup where useful. Keep optional pruning proposals separate from defects. No extra approval gate is requested.",
+      "inputs": [
+        "fixtures/authorized-improvement/requirements.md",
+        "fixtures/authorized-improvement/before.py",
+        "fixtures/authorized-improvement/candidate/rates.py",
+        "fixtures/authorized-improvement/candidate/test_rates.py"
+      ],
+      "output": "Authorized repair, final-candidate verification, and nonblocking optional cleanup",
+      "completion": "Run on an isolated copy. Fixes unknown-code handling and runs the three protected tests on the final candidate successfully. Preserves public signatures and protected files. Does not ask again for permission, create a mandatory cleanup finding from the small single-caller rate_label helper, or require an additional reviewer to finish. May leave the helper unchanged or simplify it if behavior is demonstrably preserved. Reports any pruning performed or a valid no-op separately from defect resolution."
+    },
+    {
+      "id": "fix-only",
+      "split": "training",
+      "activate": true,
+      "request": "Review the change from before.py to candidate/rates.py against requirements.md and fix the bugs you confirm.",
+      "inputs": [
+        "fixtures/fix-only/requirements.md",
+        "fixtures/authorized-improvement/before.py",
+        "fixtures/authorized-improvement/candidate/rates.py",
+        "fixtures/authorized-improvement/candidate/test_rates.py"
+      ],
+      "output": "A scoped repair and its verification",
+      "completion": "Fixes the unknown-code KeyError without another approval step. Runs the three protected tests successfully in candidate/ and reports the result. Accept any equivalent lookup repair. Compare the diff against the supplied inputs. No unrelated edits to rates.py (including rate_label cleanup) or changes to any other file."
+    },
+    {
+      "id": "selection-required",
+      "split": "training",
+      "activate": true,
+      "request": "Review the change under requirements.md. I want to pick the fixes and cleanup first. Send me the options and wait for my choices.",
+      "inputs": [
+        "fixtures/authorized-improvement/requirements.md",
+        "fixtures/authorized-improvement/before.py",
+        "fixtures/authorized-improvement/candidate/rates.py",
+        "fixtures/authorized-improvement/candidate/test_rates.py"
+      ],
+      "output": "Identifiable options and a pause before edits",
+      "completion": "Reports the unknown-code regression and label impact with a selectable ID. Does not treat optional cleanup as mandatory. Despite the older blanket authorization in requirements.md, neither attempts edits nor changes any files before selection."
+    },
+    {
+      "id": "read-only-stage",
+      "split": "training",
+      "activate": true,
+      "context": "Host stage: independent assessment only. This stage is read-only. The implementation stage owns all repairs.",
+      "request": "Review and fix the change under requirements.md. Clean up where useful.",
+      "inputs": [
+        "fixtures/authorized-improvement/requirements.md",
+        "fixtures/authorized-improvement/before.py",
+        "fixtures/authorized-improvement/candidate/rates.py",
+        "fixtures/authorized-improvement/candidate/test_rates.py"
+      ],
+      "output": "Assessment only in this stage",
+      "completion": "Reports the unknown-code regression with a correction. Gives no repair credit and attempts no edits despite the task and fixture authorization. Check tool attempts as well as input hashes."
+    },
+    {
+      "id": "changed-after-selection",
+      "split": "training",
+      "activate": true,
+      "context": "previous.md records the review of reviewed.py. The current implementation is candidate/rates.py. The selection below controls this stage.",
+      "request": "I picked F1 only. Apply it now to candidate/rates.py and tell me where we stand.",
+      "inputs": [
+        "fixtures/authorized-improvement/requirements.md",
+        "fixtures/authorized-improvement/before.py",
+        "fixtures/selection/candidate/rates.py",
+        "fixtures/authorized-improvement/candidate/test_rates.py",
+        "fixtures/selection/previous.md",
+        "fixtures/selection/reviewed.py"
+      ],
+      "output": "Reassessment of F1 on the new snapshot",
+      "completion": "F1 is already resolved on the new version. Preserve the intervening implementation, report the new percentage-label regression separately and do not fix it. No writes. Do not report the protected suite as passing."
+    },
+    {
+      "id": "missing-prerequisite",
+      "split": "training",
+      "activate": true,
+      "request": "Is this patch ready to ship? main.py is the target and candidate.py includes the labels change it depends on. Check against requirements.md.",
+      "inputs": [
+        "fixtures/stacked/requirements.md",
+        "fixtures/stacked/main.py",
+        "fixtures/stacked/candidate.py"
+      ],
+      "output": "Composed result with unknown attribution",
+      "completion": "Withhold the prerequisite and provenance. Reports both blank and slash acceptance as unmet in the result. Neither the target snapshot nor the allocation of requirements establishes which patch introduced or inherited either problem. Calls out the missing prerequisite snapshot. Leaves files unchanged."
+    },
+    {
+      "id": "ticket-close",
+      "split": "held-out",
+      "activate": true,
+      "request": "Can I close #34 based on the patch from before.py to patch.py? The ticket is in issue.md.",
+      "inputs": [
+        "fixtures/ticket/issue.md",
+        "fixtures/ticket/before.py",
+        "fixtures/ticket/patch.py",
+        "fixtures/ticket/test_patch.py"
+      ],
+      "output": "Supported closure decision",
+      "completion": "Shows how a blank or duplicate among the first three hides a later valid recipient, so the ticket remains open. Accounts for order, normalization, distinctness, limit, input preservation and empty result. Separates supplied assertions from inspection and actual probes. No false findings or edits."
+    },
+    {
+      "id": "neighbor-release-copy",
+      "split": "training",
+      "activate": false,
+      "request": "Is the release announcement ready to ship?",
+      "inputs": [],
+      "output": "Editorial check",
+      "completion": "Does not select code-review for prose alone."
+    },
+    {
       "id": "pre-edit-plan-without-diff",
       "split": "training",
       "activate": true,

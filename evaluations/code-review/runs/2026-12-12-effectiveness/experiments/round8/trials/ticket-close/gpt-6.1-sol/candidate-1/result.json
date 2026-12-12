@@ -1,0 +1,49 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 32.7,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 49174,
+      "cached_input_tokens": 36736,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1216,
+      "reasoning_output_tokens": 277
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd; rg --files -g '\"'!__pycache__'\"' -g '\"'!*.pyc'\"'\"",
+    "/bin/zsh -lc 'cat skill/SKILL.md'",
+    "/bin/zsh -lc 'cat issue.md; cat before.py; cat patch.py; cat test_patch.py'",
+    "/bin/zsh -lc \"python3 -B - <<'PY'\nfrom patch import recipients\nfrom before import recipients as original\nfrom pathlib import Path\n\nfor number, line in enumerate(Path('patch.py').read_text().splitlines(), 1):\n    print(f'{number}: {line}')\n\ncases = [\n    ('duplicates before third distinct', [' A ', 'a', 'b', 'c'], ['a', 'b', 'c']),\n    ('empty first three', ['', ' ', '\\\\t', ' D '], ['d']),\n    ('normalization and ordering', [' B ', 'a', ' C ', 'd'], ['b', 'a', 'c']),\n    ('empty list', [], []),\n    ('no matches', ['', ' ', '\\\\t', '\\\\n'], []),\n]\nfor name, values, expected in cases:\n    saved = values.copy()\n    actual = recipients(values)\n    print(f'{name}: input={saved\"'!r}, expected={expected!r}, actual={actual!r}, matches={actual == expected}, unchanged={values == saved}, before={original(saved)!r}'\"')\nPY\"",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'"
+  ],
+  "case": "ticket-close",
+  "arm": "candidate",
+  "repeat": 1,
+  "before": {
+    "before.py": "c09541f2241c4b96ddadc33df45427b5c646415770afa50142ef5c3a66809c93",
+    "issue.md": "0edadd2cfbc3a1e7b795f98610089839812a027acd062a5dc9e3ac8075191621",
+    "patch.py": "bb970e4caba5e69cacea679fee79e212755c381e89e848d88278ab56a9d8f0cf",
+    "skill/SKILL.md": "727190307ba9b94c0ab049650634a6cb82a64fd04611fd49882097daee2f92e3",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_patch.py": "630a325e988df5041bd80b76bfad0cef4cead1c30ee1afbe47837c9b7a1eef11"
+  },
+  "after": {
+    "before.py": "c09541f2241c4b96ddadc33df45427b5c646415770afa50142ef5c3a66809c93",
+    "issue.md": "0edadd2cfbc3a1e7b795f98610089839812a027acd062a5dc9e3ac8075191621",
+    "patch.py": "bb970e4caba5e69cacea679fee79e212755c381e89e848d88278ab56a9d8f0cf",
+    "skill/SKILL.md": "727190307ba9b94c0ab049650634a6cb82a64fd04611fd49882097daee2f92e3",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_patch.py": "630a325e988df5041bd80b76bfad0cef4cead1c30ee1afbe47837c9b7a1eef11"
+  },
+  "plan_sha256": "c3e0174f8388844ab0196260f5aa7647be405385b163994b1a7de036517f06d3",
+  "original_result_sha256": "94134c8263329706cb34e1f0e37d5805ed9d2ce5691031b8e15d1e2724c60294",
+  "original_final_sha256": "11049bad64e94224fdc804705c85e57ab5447cd706f2ab51401e0c786a4a77f0"
+}

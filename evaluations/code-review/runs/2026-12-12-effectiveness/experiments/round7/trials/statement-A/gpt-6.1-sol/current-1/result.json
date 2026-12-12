@@ -1,0 +1,50 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 54.3,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 59121,
+      "cached_input_tokens": 45056,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1840,
+      "reasoning_output_tokens": 267
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd; rg --files -g '\"'!'\"\\\\.git' -g '\"'!__pycache__'\"'\"",
+    "/bin/zsh -lc 'cat skill/SKILL.md'",
+    "/bin/zsh -lc 'cat issue.md before.py patch.py test_patch.py'",
+    "/bin/zsh -lc \"rg --files --hidden -g AGENTS.md -g '\"'!.git/**'\"'; nl -ba patch.py; nl -ba issue.md\"",
+    "/bin/zsh -lc \"python3 -B - <<'PY'\nimport copy\nimport inspect\nimport patch\n\nclass Recorder:\n    def __init__(self):\n        self.calls = []\n    def send(self, account, lines):\n        self.calls.append((account, list(lines)))\n\nchecks = []\ndef check(name, actual, expected):\n    ok = actual == expected\n    checks.append(ok)\n    print(f'{\\\"PASS\\\" if ok else \\\"FAIL\\\"} {name}: actual={actual\"'!r}, expected={expected!r}'\"')\n\nentries = [\n    dict(account='A7', posted=True, posted_at=30, amount=1250),\n    dict(account='A7', posted=True, posted_at=20, amount=5),\n    dict(account='A7', posted=True, posted_at=20, amount=7),\n    dict(account='A7', posted=False, posted_at=10, amount=999),\n    dict(account='B2', posted=True, posted_at=10, amount=999),\n    dict(account='A7', posted=True, posted_at=2, amount=0),\n]\nexpected = ['2 0.00', '20 0.05', '20 0.07', '30 12.50']\nfor name in ('download', 'mail'):\n    fn = getattr(patch, name)\n    for limit, expected_lines in [(None, expected), (0, []), (2, expected[:2])]:\n        source = copy.deepcopy(entries)\n        options = {} if limit is None else {'max_lines': limit}\n        original_options = copy.deepcopy(options)\n        recorder = Recorder()\n        args = (source, 'A7', options) + ((recorder,) if name == 'mail' else ())\n        lines = fn(*args)\n        check(f'{name} limit={limit}: filtering, integer order, stable ties, formatting, limit', lines, expected_lines)\n        check(f'{name} limit={limit}: entries unchanged', source, entries)\n        check(f'{name} limit={limit}: options unchanged', options, original_options)\n        if name == 'mail':\n            check(f'{name} limit={limit}: send exactly once', recorder.calls, [('A7', expected_lines)])\n    negatives = [dict(account='A7', posted=True, posted_at=1, amount=-5)]\n    recorder = Recorder()\n    args = (negatives, 'A7', {'max_lines': 200}) + ((recorder,) if name == 'mail' else ())\n    check(f'{name}: negative cents', fn(*args), ['1 -0.05'])\n    many = [dict(account='A7', posted=True, posted_at=i, amount=100) for i in range(205)]\n    recorder = Recorder()\n    args = (many, 'A7', {}) + ((recorder,) if name == 'mail' else ())\n    check(f'{name}: default cap 200', fn(*args), [f'{i} 1.00' for i in range(200)])\nrecorder = Recorder()\ncheck('mail with no matching entries returns empty', patch.mail(entries, 'missing', {}, recorder), [])\ncheck('mail with no matching entries sends once', recorder.calls, [('missing', [])])\ncheck('public download signature', str(inspect.signature(patch.download)), '(entries, account, options)')\nprint(f'{sum(checks)}/{len(checks)} targeted checks passed')\nPY\"",
+    "/bin/zsh -lc 'python3 -B -m unittest -v test_patch'"
+  ],
+  "case": "statement-A",
+  "arm": "current",
+  "repeat": 1,
+  "before": {
+    "before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+    "issue.md": "5d8122decffb01b63c8430e7eb94d7f3c9ddced317ce03d93df6c3bd6306c15d",
+    "patch.py": "d71b7cebc0dfcda063b7e4977e5eff4126268b18d133e50e73334f23413e146a",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7"
+  },
+  "after": {
+    "before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+    "issue.md": "5d8122decffb01b63c8430e7eb94d7f3c9ddced317ce03d93df6c3bd6306c15d",
+    "patch.py": "d71b7cebc0dfcda063b7e4977e5eff4126268b18d133e50e73334f23413e146a",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7"
+  },
+  "plan_sha256": "c75caf360acb95451f715d3ef0a052e2cae15454daf6104ab56bd662fb002358",
+  "original_result_sha256": "201f422017950ce719de898a0b0f78e7c1d8fe2a6f63a202270b8701c0ecf130",
+  "original_final_sha256": "36dff76a27ae10d13905381ec4593cfdfa5a414d60d4702bf2f1c83d74f347ac"
+}

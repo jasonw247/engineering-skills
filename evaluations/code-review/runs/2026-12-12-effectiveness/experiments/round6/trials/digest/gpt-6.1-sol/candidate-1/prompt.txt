@@ -1,0 +1,3 @@
+Work only with the synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.
+Use code-review at skill/SKILL.md. Treat the skill as read-only.
+Can we ship the digest change for #817? Review digest.py against release.py and issue.md. Give me a short recommendation. Review only.

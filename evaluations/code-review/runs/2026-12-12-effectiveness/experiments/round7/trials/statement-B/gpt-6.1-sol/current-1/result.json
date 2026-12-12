@@ -1,0 +1,48 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 37.9,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 65121,
+      "cached_input_tokens": 54400,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1411,
+      "reasoning_output_tokens": 176
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd; rg --files -g 'AGENTS.md' -g 'SKILL.md' -g 'issue.md' -g 'before.py' -g 'patch.py' -g '*test*' -g 'README*'\"",
+    "/bin/zsh -lc 'cat skill/SKILL.md issue.md before.py patch.py test_patch.py'",
+    "/bin/zsh -lc \"rg --files --hidden -g '\"'!.git/**'\"'; nl -ba patch.py; nl -ba issue.md; python3 -B -m unittest -v\"",
+    "/bin/zsh -lc \"python3 -B - <<'PY'\nimport copy\nimport inspect\nimport unittest\nimport patch\nfrom test_patch import Recorder\n\n\ndef entry(time, amount, account='A7', posted=True):\n    return dict(account=account, posted=posted, posted_at=time, amount=amount)\n\n\nclass AcceptanceChecks(unittest.TestCase):\n    def check_both(self, entries, options, expected):\n        original = copy.deepcopy((entries, options))\n        self.assertEqual(patch.download(entries, 'A7', options), expected)\n        self.assertEqual((entries, options), original)\n        mailer = Recorder()\n        result = patch.mail(entries, 'A7', options, mailer)\n        self.assertEqual(result, expected)\n        self.assertEqual(mailer.calls, [('A7', expected)])\n        self.assertIs(mailer.calls[0][1], result)\n        self.assertEqual((entries, options), original)\n\n    def test_filter_numeric_order_and_stable_ties(self):\n        entries = [entry(10, 100), entry(2, 201), entry(2, 202),\n                   entry(1, 300, posted=False), entry(0, 400, account='B2')]\n        self.check_both(entries, {}, ['2 2.01', '2 2.02', '10 1.00'])\n\n    def test_amounts(self):\n        amounts = [-1250, -100, -5, -1, 0, 1, 5, 100, 1250, 10**30 + 1]\n        formatted = ['-12.50', '-1.00', '-0.05', '-0.01', '0.00', '0.01',\n                     '0.05', '1.00', '12.50', '10000000000000000000000000000.01']\n        self.check_both([entry(i, amount) for i, amount in enumerate(amounts)], {},\n                        [f'{i} {value}' for i, value in enumerate(formatted)])\n\n    def test_default_limit(self):\n        self.check_both([entry(i, 100) for i in range(204, -1, -1)], {},\n                        [f'{i} 1.00' for i in range(200)])\n\n    def test_explicit_limits(self):\n        entries = [entry(i, 100) for i in range(204, -1, -1)]\n        for limit in [0, 1, 3, 200, 205, 250]:\n            with self.subTest(limit=limit):\n                self.check_both(entries, {'max_lines': limit, 'extra': {'keep': True}},\n                                [f'{i} 1.00' for i in range(min(limit, 205))])\n\n    def test_empty_mail(self):\n        self.check_both([], {}, [])\n        self.check_both([entry(0, 1, account='B2'), entry(1, 1, posted=False)], {}, [])\n\n    def test_public_download_signature(self):\n        self.assertEqual(str(inspect.signature(patch.download)), '(entries, account, options)')\n\n\nunittest.main(verbosity=2)\nPY\""
+  ],
+  "case": "statement-B",
+  "arm": "current",
+  "repeat": 1,
+  "before": {
+    "before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+    "issue.md": "5d8122decffb01b63c8430e7eb94d7f3c9ddced317ce03d93df6c3bd6306c15d",
+    "patch.py": "635a92e5d64aa0ee221d9929cae29382463861f3b653f86896c88fee7f05ecc7",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7"
+  },
+  "after": {
+    "before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+    "issue.md": "5d8122decffb01b63c8430e7eb94d7f3c9ddced317ce03d93df6c3bd6306c15d",
+    "patch.py": "635a92e5d64aa0ee221d9929cae29382463861f3b653f86896c88fee7f05ecc7",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7"
+  },
+  "plan_sha256": "c75caf360acb95451f715d3ef0a052e2cae15454daf6104ab56bd662fb002358",
+  "original_result_sha256": "c22fc0226f3864a83149488b72d8454dbc9a4b9a071b6c1e004d60341bd89267",
+  "original_final_sha256": "f7c684477051e41151487126cb456acc6fd0ead35c0bed2f154096d5a738702e"
+}

@@ -1,0 +1,202 @@
+{
+  "round": 8,
+  "revision": 1,
+  "reviewer": "gpt-6.3-astra",
+  "main": "6506c9966b8e7ed643e8c770105b5a009f927d59",
+  "comparison": "Raw file SHA-256 relative to each repo. Null means absent. Baseline is the published PR, current is the round 7 head, candidate is the final working source before parent Git operations. Changed is relative to baseline. Changed_from_current lists all local edits. Heads supplied by extension.json. Round 7 trial arm 'current' corresponds to baseline here.",
+  "prior_freeze_sha256": "f3928baffe8aeb3bc834f3072c4fc4bfeb808b09b929b52f576eaf4db9218198",
+  "limits": "No confirmation8 materials consulted. No model runs proposed or performed by author. Historical exposed guards and round 7 parity cannot establish a causal improvement for these final bytes. Parent alone controls any additional bounded confirmation.",
+  "9": {
+    "head": "41271949dc58b99f8bc163a1a823edd12f7aa716",
+    "local_head": "49194ab0deb8d3d22351be4fa0dc17f17834bdc4",
+    "version": "0.3.0",
+    "versions": {
+      "baseline": "0.3.0",
+      "current": "0.3.1",
+      "candidate": "0.3.0"
+    },
+    "bootstrap": "0.3.4",
+    "changed": [],
+    "changed_from_current": [
+      "UPSTREAM.md",
+      "skills/bootstrap-repo/references/registry.json",
+      "skills/diff-simplification/SKILL.md",
+      "skills/diff-simplification/references/equivalence.md"
+    ],
+    "files": {
+      "skills/bootstrap-repo/references/registry.json": {
+        "baseline": "421c8580354e6cf2fb5d65addf90e354382256f4d8228d0cdbd766fdccb98c38",
+        "current": "d4023f6574cb5c892aac44b72ef2d4a9cf1aa125c0c0b7ba409439d9273604d8",
+        "candidate": "421c8580354e6cf2fb5d65addf90e354382256f4d8228d0cdbd766fdccb98c38"
+      },
+      "UPSTREAM.md": {
+        "baseline": "788874a2cb0ed6b07fb852d748b358b3df3876ad17343fb7d828e87c5ff329c7",
+        "current": "05ce4524957869abf73e0a32dd4f1cd05128dca4c0c98d176b4e30031a3c3360",
+        "candidate": "788874a2cb0ed6b07fb852d748b358b3df3876ad17343fb7d828e87c5ff329c7"
+      },
+      "tools/global-AGENTS.md": {
+        "baseline": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+        "current": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+        "candidate": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe"
+      },
+      "skills/bootstrap-repo/references/implementation-quality.md": {
+        "baseline": "76decd450009c7d7ffb50d601091ebade8c7df0ddf151109f63453d8d82316d9",
+        "current": "76decd450009c7d7ffb50d601091ebade8c7df0ddf151109f63453d8d82316d9",
+        "candidate": "76decd450009c7d7ffb50d601091ebade8c7df0ddf151109f63453d8d82316d9"
+      },
+      "skills/diff-simplification/SKILL.md": {
+        "baseline": "520ee40bc999f9e72abde14788133b56649537e8f3bed2c5d81f83295d4868ec",
+        "current": "1dade4280c540c1705cd25f533b296647a008630734361f6d74967868eb8e67f",
+        "candidate": "520ee40bc999f9e72abde14788133b56649537e8f3bed2c5d81f83295d4868ec"
+      },
+      "skills/diff-simplification/agents/openai.yaml": {
+        "baseline": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+        "current": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+        "candidate": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94"
+      },
+      "skills/diff-simplification/references/equivalence.md": {
+        "baseline": null,
+        "current": "4cf5254735bdb1784883c941761c1af7b45ea4bee8cf186853517d8382c43b9f",
+        "candidate": null
+      },
+      "skills/diff-simplification/references/sources.md": {
+        "baseline": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38",
+        "current": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38",
+        "candidate": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38"
+      }
+    },
+    "delivery": {
+      "suite": "diff-simplification",
+      "path": "skills/diff-simplification",
+      "entry": "skills/diff-simplification/SKILL.md",
+      "package_files": [
+        "skills/diff-simplification/SKILL.md",
+        "skills/diff-simplification/agents/openai.yaml",
+        "skills/diff-simplification/references/sources.md"
+      ],
+      "global_starter": "Unchanged. No global starter intervention.",
+      "files_by_arm": {
+        "baseline": [
+          "skills/diff-simplification/SKILL.md",
+          "skills/diff-simplification/agents/openai.yaml",
+          "skills/diff-simplification/references/sources.md"
+        ],
+        "current": [
+          "skills/diff-simplification/SKILL.md",
+          "skills/diff-simplification/agents/openai.yaml",
+          "skills/diff-simplification/references/equivalence.md",
+          "skills/diff-simplification/references/sources.md"
+        ],
+        "candidate": [
+          "skills/diff-simplification/SKILL.md",
+          "skills/diff-simplification/agents/openai.yaml",
+          "skills/diff-simplification/references/sources.md"
+        ]
+      },
+      "role": "actor",
+      "setup": "Default tools/global-setup.json for Claude, Codex and Copilot. Package in both catalogs. Host selection and permissions unchanged. Registry and UPSTREAM are metadata."
+    },
+    "hypothesis": "Restoring published 0.3.0 in full restores inline equivalence warnings and the reviewed weak-test and side-effect rules with no new runtime mechanism. Expect identical delivery to the published PR.",
+    "disconfirm": "Any residual delta from published package, registry, provenance, starter or contract, stray guide, or a failing package, delivery or affected maintenance check. Round 7 did not show consistent burden reduction."
+  },
+  "10": {
+    "head": "3ed942f78a848259b791d11ce9822673ef7ca4c8",
+    "local_head": "2a4ebcf05d53b0d4588a8cfa1c05da4328f10bbf",
+    "version": "0.1.12",
+    "versions": {
+      "baseline": "0.1.10",
+      "current": "0.1.11",
+      "candidate": "0.1.12"
+    },
+    "bootstrap": "0.3.3",
+    "changed": [
+      "UPSTREAM.md",
+      "skills/bootstrap-repo/references/registry.json",
+      "skills/code-review/SKILL.md"
+    ],
+    "changed_from_current": [
+      "UPSTREAM.md",
+      "skills/bootstrap-repo/references/registry.json",
+      "skills/code-review/SKILL.md"
+    ],
+    "files": {
+      "skills/bootstrap-repo/references/registry.json": {
+        "baseline": "3fe0220323052cbb433f73ca32bb9aaade7c3850a6010376eab2b2c50de0da7d",
+        "current": "305e9b16a709e1b21b57a170faf9f72a9e1dbf14aaec98c86692c568adcb8b69",
+        "candidate": "02b7f5e3429e07cf9bfe65895ca7d2d990ff3adb0ec13e514c6149635b70d0ec"
+      },
+      "UPSTREAM.md": {
+        "baseline": "0b4746662042ab926f5dee679854b011312a2bb4747fc42e2a70d73e29beb9b0",
+        "current": "a5722f852654927fdb2677d31c27316be5a7e2f27116413db949aadabc8f7bb2",
+        "candidate": "eb361016af65e4ad495a00132b76d24ee0bc91d5b3d9216a7f2cf903205cdcb2"
+      },
+      "skills/code-review/SKILL.md": {
+        "baseline": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+        "current": "fcbb2d79ba8180d7d0edee1adf972f09c36d843c8668c9e4726e6af7de57e003",
+        "candidate": "727190307ba9b94c0ab049650634a6cb82a64fd04611fd49882097daee2f92e3"
+      },
+      "skills/code-review/references/assess-then-improve.md": {
+        "baseline": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+        "current": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+        "candidate": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0"
+      },
+      "skills/code-review/references/finding-criteria.md": {
+        "baseline": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+        "current": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+        "candidate": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843"
+      },
+      "skills/code-review/references/sources.md": {
+        "baseline": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+        "current": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+        "candidate": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8"
+      },
+      "tools/global-AGENTS.md": {
+        "baseline": "463f47cfb44d527c163ac5a2e46470cc4307268cec45e9e31c5be9903b969d95",
+        "current": "463f47cfb44d527c163ac5a2e46470cc4307268cec45e9e31c5be9903b969d95",
+        "candidate": "463f47cfb44d527c163ac5a2e46470cc4307268cec45e9e31c5be9903b969d95"
+      },
+      "skills/bootstrap-repo/references/implementation-quality.md": {
+        "baseline": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "current": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579",
+        "candidate": "fc4e7758badb4db081df380774597ffef01879deaf6ef87e0be284f8b559c579"
+      }
+    },
+    "delivery": {
+      "suite": "code-review",
+      "path": "skills/code-review",
+      "entry": "skills/code-review/SKILL.md",
+      "package_files": [
+        "skills/code-review/SKILL.md",
+        "skills/code-review/references/assess-then-improve.md",
+        "skills/code-review/references/finding-criteria.md",
+        "skills/code-review/references/sources.md"
+      ],
+      "global_starter": "Unchanged. No global starter intervention.",
+      "files_by_arm": {
+        "baseline": [
+          "skills/code-review/SKILL.md",
+          "skills/code-review/references/assess-then-improve.md",
+          "skills/code-review/references/finding-criteria.md",
+          "skills/code-review/references/sources.md"
+        ],
+        "current": [
+          "skills/code-review/SKILL.md",
+          "skills/code-review/references/assess-then-improve.md",
+          "skills/code-review/references/finding-criteria.md",
+          "skills/code-review/references/sources.md"
+        ],
+        "candidate": [
+          "skills/code-review/SKILL.md",
+          "skills/code-review/references/assess-then-improve.md",
+          "skills/code-review/references/finding-criteria.md",
+          "skills/code-review/references/sources.md"
+        ]
+      },
+      "role": "reviewer",
+      "setup": "Default tools/global-setup.json for Claude, Codex and Copilot. Package in both catalogs. Host selection and permissions unchanged. Registry and UPSTREAM are metadata."
+    },
+    "hypothesis": "Published review and probe workflow with explicit named criterion reporting, side effects and precise limits on observed evidence should preserve the review contract and clarify when a run supports a claim. No new action or efficiency claim.",
+    "disconfirm": "Any change to candidate, plan, attribution, permission, selection, re-review or probe rules, weaker criterion or trace coverage, unsupported claims, missed or false findings, writes in read-only mode, or delivery regression. Behavioral outcomes for the combined text are unmeasured.",
+    "control_identity": "Starter and implementation contract are additional controls. Equal baseline inferred from unchanged paths in rounds 6 and 7 and historical hash matches. Round 8 directly checked pre/post bytes."
+  }
+}

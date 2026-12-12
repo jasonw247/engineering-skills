@@ -1,0 +1,201 @@
+{
+  "round": 8,
+  "reviewer": "gpt-6.3-astra",
+  "manifest": "round8-runtime-frozen.json",
+  "manifest_sha256": "0c6f61e1e0ab18fd914ba7ec2bd06341cb9238f5aa905994a4768c354722c8df",
+  "responses": [
+    {
+      "id": "E7O-F1",
+      "status": "agreed-fixed",
+      "note": "Restored published PR9 in full. SKILL.md lines 43–50 keep truthiness, whitespace, validation, look-alike domain rules, and lost side effects inline. Removed the 0.3.1-only guide and its trigger together. The rejected guide remains in round 7 history."
+    },
+    {
+      "id": "E7O-F2",
+      "status": "agreed-fixed",
+      "note": "PR10 lines 26–27 again match the published trace targets, concrete failure threshold and simplification cost examples. The complete probe paragraph at line 29 is also byte-identical to published."
+    },
+    {
+      "id": "E7O-G1",
+      "status": "resolved",
+      "note": "The conditional guide is absent from the final candidate. No implementation trial is needed for a removed mechanism. No round 7 candidate read it. The ceiling and shared missed audit-state fault remain limitations under E6-G1."
+    },
+    {
+      "id": "E7O-G2",
+      "status": "agreed-open",
+      "note": "Round 7 omitted the exposed closure guards. The 0.1.11 workflow was dropped. Checked historical replies and reproduced both fixture defects locally. Neither older actor records nor local probes grade criterion omissions on 0.1.12. No fresh model runs by the author."
+    },
+    {
+      "id": "E6O-F1",
+      "status": "resolved",
+      "note": "Line 16 names every criterion with status and evidence. Grouping requires both to be shared. Requested detail and verification gaps remain explicit. All 16 round 7 statement reviews accounted for all nine criteria per Opus."
+    },
+    {
+      "id": "E6O-F2",
+      "status": "resolved",
+      "note": "Line 35 separates supplied assertions, inspection, observations and inference. Execution claims require inputs and observations capable of revealing the violation. The historical round 6 overclaim stands. Round 7 had zero such overclaims in either arm."
+    },
+    {
+      "id": "E6O-F3",
+      "status": "resolved",
+      "note": "Published caller and sibling coverage remains at line 12. Line 24 explicitly includes missing or unintended side effects. No duplicate caller instruction in the reporting rule."
+    },
+    {
+      "id": "E6O-F4",
+      "status": "resolved",
+      "note": "PR9 restores exact 0.3.0 identity. Main 6506c996 carries code-review 0.1.9, published PR10 0.1.10, local trial 0.1.11 and final 0.1.12. Preserve pending bootstrap-repo 0.3.3 before 0.3.4."
+    },
+    {
+      "id": "E6O-G1",
+      "status": "resolved",
+      "note": "Opaque workdirs, matched prompts without the short-request cue, and both clean and defective variants addressed the round 6 confounds. Retain the original runner limits alongside the public correction. Withholding was logical. Neither family was an external holdout."
+    },
+    {
+      "id": "E6-G1",
+      "status": "open",
+      "note": "Published starter and contract remain intact. Both rounds reached the grader ceiling in both arms. Opus found identical extra mutant patterns including a shared miss when prior audit state was cleared. No incremental improvement established."
+    },
+    {
+      "id": "E6-G2",
+      "status": "open",
+      "note": "Clean B output increased on Sol 3092 to 3577 and Astra 1459 to 1791. Commands went 12 to 16 and 6 to 6. Both models failed the retention rule. Dropped probe optimization. Accuracy tied and total input fell on B, with no demonstrated net saving. Claim scope is separate under E6O-F2."
+    },
+    {
+      "id": "O1-F1",
+      "status": "resolved",
+      "note": "PR10 lines 63–67 and the selection reference preserve stage restrictions and separate fix and cleanup authority."
+    },
+    {
+      "id": "O1-F2",
+      "status": "resolved",
+      "note": "PR9 setup guidance unchanged. Targeted preview, plan and repeat checks passed."
+    },
+    {
+      "id": "O2-F1",
+      "status": "resolved",
+      "note": "PR9 evaluation sources and rubrics unchanged."
+    },
+    {
+      "id": "O2-G1",
+      "status": "resolved",
+      "note": "Historical closure evidence retained. New candidate coverage limits tracked under E7O-G2."
+    },
+    {
+      "id": "O2-G2",
+      "status": "resolved",
+      "note": "Published PR9 retained. Subsequent ceiling results tracked under E6-G1."
+    },
+    {
+      "id": "O3-F1",
+      "status": "resolved",
+      "note": "PR9 restored without changing the prior correction or its evaluation records."
+    }
+  ],
+  "source_decision": {
+    "9": "Restore published 41271949 exactly, including UPSTREAM and registry. No published delta. Parent handles the Git deletion for skills/diff-simplification/references/equivalence.md, already absent on disk. Discard the unsupported consolidation and conditional guide. No starter change.",
+    "10": "Restore 3ed942f review workflow and probe scope. Keep only lines 16, 24 and 35 changed for named reporting, side effects and evidence scope. Registry and UPSTREAM identify 0.1.12. No other package file changed. Keep PR10 registry entry when integrating PR9."
+  },
+  "unittest": "From evaluations/<suite> run python3 -B -m unittest with the listed tests. Snapshot command paths are relative to the repo root and use python3 -B.",
+  "results": {
+    "9": {
+      "bootstrap-repo": {
+        "tests": [
+          "test_packages",
+          "test_bootstrap.BootstrapTests.test_apply_copies_complete_packages_and_preserves_repository",
+          "test_bootstrap.BootstrapTests.test_simplification_is_optional_and_installs_as_an_actor_package",
+          "test_bootstrap.BootstrapTests.test_host_catalog_is_locked_and_includes_selection_metadata",
+          "test_bootstrap.BootstrapTests.test_every_skill_folder_is_registered_and_installs_cleanly"
+        ],
+        "passed": 10
+      },
+      "global-setup": {
+        "tests": [
+          "test_global_setup.GlobalSetupTests.test_preview_writes_nothing",
+          "test_global_setup.GlobalSetupTests.test_apply_gives_every_host_the_instructions_and_skills_and_is_repeatable",
+          "test_global_setup.GlobalSetupTests.test_apply_held_to_a_reviewed_preview_stops_when_the_catalog_changed"
+        ],
+        "passed": 3
+      },
+      "diff-simplification": {
+        "tests": [
+          "test_maintenance_acceptance"
+        ],
+        "passed": 9
+      },
+      "snapshot": {
+        "cmd": [
+          "evaluations/technical-document-review/check_results.py",
+          "evaluations/technical-document-review/runs/2026-10-29"
+        ],
+        "exit": 0,
+        "integrity": "pass",
+        "completed_behavioral_artifact_checks": 37
+      }
+    },
+    "10": {
+      "bootstrap-repo": {
+        "tests": [
+          "test_packages",
+          "test_bootstrap.BootstrapTests.test_apply_copies_complete_packages_and_preserves_repository",
+          "test_bootstrap.BootstrapTests.test_simplification_is_optional_and_installs_as_an_actor_package",
+          "test_bootstrap.BootstrapTests.test_host_catalog_is_locked_and_includes_selection_metadata",
+          "test_bootstrap.BootstrapTests.test_every_skill_folder_is_registered_and_installs_cleanly"
+        ],
+        "passed": 10
+      },
+      "global-setup": {
+        "tests": [
+          "test_global_setup.GlobalSetupTests.test_preview_writes_nothing",
+          "test_global_setup.GlobalSetupTests.test_apply_gives_every_host_the_instructions_and_skills_and_is_repeatable",
+          "test_global_setup.GlobalSetupTests.test_apply_held_to_a_reviewed_preview_stops_when_the_catalog_changed"
+        ],
+        "passed": 3
+      },
+      "snapshot": {
+        "cmd": [
+          "evaluations/technical-document-review/check_results.py",
+          "evaluations/technical-document-review/runs/2026-10-29"
+        ],
+        "exit": 0,
+        "integrity": "pass",
+        "completed_behavioral_artifact_checks": 37
+      }
+    }
+  },
+  "passed": {
+    "9": 22,
+    "10": 13
+  },
+  "setup": [
+    "9 candidate 0.3.0 3 files per catalog. plan, apply, repeat passed",
+    "10 baseline 0.1.10 4 files per catalog. plan, apply, repeat passed",
+    "10 candidate 0.1.12 4 files per catalog. plan, apply, repeat passed",
+    "10 candidate 0.1.12 4 files per catalog. plan, apply, repeat passed"
+  ],
+  "setup_method": "Disposable three-host homes with default tools/global_setup.py. Verified read-only preview, plan-bound apply, repeat stability, starter bytes, both package trees, versions, roles and SHA-256 lock maps. PR10 included upgrade from reconstructed published registry and package, then a separate fresh install.",
+  "guards": "Two additional supplied tests passed. Direct observations on exposed completion-unprompted reproduced normal return for a negative input despite a positive-total test passing. Checked total, count and empty. Ticket-close returned one instead of three after early blank and duplicate inputs. Sampled order, normalization, distinctness, limit, empty output and nonmutation. Fixture and runner hashes agree with the retained records. Older candidate replies addressed all four criteria in three completion replies and all six areas in two ticket replies. Those historical sources differ from the final package. Preserve ticket-close's recorded split and treat it as exposed.",
+  "round7": "Verified both plan hashes, prior runtime freeze, all frozen arms and evaluation code, 24 execution and result records against metrics, 12 aggregate cells against public results, protected paths and 8 retained route grade reports. Semantic assessments from Opus7. Route commands fell only on Sol, input fell only on Astra, output and elapsed totals rose on both. Statement output rose in all four cells. A detection tied, B had zero false findings. Two repeats per arm and model. PR9 is training-derived. PR10 was reviewer-designed after development.",
+  "limits": "No new model, network, Git, delegation or confirmation8 access. PR9 restores exact published behavior. PR10 clarifies existing reporting obligations without a new probe strategy. The unchanged controls, exposed regression guards and targeted package checks support source readiness only. No causal effectiveness or efficiency gain claimed. Parent controls final independent review and Git operations.",
+  "integrity": {
+    "changed_from_round7": {
+      "9": [
+        "UPSTREAM.md",
+        "skills/bootstrap-repo/references/registry.json",
+        "skills/diff-simplification/SKILL.md",
+        "skills/diff-simplification/references/equivalence.md"
+      ],
+      "10": [
+        "UPSTREAM.md",
+        "skills/bootstrap-repo/references/registry.json",
+        "skills/code-review/SKILL.md"
+      ]
+    },
+    "unchanged_records": 20,
+    "scope": "Compared complete before/after file maps for both candidate repositories excluding Git metadata. Only the listed paths changed. Evaluation trees, setup, starter, contract and old audit unchanged. Compared 20 retained round 6/7 JSON, patch, extension and design records before/after. Rechecked all frozen hashes and whitespace.",
+    "evaluation_tree_sha256": {
+      "9": "9cba58a36f42ea7caa5f9289a1bf1cd113e9ff3aae4c4bd56f60d0bb47e90be3",
+      "10": "63a4859b06e2d38073528f96f3427c411674599937c9db5ebf984c955abb8bcf"
+    },
+    "digest_method": "SHA-256 of compact, sorted JSON mapping evaluations-relative paths to raw SHA-256, using link text for symlinks."
+  },
+  "python": "3.9.6"
+}

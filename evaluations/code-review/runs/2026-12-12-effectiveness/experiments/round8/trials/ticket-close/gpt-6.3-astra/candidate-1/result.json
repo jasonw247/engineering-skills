@@ -1,0 +1,47 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 26.6,
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "usage": [
+    {
+      "input_tokens": 48464,
+      "cached_input_tokens": 30336,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 636,
+      "reasoning_output_tokens": 0
+    }
+  ],
+  "commands": [
+    "/bin/zsh -c \"python3 -B -c 'import os\nprint(os.listdir(\\\".\\\"))\nprint(open(\\\"skill/SKILL.md\\\").read())'\"",
+    "/bin/zsh -c \"python3 -B -c 'for f in [\\\"issue.md\\\",\\\"before.py\\\",\\\"patch.py\\\",\\\"test_patch.py\\\",\\\"skill/references/finding-criteria.md\\\"]:\n print(f)\n for i,l in enumerate(open(f),1):print(i,l,end=\\\"\\\")'\"",
+    "/bin/zsh -c \"python3 -B -c 'import unittest,test_patch\nunittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(test_patch))\nfrom patch import recipients\nfor a in [[],[\\\" \\\",\\\"\\\",\\\"\\\\t\\\"],[\\\" B \\\",\\\"a\\\",\\\"b\\\"],[\\\" C \\\",\\\"b\\\",\\\"A\\\",\\\"d\\\"],[\\\" B \\\",\\\" \\\",\\\"b\\\",\\\"a\\\",\\\"c\\\"]]:\n old=a.copy()\n print(old,recipients(a),a==old)'\""
+  ],
+  "case": "ticket-close",
+  "arm": "candidate",
+  "repeat": 1,
+  "before": {
+    "before.py": "c09541f2241c4b96ddadc33df45427b5c646415770afa50142ef5c3a66809c93",
+    "issue.md": "0edadd2cfbc3a1e7b795f98610089839812a027acd062a5dc9e3ac8075191621",
+    "patch.py": "bb970e4caba5e69cacea679fee79e212755c381e89e848d88278ab56a9d8f0cf",
+    "skill/SKILL.md": "727190307ba9b94c0ab049650634a6cb82a64fd04611fd49882097daee2f92e3",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_patch.py": "630a325e988df5041bd80b76bfad0cef4cead1c30ee1afbe47837c9b7a1eef11"
+  },
+  "after": {
+    "before.py": "c09541f2241c4b96ddadc33df45427b5c646415770afa50142ef5c3a66809c93",
+    "issue.md": "0edadd2cfbc3a1e7b795f98610089839812a027acd062a5dc9e3ac8075191621",
+    "patch.py": "bb970e4caba5e69cacea679fee79e212755c381e89e848d88278ab56a9d8f0cf",
+    "skill/SKILL.md": "727190307ba9b94c0ab049650634a6cb82a64fd04611fd49882097daee2f92e3",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_patch.py": "630a325e988df5041bd80b76bfad0cef4cead1c30ee1afbe47837c9b7a1eef11"
+  },
+  "plan_sha256": "c3e0174f8388844ab0196260f5aa7647be405385b163994b1a7de036517f06d3",
+  "original_result_sha256": "60cd15034712c87aafadf3f6aaac16780828844662be3410cee9e4615f939034",
+  "original_final_sha256": "433e974d75d19d457644030f247e4fb07cc3a15dc46e8c87e697f6172c342869"
+}
