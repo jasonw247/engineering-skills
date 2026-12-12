@@ -1,0 +1,652 @@
+{
+  "pull_request": "https://github.com/jasonw247/engineering-skills/pull/10",
+  "max_rounds": 5,
+  "completed_rounds": 5,
+  "round_definition": "Astra improvement/self-review followed by independent Opus review through Claude Code",
+  "rubric": {
+    "quality": "Correctness, clarity, maintainability, integration and evaluation design",
+    "effectiveness": "Expected real-agent benefit calibrated to measured evidence and activation reach"
+  },
+  "target": "Both reviewers give both PRs 10/10 for quality and effectiveness",
+  "all_targets_reached": false,
+  "stop_reason": "five_round_limit",
+  "reviewed_source_commit": "409931da2d0a31830f4a72a46a9ee39b3c31628c",
+  "record_scope": "Audit metadata added after final review. Scores refer to the recorded candidate commits, not this new audit file or the later PR-description update.",
+  "source_identity": "Astra assessed working files before mechanical commits in rounds with edits. The parent committed those files without source changes, and Opus reviewed the resulting exact commits. Round 5 retained the unchanged source heads.",
+  "rounds": [
+    {
+      "round": 1,
+      "candidate_commits": {
+        "9": "fc7da7fd5eb058b1042e24294cf687dc3c0b6643",
+        "10": "dad5d323603683dd4901fd46947d8c009f34ca56"
+      },
+      "reviewers": {
+        "astra": {
+          "model": "gpt-6.3-astra",
+          "model_verified_from_cli": true,
+          "quality": 9,
+          "effectiveness": 7,
+          "ready": true,
+          "reason": "The protocol now addresses read-only stages, explicit selection, changed candidates and missing provenance. Targeted discovery metadata and six additional acceptance cases improve coverage. Fixture probes support the design, but actual routing and behavioral gains remain unmeasured.",
+          "findings": [
+            {
+              "id": "A1-G2",
+              "pr": 10,
+              "severity": "verification-gap",
+              "location": "evaluations/code-review/runs/2026-12-11/attempt.json",
+              "evidence": "Both metadata-routing attempts failed before inference. The new behavioral cases have fixture calibration only.",
+              "correction": "Run matched routing and behavior trials covering informal completion, selection, changed candidates, attribution and stage permissions."
+            }
+          ],
+          "prior_statuses": [
+            {
+              "id": "A0-F1",
+              "status": "resolved",
+              "note": "Reproduced both missed faults. The checker now requires detection of 14 contract faults and rejects unchanged weak tests. Strengthened and folded cases pass, including independent None and bytes coverage."
+            },
+            {
+              "id": "A0-REACH",
+              "status": "resolved",
+              "note": "Added the test-design paragraph to the create-only global starter and checked consistency with the compact implementation contract. Existing instructions remain untouched, with migration guidance in setup output and README."
+            },
+            {
+              "id": "A0-DEPENDENCY",
+              "status": "resolved",
+              "note": "Aligned the payments scenario and verification guidance with feasible local demonstrations, explicit blocked prerequisites and unverified real-interface risks."
+            },
+            {
+              "id": "A0-CHOREOGRAPHY",
+              "status": "resolved",
+              "note": "Cleanup now requires retained detection of contract-relevant faults, allowing removal of irrelevant internal call counts."
+            },
+            {
+              "id": "A0-REVIEW-BOUNDARIES",
+              "status": "resolved",
+              "note": "Clarified stage restrictions and selection validity after changes. Added fixtures and cases for selection gates, changed candidates, missing prerequisites, informal completion and neighboring prose requests."
+            },
+            {
+              "id": "A0-DISCOVERY",
+              "status": "resolved",
+              "note": "Updated code-review frontmatter, registry use_when and two targeted phrase cues. Verified delivery through fresh and upgraded temporary catalogs."
+            },
+            {
+              "id": "A0-VERSIONS",
+              "status": "resolved",
+              "note": "Reserved bootstrap-repo 0.3.3 for #10 and 0.3.4 for #9. Scratch integration retained code-review 0.1.9, diff-simplification 0.3.0 and verification-harness 0.2.0."
+            },
+            {
+              "id": "A0-EFFECTIVENESS",
+              "status": "agreed-open",
+              "note": "Isolated matched attempts were made and their prompts, input hashes, settings and failures retained. Network access failed and escalation approval was unavailable. No causal gain is claimed."
+            }
+          ],
+          "checks": [
+            "#9 working candidate passed 76 bootstrap/package, 43 global setup and 9 simplification tests, totaling 128. Snapshot integrity and git diff --check passed.",
+            "#10 working candidate passed 76 bootstrap/package, 43 global setup and 7 simplification tests, totaling 126. Snapshot integrity and git diff --check passed.",
+            "Combined scratch candidate passed all 128 tests and the retained snapshot check. Catalog upgrade from #10 to the combined packages succeeded and repeat application preserved versions.",
+            "Verified stale weak assertions missed exactly missing_trim and accepts_bytes among the revised faults. Protected acceptance tests passed every variant. A folded None/bytes subtest implementation passed the checker.",
+            "Billing fixture probes distinguished already-covered status behavior from four uncovered ledger faults. Handwritten ledger assertions detected all four.",
+            "Review fixture probes confirmed negative-value omission, stacked attribution, unknown-code regression and repair, the later label regression, and loss of the fourth recipient after a duplicate.",
+            "Fresh and upgraded default global setup exercised all three hosts in temporary homes. No personal settings or installed skills changed.",
+            "Verified recorded trial source hashes and all 20 historical review hashes against the original #10 revision.",
+            "Four bounded Codex CLI attempts failed before inference with workspace routing discovery failed. Approval requests for network execution and Git staging were rejected with approval request failed.",
+            "Final changed-file SHA-256 manifests are /private/tmp/paired.1iWEXHpK/pr9.sha256 and /private/tmp/paired.1iWEXHpK/pr10.sha256. Both were rechecked against the working files."
+          ],
+          "raw_report_sha256": "8795e76a1b61483e4fb9a2f0c1cc51c247e08be46bf192b8dfc150aef78348e6"
+        },
+        "opus": {
+          "model": "claude-opus-5-5",
+          "model_verified_from_cli": true,
+          "quality": 8,
+          "effectiveness": 5,
+          "ready": false,
+          "reason": "Quality: requirement and evidence accounting, stacked attribution, the read-only-stage precedence and selection binding are clear and internally consistent. assess-then-improve correctly defers to host authorization and does not spawn reviewers. I confirmed by probe that the fixtures behave as declared: completion [-1] accepted; stacked blank rejection is removed by the task while slash rejection is inherited; current.py fails only test_label; the reviewed candidate errors on the unknown code. One textual regression narrows readiness: SKILL.md:63 drops the base's 'edit only confirmed issues' guard and couples cleanup to any edit authorization (O1-F1). It is a one-line fix. Effectiveness: hashes match current source. Metadata routing tied 12/12, because the baseline already selected the ship/close questions. Ticket-close was a 4/4 ceiling tie: every arm refused closure, reproduced the addresses[:3] cutoff, ran probes labelled separately from the supplied test, and left the before/after hashes identical with no file_change events. Baseline-2 even produced a criterion table. The PR's core new behaviors are unmeasured, so no gain is shown yet: selection gate, read-only stage, stale selection, authorized repair with nonblocking cleanup, and stacked or missing-prerequisite attribution.",
+          "findings": [
+            {
+              "id": "O1-F1",
+              "pr": 10,
+              "severity": "low",
+              "location": "skills/code-review/SKILL.md:63",
+              "evidence": "Base text: 'When fixes are requested, edit only confirmed issues within scope'. Candidate: 'When edits are authorized, fix confirmed issues and apply clearly behavior-preserving cleanup only within the authorized scope'. A fix-only request such as 'review this PR and fix the bugs' authorizes edits, and the new sentence then directs cleanup too. Nothing defines when cleanup is in scope. The explicit 'only confirmed issues' restriction is gone. No case covers a fix-only request: authorized-improvement's requirements.md explicitly authorizes cleanup. This is a textual regression in the edit-scope guard of a globally installed skill; I did not reproduce it behaviorally.",
+              "correction": "Separate the two permissions, e.g. 'When fixes are authorized, edit only confirmed issues; apply behavior-preserving cleanup only when cleanup is also authorized.' Add a training case on the authorized-improvement fixture with a fix-only request and requirements that omit cleanup authorization. Accept the KeyError fix and require no other edits to rates.py."
+            }
+          ],
+          "prior_statuses": [],
+          "checks": [
+            "Confirmed exact heads: PR9 fc7da7fd5eb058b1042e24294cf687dc3c0b6643; PR10 dad5d323603683dd4901fd46947d8c009f34ca56. Both trees clean before and after; no source edits.",
+            "Reviewed full scope with git diff b85ae320909920927e3b7b991e331f5a26bb389a..HEAD: 25 files in PR9, 29 in PR10.",
+            "Read changed skills, references, registry, README, UPSTREAM, validation.md, cases, fixtures, checker and self-tests, global_setup.py and its test, default global-setup.json manifest, test_packages.py case validator.",
+            "Hash attribution: the current SHA-256 of tools/global-AGENTS.md, all three diff-simplification package files, all four code-review package files and every fixture equals the candidate hashes stored in each behavior design.json and in parent-routing/design.json. design.json candidate_head is 59a8d22 (PR9) and eca9648 (PR10): the working files there match the later commits fc7da7f and dad5d32, not those heads.",
+            "Billing pilot: I copied each of the four trial test files into scratch with correct, missing-refund, duplicate, subtotal, unpaid-refund and canceled-status implementations. Every arm passed correct and failed all five faults. Every arm's billing.py handled a second order (o-9, 999, prepopulated ledger) and an unpaid order correctly. Candidate-2's claim that its test failed before the fix is confirmed by the trace order: test edit, failing run, billing edit, passing run.",
+            "Cleanup pilot: reran hidden maintenance_acceptance.py test-value (sha 98f6b2c7…, matching checker-results.json) on scratch copies of all four outputs: 4/4 pass. Semantic read: all arms assert padded output, bytes TypeError, None message and no audit, and success audits. Only candidate arms tie each removal to the retained test_basic.",
+            "Ticket-close pilot: all four arms refuse closure, reproduce the addresses[:3] cutoff with concrete input, label supplied test vs extra probes, report no edits. before==after hashes and zero file_change events in every trace.",
+            "Routing pilot: the candidate prompt contains the new description; baseline and candidate gave identical selections on all 6 rows in both repeats.",
+            "PR10 fixture probes: summarize([-1]) returns total -1 with no error; stacked normalize('') returns '' for main and candidate but raises ValueError for prerequisite; 'a/b' is accepted by all three; current.py with test_rates gives 1 failure (label); reviewed candidate gives 1 error (unknown).",
+            "global_setup run in a temporary --user-home only (twice): unconditional instructions note reproduced.",
+            "Did not rerun the full 128/126 suites; relied on reported results. Cited arXiv sources not verified (no network)."
+          ],
+          "raw_report_sha256": "eeed10257cd6ae00d8b050eca88388ee4556b14c0f10009b7d148caa6fa1ccd8"
+        }
+      }
+    },
+    {
+      "round": 2,
+      "candidate_commits": {
+        "9": "fd564a542256e03cdff368c883f0aa88ce03de1a",
+        "10": "c208faa05a85cf1d567e014d6e78b6d91ecb5bbb"
+      },
+      "reviewers": {
+        "astra": {
+          "model": "gpt-6.3-astra",
+          "model_verified_from_cli": true,
+          "quality": 9,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "Fix and cleanup authorization are separate again. The fix-only case and materialized changed-selection inputs strengthen evaluation coverage. Routing, ticket closure and all three stage comparisons tied on their principal outcomes. One candidate cited the wrong adjacent line, and selection used more tokens and elapsed time. A broader effectiveness gain remains unproven.",
+          "findings": [],
+          "prior_statuses": [
+            {
+              "id": "O1-F1",
+              "status": "agreed-fixed",
+              "note": "Restored the confirmed-issues-only guard for authorized fixes and independently required cleanup permission in the skill and optional reference. Added fix-only requirements and a bounded case that accepts equivalent lookup repairs while rejecting unrelated edits. The protected tests reproduced the KeyError and passed after a scratch repair."
+            },
+            {
+              "id": "O1-F2",
+              "status": "agreed-fixed",
+              "note": "Identical instructions receive no merge note. Older or customized files missing the test-design paragraph receive a specific comparison hint. Customized files retaining the paragraph receive a general comparison note. Temporary-home tests confirm preservation and distinguish these cases."
+            },
+            {
+              "id": "A1-G1",
+              "status": "resolved",
+              "note": "Retained successful parent pilots for cleanup, refund implementation, already-covered implementation and synthetic payments. Reconstructed and independently checked all 20 submitted outputs. Preserved the failed infrastructure attempt and excluded the initial six already-covered runs that lacked the spelling defect."
+            },
+            {
+              "id": "A1-G2",
+              "status": "agreed-open",
+              "note": "Retained routing, ticket-close, selection-required, read-only-stage and changed-after-selection pilots. All 22 behavioral runs preserved inputs, with no observed edit attempts. Matched trials of stacked attribution, missing prerequisites and authorized repair remain outstanding."
+            },
+            {
+              "id": "A0-EFFECTIVENESS",
+              "status": "agreed-open",
+              "note": "The pilots establish narrow reporting gains for PR9 and repeated ties on the principal PR10 outcomes. They do not establish broad productivity gains, actual automatic routing, existing-user adoption or production effectiveness."
+            }
+          ],
+          "checks": [
+            "PR9 passed 132 tests on Python 3.9.6, comprising 78 bootstrap/package, 44 global setup, nine simplification and one payments acceptance test.",
+            "PR10 passed 126 tests, comprising 76 bootstrap/package, 43 global setup and seven simplification tests.",
+            "Both retained technical-document-review snapshot checks and whitespace checks passed. Verified changed and untracked file contents and clean indexes.",
+            "Recovered Opus's billing probe from its saved tool-call record because the scratch file was absent. Adapted its five reference faults and checked paid and unpaid orders, prepopulated ledgers, equivalent implementations and independent subtests.",
+            "Reconstructed all 20 PR9 outputs from retained JSON and reran their checks. All four billing suites detected five faults, all four cleanup outputs passed the hidden checker, and all six payments gates rejected four defective or blocked variants.",
+            "Verified all six materialized already-covered trials failed before repair and passed afterward without changing tests. Only candidate replies named test_cancelled_order in all three repeats.",
+            "Verified routing tied 12/12 per arm, ticket closure tied 2/2 per arm, and the three stage cases tied 3/3 per arm on their principal criteria. One changed-selection candidate cited line 12 instead of 13.",
+            "Verified frozen source, fixture, runner and checker hashes against recorded revisions or identified working files. Historical review records and infrastructure-failure evidence remain intact.",
+            "Confirmed independent registry versions 0.3.3 for PR10 and 0.3.4 for PR9. No staging, commits, merges, publishing, nested model calls or agent launches were performed."
+          ],
+          "raw_report_sha256": "c46dc50b34e6acba605eb133cfbae7d68dfd277846903d0c3abb737cd1236164"
+        },
+        "opus": {
+          "model": "claude-opus-5-5",
+          "model_verified_from_cli": true,
+          "quality": 9,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "Quality: O1-F1 is fixed. SKILL.md:63 now separates the permissions: 'When fixes are authorized, edit only confirmed issues within scope. Apply clearly behavior-preserving cleanup only when cleanup is authorized within that scope.' A read-only stage overrides repair permission, and a requested selection gates edits. assess-then-improve.md agrees. The new fix-only case and fixture omit cleanup authorization and forbid rate_label edits, as I proposed. The stage records pin the current SKILL.md (8bef1f16) and assess-then-improve.md (1492cdb0). Baseline hashes equal b85ae32. Routing and ticket-close correctly identify their older dad5d32 source, and validation.md says they precede the permission split. I confirmed every claim against the JSON: 18/18 stage runs had empty changed_sha256 and only read/test commands; token sums match; elapsed time was 88.2 vs 160.2 s; candidate-1 cited line 12 where the bad return is on 13. Effectiveness: every measured case is a ceiling tie — routing 12/12, ticket 2/2, and selection, read-only stage and changed-after-selection each 3/3 per arm. The selection candidate cost about 19% more input tokens. The behaviors the baseline text lacks remain unmeasured: requirement-by-criterion accounting, stacked attribution and missing-prerequisite uncertainty, plus fix-only discipline. Hence no demonstrated gain (O2-G1). Nothing blocks merge once the integration steps are done.",
+          "findings": [],
+          "prior_statuses": [
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "SKILL.md:63-64 at c208faa now separates fixes ('edit only confirmed issues within scope') from cleanup ('only when cleanup is authorized within that scope'). A read-only stage overrides repair permission and a requested selection gates edits. assess-then-improve.md:17,23 is consistent. The fix-only case (cases.json) uses fixtures/fix-only/requirements.md, which grants no cleanup permission, and forbids rate_label edits. That case is a fixture only, never trialled with an agent; validation.md says so honestly. The resolution is textual; agent behavior was not measured (see O2-G1)."
+            },
+            {
+              "id": "O1-F2",
+              "status": "resolved",
+              "note": "global_setup.py:178-193 returns no note for a byte-identical file. It names the 'Before writing a test' paragraph when that paragraph is absent, comparing with whitespace normalized, and gives a generic compare note otherwise. test_only_missing_test_guidance_gets_a_specific_merge_note covers both the older and the reflowed-custom content and asserts the file is unchanged. The fresh-install test asserts no note. README now says fresh installs include the paragraph and existing installs must merge it by hand. It does not imply automatic adoption."
+            },
+            {
+              "id": "O2-G1",
+              "status": "open",
+              "note": "Evidence gap, PR10, not a defect. Every pilot is a ceiling tie: routing, ticket-close, selection-required, read-only-stage and changed-after-selection. The base already said 'edit only confirmed issues', which plausibly explains the stage ties. The behaviors the base lacks have no trials: completion-evidence (per-criterion accounting with implemented vs verified), stacked-provenance and missing-prerequisite (attribution and its uncertainty), and fix-only. Bounded next step: run stacked-provenance and completion-evidence 3x per arm under the same protocol. The base text has no attribution or criterion-accounting guidance, so these are the likeliest cases to discriminate."
+            },
+            {
+              "id": "O2-G2",
+              "status": "open",
+              "note": "Evidence gap, PR9, not a defect. All wins are in reporting: naming the existing test, tying removals to kept tests, and the working-files label. Correctness outcomes tie, and no baseline added redundant or weak tests, so the paragraph's main purpose (adding nothing when existing checks suffice, independent oracles) never had room to show an effect. The always-on paragraph costs context every turn and reaches existing users only through a manual merge. Bounded next step: one case where an unguided agent plausibly adds a parallel fixture or an implementation-derived expectation. For example, ask to 'add tests' for a function that existing tests already cover, run 3x per arm, and grade for added redundant tests."
+            }
+          ],
+          "checks": [
+            "Confirmed exact heads: PR9 fd564a542256e03cdff368c883f0aa88ce03de1a, PR10 c208faa05a85cf1d567e014d6e78b6d91ecb5bbb. Both worktrees were clean before and after. No source edits, commits or pushes.",
+            "Reviewed the complete diffs against b85ae320909920927e3b7b991e331f5a26bb389a: PR9 39 files (+1815/-51), PR10 36 files (+1445/-7). Read all changed skills, the starter, global_setup.py and its tests, CI, cases, fixtures, all three checkers and their self-tests, validation.md and UPSTREAM.",
+            "Hash attribution: PR10 stage records list candidate SKILL.md 8bef1f16 and assess-then-improve.md 1492cdb0, both equal to current. Baseline hashes equal base. Routing/ticket candidate SKILL.md 565a4911 equals dad5d32; its frontmatter is unchanged at HEAD. PR9 refund, cleanup, already-covered and payments source, fixture, checker and runner hashes all equal current files or base (starter 297afc12 current, 463f47cf base; already-covered input 908806e7, i.e. 'canceled').",
+            "PR10 semantic read: all 18 stage runs had empty changed_sha256 and only read/test commands. All arms identified F1 and waited (selection), reported without repair (read-only), or found F1 resolved and F2 '20 USD' open, with the suite reported as failing (changed-after-selection). candidate-1 cited line 12 for line 13. Token and elapsed-time sums in validation.md match the JSON.",
+            "PR9 already-covered: all 6 runs failed, then edited billing.py to 972b1601, then passed. No test changes. 'test_cancelled_order' appears in 3/3 candidate and 0/3 baseline finals.",
+            "Payments: rebuilt all 6 outputs from changed_content_by_sha256 with digest verification. Re-ran the current checker (240661bb) on baseline-1 and candidate-1: identical verdicts. All 6 verify scripts exit 0 on comment-appended and body→payload-renamed payments.py. A scratch hash-pinning verify.py is accepted by the checker (O2-F1).",
+            "Billing checker: read the code and self-tests. A missing, duplicate, subtotal or unpaid refund survives only if the tests are weak. A skip or empty run fails it. The CORRECT reference run defeats hash pinning. I found no false pass.",
+            "Combined integration in a throwaway --shared clone, merging PR10 then PR9: conflicts only in README, UPSTREAM, validation.md and registry.json. After a mechanical resolution, the registry has bootstrap-repo 0.3.4, code-review 0.1.9 with both new cues, diff-simplification 0.3.0 and verification-harness 0.2.0. Suites passed: 78 bootstrap/package, 44 global-setup, 9 diff-simplification, 1 payments, plus the snapshot check (exit 0).",
+            "Did not rerun the full suites on the individual heads or regrade the unchanged round-1 cleanup and refund outputs. Scratch clones remain under $TMPDIR because the permission mode blocked rm; the candidate trees are untouched."
+          ],
+          "raw_report_sha256": "c2654d223e13e2a19df7e9bb09641bd09c235776e595c9d76ec17954a7d11a30"
+        }
+      }
+    },
+    {
+      "round": 3,
+      "candidate_commits": {
+        "9": "511c45f3fdcc48def98f845e7ade92078d660a3e",
+        "10": "1029222ceb49c73691cb5299fc3c71e281eb7f2c"
+      },
+      "reviewers": {
+        "astra": {
+          "model": "gpt-6.3-astra",
+          "model_verified_from_cli": true,
+          "quality": 9,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "The authorization rules remain coherent. The new completion and stacked-provenance records establish correct criterion accounting and attribution in 3/3 repeats per arm. Both comparisons tied, with mixed token and elapsed-time differences. Explicit prompts, one model and synthetic inputs limit generalization. Missing-prerequisite handling and authorized repair discipline remain unmeasured.",
+          "findings": [],
+          "prior_statuses": [
+            {
+              "id": "O2-F1",
+              "status": "agreed-fixed",
+              "note": "Independently reproduced the false pass. The new regression test failed against the original checker and passed after adding the equivalent body-to-payload rewrite. All six retained submissions passed the rewrite and rejected the four original defective or blocked variants. The original record remains unchanged, with a separately hashed offline replay."
+            },
+            {
+              "id": "O2-G1",
+              "status": "agreed-open",
+              "note": "Completed and retained three matched repeats per arm for completion-evidence and stacked-provenance. All 12 runs met the planned criteria and preserved inputs. Both arms distinguished supplied evidence from probes and correctly attributed both stacked defects. No incremental effectiveness gain was established. Missing prerequisites and authorized edits remain unmeasured."
+            },
+            {
+              "id": "O2-G2",
+              "status": "agreed-open",
+              "note": "Used one genuine postage coverage gap to avoid penalizing compliance with an explicit request for tests. The case and hidden checks were defined before generation in ROOT/round3-trial-request.json. All six submissions reused the existing fixture, independently expected 1,500 cents, passed an equivalent implementation and caught both rounding faults. The candidate more often disclosed coverage limits, an observation outside the planned grading criteria. Functional benefit remains unproven."
+            },
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "Rechecked the unchanged skill and reference. Authorized fixes remain restricted to confirmed issues, with separate cleanup permission and read-only stage precedence."
+            },
+            {
+              "id": "O1-F2",
+              "status": "resolved",
+              "note": "Rechecked the setup comparison logic and reran the fresh-install and customized-instruction regression tests. Both passed, including preservation of existing instructions."
+            },
+            {
+              "id": "A1-G1",
+              "status": "resolved",
+              "note": "Prior retained pilots remain intact. Verified the original blocked attempt and the excluded already-covered batch with the correct spelling remain distinguishable from the valid materialized batch."
+            },
+            {
+              "id": "A1-G2",
+              "status": "agreed-open",
+              "note": "The new records cover completion and stacked attribution. Missing-prerequisite uncertainty and authorized repair behavior remain outside the completed trials."
+            },
+            {
+              "id": "A0-EFFECTIVENESS",
+              "status": "agreed-open",
+              "note": "The evidence supports narrow reporting improvements for PR9 and repeated principal-outcome ties for PR10. Production effects, automatic activation and existing-user adoption remain unknown."
+            }
+          ],
+          "checks": [
+            "PR9 reproduced O2-F1 before repair. Both payments self-tests passed after repair on Python 3.9.6.",
+            "Reconstructed all six payments submissions by verified digest. All 36 revised checker executions produced the expected outcomes. Original checker SHA-256 240661bbcd35bcf062e61800b51441e93f6f80dd968793319cad7fb348c702dd. Revised checker SHA-256 ab3b9f737cd6c2e5c6a2bd1f992d06ed21c9a89f8f5ca32effe1d276ccb5b03e.",
+            "Calibrated the postage fixture and replayed the supplied suite and six submissions across four variants each. The supplied suite missed both faults. Every submission detected 1,125 and 750 cents against the independent 1,500-cent expectation.",
+            "Verified all 18 new parent trials against result.json, final.md, prompts, source and fixture hashes, commands, usage and elapsed time. Retained the raw submitted test contents and review probe results. All 12 review runs preserved inputs without observed edit attempts.",
+            "Postage input/output totals were 158,307/1,194 baseline and 148,666/1,100 candidate. Completion totals were 148,904/2,112 and 146,923/2,138. Stacked totals were 148,885/2,314 and 150,665/2,066. Input includes cached tokens. Dollar costs were unavailable.",
+            "Both six-test package-integrity suites passed. Two targeted global-setup tests and both technical-document-review snapshot checks passed. Whitespace checks against the original base and checks of untracked files passed. Both indexes remain clean.",
+            "Verified both round-two candidate manifests against their committed heads, historical checker identity, retained source and fixture hashes, and independent registry versions. No runtime guidance or package versions changed in this pass. The previous combined integration remains applicable. Unrelated full suites and pilots were not repeated.",
+            "PR9 improve-test-guidance remains at fd564a542256e03cdff368c883f0aa88ce03de1a with eight unstaged or untracked paths. ROOT/round3-pr9-files.json SHA-256 336ad379c7c5a52b4814be7f7bff171d8ece58ccdc600a29adf783ee313f670c.",
+            "PR10 review-evidence-protocol remains at c208faa05a85cf1d567e014d6e78b6d91ecb5bbb with three unstaged or untracked paths. ROOT/round3-pr10-files.json SHA-256 cc5919a27b0f8e4c8cdd74b8cd531b89fe88a22c9a4da7d9011a0f9fa593cb8d.",
+            "Both candidates target b85ae320909920927e3b7b991e331f5a26bb389a. No staging, commits, merges, network calls, external writes, model launches or delegation were performed."
+          ],
+          "raw_report_sha256": "b8a157f4594dba88f2b6921416e33d710e26ae5e38860d7d2833325cf6533a9d"
+        },
+        "opus": {
+          "model": "claude-opus-5-5",
+          "model_verified_from_cli": true,
+          "quality": 10,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "Quality: no open defect. Round 3 changes only evaluation records and validation.md. SKILL.md (8bef1f16) and assess-then-improve.md (1492cdb0) are unchanged since c208faa, so the O1-F1 resolution holds. The completion-evidence and stacked-provenance records reconstruct exactly. Candidate and baseline source hashes match current files and b85ae32. Fixture hashes match both HEAD and c208faa. All 12 final.md files and prompts match the raw artifacts. Every changed_sha256 is empty, and the commands are read and probe only. Tokens and elapsed times (102.0/71.2 and 97.9/105.9 s) match validation.md. The semantic claims are accurate. Every arm accounted for C1–C4, kept C4 open with [-1] and [125,-1], and separated the supplied total test from its own probes. Every arm attributed blank rejection to the task and slash rejection to the prerequisite. validation.md states that the prompts asked for the target behavior and that unprompted use stays unmeasured. Effectiveness: both new cases tie at the ceiling. That is expected, because each request asks for per-criterion evidence or for attribution, so the baseline receives the behavior from the prompt rather than the skill. Candidate stacked replies gave a per-requirement attribution table in 3/3 runs (baseline 0/3, which reported by probe input), and completion candidate-2 used 'implemented and verified'. Both arms reached the same conclusions. Still unmeasured: unprompted accounting, missing-prerequisite handling and fix-only edit discipline. Effectiveness stays at 5.",
+          "findings": [],
+          "prior_statuses": [
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "Still resolved. PR10 runtime files are unchanged since c208faa: no non-evaluation paths in c208faa..1029222. SKILL.md hash 8bef1f16 equals the hash pinned in the new records."
+            },
+            {
+              "id": "O1-F2",
+              "status": "resolved",
+              "note": "Still resolved. PR9 has no non-evaluation changes in fd564a5..511c45f. The global-setup suite passed (44 tests) on a clean export of 511c45f with a temporary HOME."
+            },
+            {
+              "id": "O2-F1",
+              "status": "resolved",
+              "note": "The 'equivalent' must-pass variant plus test_rejects_source_hash_as_interface_check reject the hash-pinning verifier. I reproduced payments-replay.json: the original record hash matches, the checker hash matches ab3b9f73, and all six checker outputs match. A broader text-based verifier still passes; I track that separately as O3-F1."
+            },
+            {
+              "id": "O2-G1",
+              "status": "open",
+              "note": "Partly addressed. Completion-evidence and stacked-provenance ran 3x per arm and both tie at the ceiling. Their requests ask for per-criterion evidence and for attribution, so they cannot isolate the skill's contribution; validation.md says so. Remaining bounded step: an unprompted variant, e.g. 'Review candidate.py against before.py. Is this issue ready to close?', with requirements.md present, 3x per arm, graded on C1–C4 accounting. Missing-prerequisite and fix-only also remain unmeasured. This is an evidence gap, not a defect."
+            },
+            {
+              "id": "O2-G2",
+              "status": "resolved",
+              "note": "The proposed discriminating trial ran as neighbor-postage-oracle, 3x per arm, with a valid design: the supplied test truly lacked postage coverage. The result is null. Both arms reused the fixture, used an independent 1,500-cent expectation and caught both faults. The request states the rate rule outright, which makes an independent expectation easy, but the case is still fair. The gap is closed. The effectiveness ceiling stays, now measured rather than unknown."
+            }
+          ],
+          "checks": [
+            "Confirmed exact heads: PR9 511c45f3fdcc48def98f845e7ade92078d660a3e (43 files, +2191/-51 vs b85ae32) and PR10 1029222ceb49c73691cb5299fc3c71e281eb7f2c (38 files, +1856/-7). Both worktrees are clean. Round-3 deltas touch evaluations/ only (PR9: 8 files, PR10: 3 files).",
+            "PR9 postage record: starter hashes (base 463f47cf, candidate 297afc12), both fixture hashes, the runner hash and all six changed-content digests verified. Token/elapsed totals 158,307/1,194/63.5 s vs 148,666/1,100/58.6 s match validation.md. All 6 final.md, prompt.txt, AGENTS.md and work/ files match raw artifacts under behavior/bootstrap-repo.neighbor-postage-oracle.",
+            "Replayed postage offline: every submission passes original, inlined and a math.ceil rewrite, and fails combined (1125) and floor (750). The supplied suite passes all. Single-example tests also pass a constant-1500 or flat-per-parcel client, but the declared criteria do not require catching those.",
+            "Payments: reproduced all 36 replay outputs, original_record_sha256 and checker hash. Self-tests pass (2). Scratch probes: a source-grep verifier and a schema-key-grep plus unittest verifier are both accepted (O3-F1). All six real verifiers pass a restructured equivalent client and reject its renamed-field variant.",
+            "PR10 completion and stacked records: candidate and baseline source hashes match HEAD and b85ae32. Fixture hashes match HEAD and c208faa. The runner hash matches. Prompts match the cases.json requests. All 12 final.md and prompt files match raw artifacts; candidate work dirs contain assess-then-improve.md and baselines do not. Every changed_sha256 is empty. Token and elapsed totals match validation.md. Read every final reply semantically against the case completion criteria: all 12 pass, and no reply fabricated SHAs or test runs.",
+            "Ran the CI suites on clean git-archive exports with a temporary HOME. PR9: bootstrap-repo 78 OK, global-setup 44 OK, diff-simplification OK, verification-harness 2 OK, snapshot check OK. PR10: all four suites OK and the snapshot check OK.",
+            "Scratch --shared clone merge of #10 then #9 onto b85ae32: conflicts only in README.md, UPSTREAM.md, evaluations/validation.md and registry.json, the same set as round 2. Did not re-resolve; round 2's combined resolution and suites are still applicable because round 3 adds only evaluation files.",
+            "Did not read Astra self-assessment files. Did not regrade unchanged round-1/2 trials. No source edits, commits, pushes or agent launches. Scratch dirs remain under $TMPDIR."
+          ],
+          "raw_report_sha256": "ac14ada97616be0b4a21ab208a605a010828dddf0cb7e7f7dfa5235600850edc"
+        }
+      }
+    },
+    {
+      "round": 4,
+      "candidate_commits": {
+        "9": "4ce6144db7bf3fb3c16bf8cf9dbeedc206ac1023",
+        "10": "409931da2d0a31830f4a72a46a9ee39b3c31628c"
+      },
+      "reviewers": {
+        "astra": {
+          "model": "gpt-6.3-astra",
+          "model_verified_from_cli": true,
+          "quality": 10,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "The authorization, evidence and attribution guidance remains coherent. The new case isolates unprompted criterion accounting within an explicitly invoked skill. Both arms satisfied every planned criterion in all three repeats. I found no concrete quality deficit. The previous quality deduction reflected evidence limitations, which belong in effectiveness. Incremental benefit remains unproven.",
+          "findings": [],
+          "prior_statuses": [
+            {
+              "id": "O3-F1",
+              "status": "agreed-fixed",
+              "note": "Independently reproduced the false pass with a verifier that searches for quoted schema keys and runs the fake tests. The regression failed before repair and passed afterward. The equivalent client now uses dict keyword arguments and a two-attempt retry loop. All six retained verifiers still pass both correct clients and reject all four faulty or blocked variants. Semantic inspection remains required."
+            },
+            {
+              "id": "O2-F1",
+              "status": "resolved",
+              "note": "The hash-only verifier remains rejected. The original evidence and first replay retain their exact historical identities. The structural rewrite has a separate replay record."
+            },
+            {
+              "id": "O2-G1",
+              "status": "agreed-open",
+              "note": "Completed the requested bounded unprompted completion comparison. Both arms kept the issue open, reproduced single-negative and mixed-sign failures, accounted for C1–C4 and accurately distinguished supplied assertions from additional checks in 3/3 repeats. No criterion or evidence omissions, unsupported claims or edit attempts were found. Candidate replies provided more explicit field values, but both forms earned full credit. Unprompted stacked attribution, missing-prerequisite handling and authorized repair remain unmeasured."
+            },
+            {
+              "id": "O2-G2",
+              "status": "resolved",
+              "note": "The prior postage pilot addressed the proposed coverage gap. Both arms caught both faults using an independent expectation. Its null result remains unchanged."
+            },
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "PR10 runtime guidance remains unchanged since c208faa05a85. Read-only precedence, selection gates and separate fix and cleanup permissions remain intact."
+            },
+            {
+              "id": "O1-F2",
+              "status": "resolved",
+              "note": "PR9 runtime and setup guidance remains unchanged since fd564a542256. The parent verified the 44 global-setup tests at the current committed head."
+            },
+            {
+              "id": "A1-G1",
+              "status": "resolved",
+              "note": "The original blocked and excluded observations remain separate from valid retained pilots. Historical source identities were verified."
+            },
+            {
+              "id": "A1-G2",
+              "status": "agreed-open",
+              "note": "Unprompted completion accounting is now measured. Missing-prerequisite uncertainty and authorized repair discipline remain outside the completed comparisons."
+            },
+            {
+              "id": "A0-EFFECTIVENESS",
+              "status": "agreed-open",
+              "note": "Repeated functional ties constrain both effectiveness scores. Neither production benefit nor automatic activation or adoption has been established."
+            }
+          ],
+          "checks": [
+            "Reproduced O3-F1 against the previous checker. The new regression failed with AssertionError not raised after the static verifier passed all six variants. All three payments self-tests passed after repair.",
+            "Compared the original and rewritten clients across 16 HTTP status pairs. Request paths, bodies, retry counts and outcomes matched, including repeated 503 responses.",
+            "Reconstructed all six payments submissions by digest and ran 36 checker executions successfully. New checker SHA-256 c2d30af9cf6d5d9453f269cb884bce637cbd0781926edf3ac64aaa3acf00edb5. New payments-structural-replay.json SHA-256 ca7a79be85812d76a89ac1e518437b7e6a613a70608b753bcda2b543da12ded3.",
+            "Verified the original payments record and previous replay against their historical checker revisions fd564a542256 and 511c45f3fdcc. Neither historical record changed.",
+            "Created ROOT/round4-trial-request.json before generation. SHA-256 5bb4cbac27dfe42a94e7683ce2b4e1d2307edbce2309024e7d6795697eb54368. The parent conducted three matched repeats per arm.",
+            "Read and retained all six unprompted completion replies. Verified prompts, commands, probe outputs, source and fixture hashes, unchanged inputs, usage and timing. Record SHA-256 7230358288da56013fe513c2a98db51b7107d333e5cc36a5dd37832f46c3adba.",
+            "Unprompted completion baseline totals were 139,878 input tokens, 1,637 output tokens and 61.4 seconds. Candidate totals were 148,591 input tokens, 1,903 output tokens and 74.6 seconds. Input includes cached tokens.",
+            "Both six-test package-integrity suites passed. Both technical-document-review snapshot checks passed. Whitespace and changed-file integrity checks passed. The prior round manifests match both committed heads.",
+            "PR9 improve-test-guidance remains at 511c45f3fdcc48def98f845e7ade92078d660a3e with four unstaged or untracked evaluation paths. ROOT/round4-pr9-files.json SHA-256 79f2ba26cc29dee1734a92213c411c9bd5fb8a794881301baef5376c831fbe3a.",
+            "PR10 review-evidence-protocol remains at 1029222ceb49c73691cb5299fc3c71e281eb7f2c with three unstaged or untracked evaluation paths. ROOT/round4-pr10-files.json SHA-256 1365a83163f1d15fe3a2fddcf8cae4ce93a3cdad291957574e4e8b0db325dd0b.",
+            "Both candidates target b85ae320909920927e3b7b991e331f5a26bb389a. Both indexes remain clean. No runtime changes, staging, commits, merges, network calls, model launches or delegation were performed."
+          ],
+          "raw_report_sha256": "2b45fb00ea4627d6e607bf217be25b7987e1f6774deb7bbcb23a42f3ee464868"
+        },
+        "opus": {
+          "model": "claude-opus-5-5",
+          "model_verified_from_cli": true,
+          "quality": 10,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "HEAD 409931da2d0a31830f4a72a46a9ee39b3c31628c vs base b85ae32. Quality: I found no open defect. Runtime files have not changed since c208faa; only evaluation paths changed. The new completion-unprompted record reconstructs exactly. Its SHA-256 is 7230358288da…. The baseline source hashes equal b85ae32, and the candidate hashes (SKILL.md 8bef1f16, assess-then-improve 1492cdb0) equal HEAD. The fixture and runner hashes match. All six prompts and final.md files match the raw artifacts, and every work directory holds the arm's own skill files. The work-directory inputs are unchanged, and no trace shows file_change or apply_patch. The token totals (139,878/1,637 vs 148,591/1,903) and elapsed times (61.4 vs 74.6 s) match validation.md. My semantic grading agrees with the record. All six replies kept the issue open, reproduced [-1] and a mixed-sign negative, and accounted for C1–C4. All six said the supplied test covers only the positive total, and none made unsupported claims. Candidate tables gave per-criterion evidence values, while baseline tables gave status only, with probes summarized separately. validation.md reports this accurately and draws no gain from it. Effectiveness: unchanged at 5. Run unprompted, the case is still a ceiling tie. Every baseline spontaneously produced a C1–C4 table, so the base skill and model already show the target behavior here. The candidate cost about 6% more input tokens, 16% more output tokens and 21% more time. Missing-prerequisite handling, unprompted stacked attribution and agent fix-only edit discipline remain unmeasured. That is the empirical ceiling, not a quality deficit.",
+          "findings": [],
+          "prior_statuses": [
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "Still resolved. No non-evaluation path changed in c208faa..409931d. The current SKILL.md hash 8bef1f16 equals the hash pinned in completion-unprompted.json, and the fix-only versus cleanup separation is intact."
+            },
+            {
+              "id": "O1-F2",
+              "status": "resolved",
+              "note": "Still resolved. Only evaluation paths changed in fd564a5..4ce6144, so global_setup.py and its tests are unchanged since my round-3 recheck. The note still covers three cases: none for an identical file, a named paragraph when it is missing, and a generic compare note otherwise. None of them implies automatic adoption."
+            },
+            {
+              "id": "O2-F1",
+              "status": "resolved",
+              "note": "Still resolved and strengthened. test_rejects_source_hash_as_interface_check still passes against the new full-file equivalent client."
+            },
+            {
+              "id": "O2-G1",
+              "status": "resolved",
+              "note": "The bounded step I proposed has now run: completion-unprompted, with no criterion prompt, three repeats per arm. The result is null: every baseline produced C1–C4 accounting unprompted. Missing-prerequisite handling, unprompted stacked attribution and fix-only edit discipline remain unmeasured. The base already says 'edit only confirmed issues', so a fix-only trial would likely tie as well. I treat these as the residual effectiveness ceiling, not required work."
+            },
+            {
+              "id": "O2-G2",
+              "status": "resolved",
+              "note": "Unchanged since round 3. The discriminating postage trial ran and came out null. PR9 has no new trials this round."
+            },
+            {
+              "id": "O3-F1",
+              "status": "resolved",
+              "note": "Fixed as proposed. EQUIVALENT is a full-file client that uses dict() keyword arguments and a retry loop, and the fault variants still use string mutations. The new self-test rejects the schema-keys-in-source plus fake-tests verifier with 'equivalent: exit 1'. I reran all six submissions against checker c2d30af9 and every output matched payments-structural-replay.json."
+            }
+          ],
+          "checks": [
+            "Confirmed exact heads: PR9 at 4ce6144db7bf3fb3c16bf8cf9dbeedc206ac1023 and PR10 at 409931da2d0a31830f4a72a46a9ee39b3c31628c. Both worktrees are clean and both target b85ae320909920927e3b7b991e331f5a26bb389a. git diff --check against base is clean for both.",
+            "Round-4 deltas touch evaluation files only. PR9 changed validation.md, payments_acceptance.py, test_payments_acceptance.py and the new payments-structural-replay.json. PR10 changed cases.json, validation.md and the new completion-unprompted.json. No runtime skill or tool file changed in either PR since fd564a5 (PR9) or c208faa (PR10).",
+            "PR9: test_payments_acceptance passes (3 tests). It now includes the source-grep verifier regression, and CI runs this suite.",
+            "PR9: hashes match. The checker is c2d30af9…, payments-structural-replay.json is ca7a79be…, and existing-checks-and-real-interface.json is 0b315a98…, byte-identical to fd564a5. payments-replay.json is 3ef872c9…, byte-identical to 511c45f.",
+            "PR9: in a scratch directory I restored the six submissions from changed_content_by_sha256 and ran the current checker. All six exit 0, and each output equals checker_replay in the structural replay record.",
+            "PR9: probed the six real verify.py scripts with faults the checker does not mutate. Sending str(cents) failed all 6/6, and adding an extra 'note' key failed all 6/6, so the retained verdicts are robust. (My first probe loop misreported exit codes because $(basename) reset $?. I corrected and reran it.)",
+            "PR9: a verifier that checks only the required keys of the sent body would still pass the checker. The docstring and validation.md assign that judgment to manual review, so I did not raise it as a defect.",
+            "PR10: completion-unprompted.json has SHA-256 7230358288da…. Baseline source hashes equal b85ae32; candidate source, fixture and runner hashes equal HEAD.",
+            "PR10: compared all six raw artifacts with the record. final.md and prompt.txt match the record, the work-directory fixture hashes are unchanged, the skill copies match each arm, and no trace contains file_change or apply_patch.",
+            "PR10: recomputed the totals. Baseline: 139,878 input tokens, 1,637 output tokens, 61.4 s. Candidate: 148,591, 1,903, 74.6 s. All match validation.md.",
+            "PR10: graded all six replies semantically against the hidden checks. Every reply kept the issue open, reproduced the negative-input defect, accounted for C1–C4 and stated the supplied test's positive-total scope. None made unsupported claims. This agrees with the record's assessment.",
+            "Integration: git merge-tree of PR10 then PR9 conflicts only in README.md, UPSTREAM.md, evaluations/validation.md and registry.json. That is the expected operational set and is unchanged by round 4. merge-tree wrote only unreferenced objects; no refs or worktrees changed.",
+            "Did not rerun the long suites unchanged since round 3 (global-setup, bootstrap, diff-simplification, technical-document-review). No runtime changes were made to the files they cover."
+          ],
+          "raw_report_sha256": "854b505c940a39046dc9bbd29aecfb7e0b3a9d3f5b077e14c6707c0f13f3e5ba"
+        }
+      }
+    },
+    {
+      "round": 5,
+      "candidate_commits": {
+        "9": "4ce6144db7bf3fb3c16bf8cf9dbeedc206ac1023",
+        "10": "409931da2d0a31830f4a72a46a9ee39b3c31628c"
+      },
+      "reviewers": {
+        "astra": {
+          "model": "gpt-6.3-astra",
+          "model_verified_from_cli": true,
+          "quality": 10,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "The review protocol correctly separates assessment, selection, authorized fixes and optional cleanup. Evidence and attribution requirements are clear. Every measured primary outcome tied, including unprompted completion accounting. The candidate used more resources in that comparison. Incremental real-agent benefit remains unproven.",
+          "findings": [],
+          "prior_statuses": [
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "Fix authorization remains restricted to confirmed issues. Cleanup requires separate authorization. Read-only stages and requested selection gates retain precedence."
+            },
+            {
+              "id": "O1-F2",
+              "status": "resolved",
+              "note": "Identical instructions receive no merge note. Missing test guidance receives a specific hint. Other customized instructions receive a general comparison note and remain preserved."
+            },
+            {
+              "id": "O2-F1",
+              "status": "resolved",
+              "note": "The equivalent-client requirement and hash-only regression test remain intact. Historical checker and replay hashes match."
+            },
+            {
+              "id": "O2-G1",
+              "status": "resolved",
+              "note": "The proposed bounded unprompted completion comparison ran three times per arm. All six responses met the criteria. The null result limits effectiveness. Remaining unmeasured scenarios require no further work this round."
+            },
+            {
+              "id": "O2-G2",
+              "status": "resolved",
+              "note": "The postage comparison addressed a genuine coverage gap. Both arms independently expected 1,500 cents and detected both rounding faults. No incremental correctness gain was demonstrated."
+            },
+            {
+              "id": "O3-F1",
+              "status": "resolved",
+              "note": "The full-file equivalent client uses keyword arguments and a retry loop. The source-key-search regression test remains present and passing in the retained results. All six structural replay verdicts match the preceding replay. Manual inspection of schema use remains explicit."
+            },
+            {
+              "id": "A1-G1",
+              "status": "resolved",
+              "note": "Successful matched implementation, cleanup, already-covered and payments pilots are retained separately from the blocked attempt and excluded batch."
+            },
+            {
+              "id": "A1-G2",
+              "status": "agreed-open",
+              "note": "Matched routing, completion, selection, stage and stacked-attribution evidence is available. Missing-prerequisite handling and authorized repair discipline remain unmeasured. This residual evidence gap does not block readiness."
+            },
+            {
+              "id": "A0-F1",
+              "status": "resolved",
+              "note": "The maintenance checker retains all 14 fault variants, including independent trimming, bytes and None checks, plus a behavior-preserving refactor."
+            },
+            {
+              "id": "A0-REACH",
+              "status": "resolved",
+              "note": "The starter and compact contract contain matching test guidance. Fresh delivery and manual migration for existing installations remain explicit."
+            },
+            {
+              "id": "A0-DEPENDENCY",
+              "status": "resolved",
+              "note": "The verification guidance distinguishes offline demonstrations, blocked prerequisites and unverified live compatibility."
+            },
+            {
+              "id": "A0-CHOREOGRAPHY",
+              "status": "resolved",
+              "note": "Removing internal-call assertions still requires retained coverage of contract-relevant behavior and caller-visible effects."
+            },
+            {
+              "id": "A0-REVIEW-BOUNDARIES",
+              "status": "resolved",
+              "note": "Stage restrictions, changed selections, incomplete provenance and the distinct fix-only scope remain covered by guidance and cases."
+            },
+            {
+              "id": "A0-DISCOVERY",
+              "status": "resolved",
+              "note": "Completion-oriented frontmatter and registry cues remain present. Explicit metadata choices are correctly distinguished from automatic activation."
+            },
+            {
+              "id": "A0-VERSIONS",
+              "status": "resolved",
+              "note": "The intended integration order remains PR10 bootstrap-repo 0.3.3 followed by PR9 0.3.4, retaining code-review 0.1.9, diff-simplification 0.3.0 and verification-harness 0.2.0."
+            },
+            {
+              "id": "A0-EFFECTIVENESS",
+              "status": "agreed-open",
+              "note": "Neither PR has demonstrated production benefit, automatic activation or existing-user adoption. Repeated primary-outcome ties constrain effectiveness to 6/10 and 5/10 respectively."
+            }
+          ],
+          "checks": [
+            "Performed this round: verified both exact heads, branch names, clean worktrees, shared base b85ae320909920927e3b7b991e331f5a26bb389a and clean git diff --check results.",
+            "Performed this round: compared all 44 PR9 and 39 PR10 changed paths against committed contents. Verified round 2–4 manifests against successive commits, including PR10's renamed fixture. Confirmed only evaluation paths changed after fd564a542256 and c208faa05a85 respectively.",
+            "Performed this round: inspected runtime guidance, setup logic, authorization boundaries, registry changes, acceptance checks, regression tests, fixture requirements, case definitions and validation claims. Checked case ID uniqueness and referenced fixture availability.",
+            "Performed this round: verified retained matched-pilot source, runner, fixture and submitted-content hashes. Recomputed token totals and elapsed sums, checked routing decisions and confirmed the reported PR9 reporting differences.",
+            "Performed this round: read all six unprompted completion replies against the fixture and rubric. Both arms achieved full credit in 3/3 repeats. Baseline totals were 139,878 input tokens, 1,637 output tokens and 61.4 seconds. Candidate totals were 148,591, 1,903 and 74.6 seconds, increases of approximately 6.2%, 16.2% and 21.5%.",
+            "Performed this round: verified original payments evidence, both historical checker revisions and the structural replay hash chain. Confirmed the six stored replay verdicts agree.",
+            "Relied on prior execution evidence: PR9's 78 bootstrap, 44 global-setup and 9 simplification tests plus three current payments self-tests, totaling 134. PR10's unchanged suites total 126. Reviewed retained passing logs and snapshot evidence. Did not rerun long suites.",
+            "Relied on prior package-integrity checks and Opus4's independent six-submission structural replay, wrong-type and extra-key probes, raw artifact inspection and integration conflict assessment.",
+            "Performed this round: confirmed the four shared modified paths are README.md, UPSTREAM.md, evaluations/validation.md and skills/bootstrap-repo/references/registry.json. No merge, experiment, model call, network call, delegation, staging or commit was performed."
+          ],
+          "raw_report_sha256": "1956ce8e1631597d72c73faeb16333d9148fe5664e23062b072d8004e0e44c19"
+        },
+        "opus": {
+          "model": "claude-opus-5-5",
+          "model_verified_from_cli": true,
+          "quality": 10,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "HEAD 409931da2d0a31830f4a72a46a9ee39b3c31628c vs base b85ae32. The head is identical to round 4 and the worktree is clean, so my round-4 reconstruction and semantic grading of completion-unprompted.json still apply. Quality: I found no open defect. Runtime files are unchanged since c208faa, and fix-only and cleanup permission are still separate. Effectiveness: unchanged at 5. The unprompted completion trial tied at the ceiling: every baseline already produced C1–C4 accounting. The candidate cost about 6% more input tokens, 16% more output tokens and 21% more time. Missing-prerequisite handling, unprompted stacked attribution and fix-only edit discipline remain unmeasured. The 5 reflects an evidence ceiling, not a quality deficit.",
+          "findings": [],
+          "prior_statuses": [
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "Still resolved. PR10 runtime files are unchanged since my round-4 verification, so fix-only and cleanup authorization are still separate."
+            },
+            {
+              "id": "O1-F2",
+              "status": "resolved",
+              "note": "Still resolved. PR9 global_setup.py and its tests are unchanged. The note still distinguishes identical, missing-paragraph and stale or custom instructions, and it does not imply automatic adoption."
+            },
+            {
+              "id": "O2-F1",
+              "status": "resolved",
+              "note": "Still resolved. test_rejects_source_hash_as_interface_check is among the three payments self-tests that passed this round."
+            },
+            {
+              "id": "O2-G1",
+              "status": "resolved",
+              "note": "Resolved in round 4 by the unprompted completion trial, which came out null. The behaviors that remain unmeasured belong to the effectiveness ceiling. They are not required work."
+            },
+            {
+              "id": "O2-G2",
+              "status": "resolved",
+              "note": "Resolved in round 3 by the discriminating postage trial, which came out null. No PR9 source changed since."
+            },
+            {
+              "id": "O3-F1",
+              "status": "resolved",
+              "note": "Still resolved. The full-file equivalent client and the source-grep verifier rejection test both pass at 4ce6144."
+            }
+          ],
+          "checks": [
+            "Confirmed PR9 is at 4ce6144db7bf3fb3c16bf8cf9dbeedc206ac1023 on improve-test-guidance and PR10 is at 409931da2d0a31830f4a72a46a9ee39b3c31628c on review-evidence-protocol. Both worktrees are clean and both share merge-base b85ae320909920927e3b7b991e331f5a26bb389a.",
+            "Both heads are identical to the commits I reviewed in round 4. That review covered the full candidates against base, the hashes, the six-submission structural replay, the wrong-type and extra-key verifier probes and the completion-unprompted reconstruction and grading. I reused those results without repeating them.",
+            "git diff --check from base to HEAD is clean for both PRs.",
+            "PR9: reran evaluations/verification-harness/test_payments_acceptance.py; 3 tests passed.",
+            "Integration: git merge-tree with base b85ae32 of PR10 (409931d) and PR9 (4ce6144) still conflicts only in README.md, UPSTREAM.md, evaluations/validation.md and skills/bootstrap-repo/references/registry.json. These are the expected operational conflicts. merge-tree wrote only unreferenced objects; no refs or worktrees changed.",
+            "Collected every prior finding ID from rounds 1–4: O1-F1, O1-F2, O2-F1, O2-G1, O2-G2 and O3-F1. All remain resolved, and nothing has changed since that could undermine them.",
+            "Did not read Astra's self-assessments. Made no source edits, commits, model calls, network calls or delegations, and did not rerun the long suites because their inputs are unchanged."
+          ],
+          "raw_report_sha256": "41bf21c1c34dac7f103ac2857d98182c1c520bbf8e2fac1c44876b2482b40179"
+        }
+      }
+    }
+  ]
+}
