@@ -72,3 +72,5 @@ The remaining packages are written locally under the repository's [MIT license](
 Update this record and bump `registry.json` package versions whenever a skill's packaged files change.
 
 - **2026-12-12 (post-review base synchronization):** Preserved the pre-edit-plan and missing-code-candidate guidance and both evaluation cases from main commit `6506c9966b8e` (#11), together with the review-evidence changes. `code-review` is 0.1.10 so the combined package has a distinct identity from main's 0.1.9; `bootstrap-repo` remains 0.3.3. The five-round ratings and behavioral records retain their original source identities. No sixth model review was run.
+
+- **2026-12-12 (`code-review` 0.1.11)** revises the 0.1.10 PR candidate (`3ed942f78a84`). The local revision combines behavior tracing and evidence checks, names each acceptance criterion even when grouping shared evidence, and limits execution claims to outcomes a run could distinguish. The pending `bootstrap-repo` 0.3.3 registry still precedes 0.3.4.
