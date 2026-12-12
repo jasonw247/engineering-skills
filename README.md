@@ -99,7 +99,7 @@ For one conversation, invoke `/i-have-adhd` in Claude Code or `$i-have-adhd` in 
 
 | Skill | Use when | Key boundary |
 | --- | --- | --- |
-| [`code-review`](skills/code-review/SKILL.md) | Reviewing a diff or PR for demonstrated bugs, compatibility breaks, and avoidable cost, or re-reviewing fixes. | Read-only unless fixes are requested; separates pre-existing debt from patch regressions; tracks `Resolved` / `Withdrawn` / `Open` IDs. |
+| [`code-review`](skills/code-review/SKILL.md) | Checking whether a diff or PR meets the issue, reviewing defects, compatibility and cost, or re-reviewing fixes. | Read-only unless fixes or cleanup are authorized; accounts for requirement evidence and stacked-change provenance; tracks `Resolved` / `Withdrawn` / `Open` IDs. Supports [assessment followed by authorized improvements](skills/code-review/references/assess-then-improve.md). |
 | [`diff-simplification`](skills/diff-simplification/SKILL.md) | Removing avoidable complexity in an implemented change's task-owned hunks while preserving behavior. | Post-implementation only (never planning or read-only review); treats no-op as valid; leaves concurrent dirty hunks alone. |
 | [`diagnosing-bugs`](skills/diagnosing-bugs/SKILL.md) | Isolating non-obvious bugs or performance regressions with red-capable repros and tagged probes. | Redacts credentials in captured output; strips `[DEBUG-...]` probes before finishing. |
 | [`tdd`](skills/tdd/SKILL.md) | Building features or fixes in vertical red-green-refactor slices against stable behavioral seams (`codebase-design`), when test-first work is requested. | Confirms the test fails for the expected reason first; avoids tautological and mock-choreography tests. Optional: not preloaded by any profile. |

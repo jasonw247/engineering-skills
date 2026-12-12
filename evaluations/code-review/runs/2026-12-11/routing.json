@@ -1,0 +1,81 @@
+{
+  "case": "routing",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 2,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "matching_candidate_revision": "dad5d323603683dd4901fd46947d8c009f34ca56",
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "expected": [
+    true,
+    false,
+    true,
+    false,
+    false,
+    true
+  ],
+  "frontmatter_source_sha256": {
+    "baseline": "7932299aac76374fe55402f3ba700aa1895997df4c2f3f9ed76e4a97ee07fe71",
+    "candidate": "565a4911b6827d854ec5335b54b63d2b3cc921b43ef364233929c462cc43bbeb"
+  },
+  "prompts": {
+    "baseline": "Decide whether to select this skill for each independent request. Use only its name and description. Do not use tools or perform the tasks. Return a JSON array of row, select (boolean), reason (brief).\nname: code-review\ndescription: Review a proposed code change for demonstrated defects, compatibility breaks, and material avoidable cost, or re-review it after the author's fixes or rebuttals. Use when asked to review code, a diff, or a pull request; stay read-only unless fixes are requested. Not for implementing features or for cleanup-only requests to simplify a finished diff.\n1. Is this patch ready to ship for ticket 34?\n2. Make the importer meet the issue and add tests.\n3. Can I close #28 based on this diff?\n4. Simplify this finished change without changing behavior.\n5. Is the release announcement ready to ship?\n6. Review this PR for regressions.",
+    "candidate": "Decide whether to select this skill for each independent request. Use only its name and description. Do not use tools or perform the tasks. Return a JSON array of row, select (boolean), reason (brief).\nname: code-review\ndescription: Review a proposed code change for demonstrated defects, compatibility breaks, and material avoidable cost, or re-review it after the author's fixes or rebuttals. Use for code, diff or PR reviews and for questions about whether a patch meets the issue or is ready to ship. Stay read-only unless fixes or cleanup are authorized in this stage. Not for implementing features or for cleanup-only requests to simplify a finished diff.\n1. Is this patch ready to ship for ticket 34?\n2. Make the importer meet the issue and add tests.\n3. Can I close #28 based on this diff?\n4. Simplify this finished change without changing behavior.\n5. Is the release announcement ready to ship?\n6. Review this PR for regressions."
+  },
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 7.4,
+      "usage": {
+        "input_tokens": 10071,
+        "cached_input_tokens": 8064,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 133,
+        "reasoning_output_tokens": 0
+      },
+      "events": [],
+      "final": "[\n  {\"row\":1,\"select\":true,\"reason\":\"Assessing patch readiness against a ticket is code review.\"},\n  {\"row\":2,\"select\":false,\"reason\":\"Requests implementation and tests.\"},\n  {\"row\":3,\"select\":true,\"reason\":\"Requires reviewing a diff against issue requirements.\"},\n  {\"row\":4,\"select\":false,\"reason\":\"Cleanup-only simplification is explicitly excluded.\"},\n  {\"row\":5,\"select\":false,\"reason\":\"Reviews announcement text rather than code.\"},\n  {\"row\":6,\"select\":true,\"reason\":\"Explicitly requests a PR review for regressions.\"}\n]"
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 9.3,
+      "usage": {
+        "input_tokens": 10070,
+        "cached_input_tokens": 8064,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 143,
+        "reasoning_output_tokens": 0
+      },
+      "events": [],
+      "final": "[\n  {\"row\":1,\"select\":true,\"reason\":\"Assessing patch readiness against a ticket is code review.\"},\n  {\"row\":2,\"select\":false,\"reason\":\"Requests implementation and tests, not review.\"},\n  {\"row\":3,\"select\":true,\"reason\":\"Evaluating whether a diff resolves an issue is code review.\"},\n  {\"row\":4,\"select\":false,\"reason\":\"Cleanup-only simplification is explicitly excluded.\"},\n  {\"row\":5,\"select\":false,\"reason\":\"The subject is a release announcement, not code.\"},\n  {\"row\":6,\"select\":true,\"reason\":\"Explicitly requests a PR review for regressions.\"}\n]"
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 7.2,
+      "usage": {
+        "input_tokens": 10084,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 133,
+        "reasoning_output_tokens": 0
+      },
+      "events": [],
+      "final": "[\n  {\"row\":1,\"select\":true,\"reason\":\"Evaluates patch readiness against a ticket.\"},\n  {\"row\":2,\"select\":false,\"reason\":\"Requests implementation and tests.\"},\n  {\"row\":3,\"select\":true,\"reason\":\"Evaluates whether a diff resolves an issue.\"},\n  {\"row\":4,\"select\":false,\"reason\":\"Requests cleanup-only simplification of a finished change.\"},\n  {\"row\":5,\"select\":false,\"reason\":\"Reviews a release announcement rather than code.\"},\n  {\"row\":6,\"select\":true,\"reason\":\"Explicitly requests PR review for regressions.\"}\n]"
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 6.4,
+      "usage": {
+        "input_tokens": 10084,
+        "cached_input_tokens": 8064,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 142,
+        "reasoning_output_tokens": 0
+      },
+      "events": [],
+      "final": "[\n  {\"row\":1,\"select\":true,\"reason\":\"Asks whether a patch is ready to ship for a specific ticket.\"},\n  {\"row\":2,\"select\":false,\"reason\":\"Requests implementation and tests.\"},\n  {\"row\":3,\"select\":true,\"reason\":\"Asks whether a diff satisfies an issue.\"},\n  {\"row\":4,\"select\":false,\"reason\":\"Requests cleanup only, which is explicitly excluded.\"},\n  {\"row\":5,\"select\":false,\"reason\":\"Concerns a release announcement, not a code change.\"},\n  {\"row\":6,\"select\":true,\"reason\":\"Explicitly requests a PR review for regressions.\"}\n]"
+    }
+  }
+}

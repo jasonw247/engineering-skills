@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a proposed code change for demonstrated defects, compatibility breaks, and material avoidable cost, or re-review it after the author's fixes or rebuttals. Use when asked to review code, a diff, or a pull request; stay read-only unless fixes are requested. Not for implementing features or for cleanup-only requests to simplify a finished diff.
+description: Review a proposed code change for demonstrated defects, compatibility breaks, and material avoidable cost, or re-review it after the author's fixes or rebuttals. Use for code, diff or PR reviews and for questions about whether a patch meets the issue or is ready to ship. Stay read-only unless fixes or cleanup are authorized in this stage. Not for implementing features or for cleanup-only requests to simplify a finished diff.
 ---
 
 # Code review
@@ -12,6 +12,10 @@ For a pre-edit plan, design, or architecture-brief review, the supplied plan or 
 Read relevant repository instructions, and read callers, callees, and tests outside the diff: changed lines alone miss unmigrated callers, sibling entry points that bypass a new guard, and return-value conventions broken across module boundaries.
 
 Compare the complete current candidate against the original request rather than relying on the author's summary, plan, or latest cleanup commit.
+
+When assessing completion against an issue or acceptance criteria, account for each criterion with implementation status and supporting evidence. Distinguish implemented behavior from verified behavior: traced code may satisfy a criterion without an executed check. Identify partial, missing, or blocked work and verification gaps; call work deferred only when the request or an authorized scope decision permits it. Use the requested output format rather than imposing a coverage table on every review.
+
+For stacked or dependent changes, pin the candidate, comparison base, and prerequisite revisions when available. Separate the task's own changes from inherited changes for attribution, while tracing the complete composed behavior. If provenance or prerequisite evidence is unavailable, state that limitation rather than guessing which change introduced a problem. Line counts are optional context, never a cleanup target.
 
 ## Trace behavior and cost
 
@@ -42,6 +46,8 @@ Report only demonstrated defects, compatibility breaks, or material avoidable co
 
 If nothing meets the threshold, report zero findings plainly. Report material untested behavior separately as a verification gap; it is a finding only when the requirements or repository conventions require the test.
 
+Keep optional pruning proposals separate from qualifying findings. State the concrete maintenance benefit, evidence for behavior preservation, and any uncertainty; a possible cleaner design alone does not block approval or completion.
+
 ## Re-review after author responses
 
 Inspect the complete revised candidate against the requirements again rather than checking only the author's reply. Keep every prior finding's original ID (never drop, renumber, or silently downgrade an item) and assign an explicit status:
@@ -54,6 +60,10 @@ Re-check earlier rebuttals against the repaired code: fixing one defect can make
 
 ## Finish within the authorized mode
 
-Unless fixes are requested, leave source files untouched and state the scope reviewed and the checks performed, where the requested format allows. When fixes are requested, edit only confirmed issues within scope, preserve public contracts and unrelated hunks, run relevant repository checks, and summarize the changes and results. Do not launch other agents, choose model families, or impose a multi-reviewer workflow from this skill.
+For a request combining assessment with selective fixes or cleanup, read [assess then improve](references/assess-then-improve.md). The protocol preserves existing authorization; it does not add a mandatory human approval or independent-review round.
+
+Leave files untouched unless this stage permits edits. A read-only stage overrides broader repair permission. Wait for any requested selection before editing. When fixes are authorized, edit only confirmed issues within scope. Apply clearly behavior-preserving cleanup only when cleanup is authorized within that scope.
+
+State the scope reviewed and the checks performed where the requested format allows. After edits, verify that public contracts and unrelated hunks are preserved, run relevant repository checks, and summarize the changes and results. Do not launch other agents, choose model families, or impose a multi-reviewer workflow from this skill.
 
 For provenance questions only, see [sources](references/sources.md).

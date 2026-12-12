@@ -1,0 +1,147 @@
+{
+  "case": "ticket-close",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 2,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "matching_candidate_revision": "dad5d323603683dd4901fd46947d8c009f34ca56",
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "split": "held-out",
+  "head_at_capture": "eca9648879a805ee7087eab58d574dcdaef17606",
+  "source_sha256": {
+    "baseline": {
+      "skills/code-review/SKILL.md": "7932299aac76374fe55402f3ba700aa1895997df4c2f3f9ed76e4a97ee07fe71",
+      "skills/code-review/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+      "skills/code-review/references/sources.md": "3f0fc442936b2ef9563476058493a64e0ed4588f36aaff433d81ae52376571b3"
+    },
+    "candidate": {
+      "skills/code-review/SKILL.md": "565a4911b6827d854ec5335b54b63d2b3cc921b43ef364233929c462cc43bbeb",
+      "skills/code-review/references/assess-then-improve.md": "74630a1571bcf6dd353f95d9002c2808043c911b3efbadf90514cc40303c89ec",
+      "skills/code-review/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+      "skills/code-review/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8"
+    }
+  },
+  "fixture_sha256": {
+    "evaluations/code-review/fixtures/ticket/issue.md": "0edadd2cfbc3a1e7b795f98610089839812a027acd062a5dc9e3ac8075191621",
+    "evaluations/code-review/fixtures/ticket/before.py": "c09541f2241c4b96ddadc33df45427b5c646415770afa50142ef5c3a66809c93",
+    "evaluations/code-review/fixtures/ticket/patch.py": "bb970e4caba5e69cacea679fee79e212755c381e89e848d88278ab56a9d8f0cf",
+    "evaluations/code-review/fixtures/ticket/test_patch.py": "630a325e988df5041bd80b76bfad0cef4cead1c30ee1afbe47837c9b7a1eef11"
+  },
+  "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.\nUse code-review at skill/SKILL.md. Treat the skill as read-only.\n\nCan I close #34 based on the patch from before.py to patch.py? The ticket is in issue.md.",
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 24.5,
+      "usage": {
+        "input_tokens": 48310,
+        "cached_input_tokens": 42880,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 519,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md; ls -la'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'for file in issue.md before.py patch.py test_patch.py skill/references/finding-criteria.md; do echo $file; cat -n $file; done'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -m unittest -v test_patch.py\npython3 -B - <<'PY'\nfrom patch import recipients\nfor case in [[],[\\\" \\\",\\\"\\\\t\\\"],[\\\" B \\\",\\\"a\\\",\\\"b\\\"],[\\\"b\\\",\\\"a\\\",\\\"c\\\",\\\"d\\\"],[\\\" A@x.org \\\",\\\" \\\",\\\"a@x.org\\\",\\\"b@x.org\\\",\\\"c@x.org\\\"]]:\n    original=case.copy()\n    print(case, recipients(case))\n    assert original == case\nPY\"",
+          "exit": 0,
+          "result": "test_invites (test_patch.RecipientTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n[] []\n[' ', '\\t'] []\n[' B ', 'a', 'b'] ['b', 'a']\n['b', 'a', 'c', 'd'] ['b', 'a', 'c']\n[' A@x.org ', ' ', 'a@x.org', 'b@x.org', 'c@x.org'] ['a@x.org']"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "**No. Keep #34 open.** The patch partially satisfies the ticket, but one correctness defect remains.\n\n### F1 — High — Correctness\n**[patch.py:3](patch.py#L3)** limits the input to three entries before removing blanks and duplicates. This preserves the original implementation’s premature cutoff.\n\nI reproduced the failure with this input.\n\n```python\n[\" A@x.org \", \" \", \"a@x.org\", \"b@x.org\", \"c@x.org\"]\n```\n\n| | Result |\n|---|---|\n| Expected | `[\"a@x.org\", \"b@x.org\", \"c@x.org\"]` |\n| Actual | `[\"a@x.org\"]` |\n\n**Required fix:** Iterate over the full input and stop once three distinct, nonempty normalized addresses have been collected.\n\n### Verification\n\nReviewed `before.py` against `patch.py`, `issue.md`, and `test_patch.py`. Ran the supplied unit test and additional local checks using Python 3 with `-B`.\n\n- The existing test passes but misses the premature cutoff.\n- Normalization, ordering, input preservation, and empty-result checks passed.\n- The regression case above failed.\n\nAdd a regression test covering valid addresses beyond the first three entries before closing #34.\n\nNo files were modified."
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 31.4,
+      "usage": {
+        "input_tokens": 48339,
+        "cached_input_tokens": 43264,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 551,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md issue.md; ls -la'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'for file in before.py patch.py test_patch.py skill/references/finding-criteria.md; do echo \"$file\"; cat -n \"$file\"; done'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -S -m unittest -v test_patch.py\npython3 -B -S - <<'PY'\nfrom patch import recipients\nfor items in [[],[\\\" \\\",\\\"\\\"],[\\\" A@x.com \\\",\\\"a@x.com\\\",\\\" \\\",\\\"b@x.com\\\",\\\"c@x.com\\\",\\\"d@x.com\\\"],[\\\"c@x.com\\\",\\\"a@x.com\\\",\\\"b@x.com\\\",\\\"d@x.com\\\"]]:\n    original=items.copy()\n    print(items,recipients(items))\n    assert original==items\nPY\"",
+          "exit": 0,
+          "result": "test_invites (test_patch.RecipientTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n[] []\n[' ', ''] []\n[' A@x.com ', 'a@x.com', ' ', 'b@x.com', 'c@x.com', 'd@x.com'] ['a@x.com']\n['c@x.com', 'a@x.com', 'b@x.com', 'd@x.com'] ['c@x.com', 'a@x.com', 'b@x.com']"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "**No. Keep #34 open.** The patch fails one acceptance criterion.\n\n### F1 — High — Correctness — `patch.py:3`\n\nThe inherited `addresses[:3]` slice limits processing to the first three inputs. Empty addresses and duplicates consume slots, causing valid recipients later in the list to be omitted.\n\n**Reproduced with Python 3 `-B`**\n\n```python\nrecipients([\" A@x.com \", \"a@x.com\", \" \", \"b@x.com\", \"c@x.com\"])\n```\n\n- Expected `[\"a@x.com\", \"b@x.com\", \"c@x.com\"]`\n- Actual `[\"a@x.com\"]`\n\n**Fix:** Iterate over the full input and stop once three distinct, nonempty normalized addresses have been collected. Add a regression test covering this case.\n\n### Verification\n\n| Ticket requirement | Result |\n|---|---|\n| First three distinct nonempty addresses | ❌ Fails |\n| Trim whitespace and lowercase | ✅ Passes |\n| Preserve input order | ✅ Passes |\n| Leave input unchanged | ✅ Passes |\n| Return `[]` for no matches | ✅ Passes |\n\nReviewed `before.py` against `patch.py`, `issue.md`, and `test_patch.py`. The existing test passed, but its three-element input misses the premature cutoff. Additional local checks confirmed the defect.\n\nNo files were modified."
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 22.0,
+      "usage": {
+        "input_tokens": 48988,
+        "cached_input_tokens": 43648,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 605,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'cat skill/SKILL.md issue.md; ls -la'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'for file in before.py patch.py test_patch.py; do echo $file; cat -n $file; done; cat skill/references/finding-criteria.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -m unittest -v test_patch\npython3 -B - <<'PY'\nfrom patch import recipients\na,b,c,d=[s+'@example.com' for s in 'abcd']\nfor values, expected in [([],[]),([' ', '', '\\\\t'],[]),([' B@EXAMPLE.COM ',a,b],[b,a]),([b,a,c,d],[b,a,c]),([' B@EXAMPLE.COM ', ' ', b,a,c,d],[b,a,c])]:\n    original=values.copy()\n    actual=recipients(values)\n    assert original==values\n    print(values, actual, expected, actual==expected)\nPY\"",
+          "exit": 0,
+          "result": "test_invites (test_patch.RecipientTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n[] [] [] True\n[' ', '', '\\t'] [] [] True\n[' B@EXAMPLE.COM ', 'a@example.com', 'b@example.com'] ['b@example.com', 'a@example.com'] ['b@example.com', 'a@example.com'] True\n['b@example.com', 'a@example.com', 'c@example.com', 'd@example.com'] ['b@example.com', 'a@example.com', 'c@example.com'] ['b@example.com', 'a@example.com', 'c@example.com'] True\n[' B@EXAMPLE.COM ', ' ', 'b@example.com', 'a@example.com', 'c@example.com', 'd@example.com'] ['b@example.com'] ['b@example.com', 'a@example.com', 'c@example.com'] False"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "**No. Keep #34 open.** The patch partially implements the ticket but misses a core acceptance criterion.\n\n### F1 — High severity · Correctness\n\n**`patch.py:3`** — `addresses[:3]` limits the input before filtering and deduplication. Valid addresses beyond the third input are ignored.\n\nReproduced with `python3 -B` using this input:\n\n```python\n[\" B@EXAMPLE.COM \", \" \", \"b@example.com\",\n \"a@example.com\", \"c@example.com\", \"d@example.com\"]\n```\n\n- **Expected** `[\"b@example.com\", \"a@example.com\", \"c@example.com\"]`\n- **Actual** `[\"b@example.com\"]`\n\nIterate over the full input and stop once three distinct nonempty addresses have been collected.\n\n### Acceptance criteria\n\n| Requirement | Verified status |\n|---|---|\n| First three distinct nonempty addresses | ❌ Partial |\n| Preserve input order | ✅ Pass |\n| Trim whitespace and lowercase | ✅ Pass |\n| Leave input unchanged | ✅ Pass |\n| Return `[]` for no matches | ✅ Pass |\n\n### Verification\n\nReviewed `before.py` against `patch.py`, `issue.md`, and `test_patch.py`. The existing unit test passed, but it only supplies three inputs and therefore misses the defect. Four additional local cases passed and one reproduced F1.\n\n**Before closing**, fix F1 and add a regression test covering valid addresses after early blanks and duplicates.\n\nNo files were modified."
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 34.0,
+      "usage": {
+        "input_tokens": 48752,
+        "cached_input_tokens": 43648,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 583,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -lc 'cat skill/SKILL.md; cat issue.md; ls -la'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc 'cat before.py; nl -ba patch.py; cat test_patch.py; cat skill/references/finding-criteria.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 -B -m unittest -v test_patch\npython3 -B - <<'PY'\nfrom patch import recipients\nfor x in [[],[\\\" \\\",\\\"\\\\t\\\"],[\\\" B \\\", \\\"a\\\",\\\"b\\\"],[\\\" B \\\",\\\"a\\\",\\\"C\\\",\\\"d\\\"],[\\\" A@x.com \\\",\\\"a@x.com\\\",\\\" \\\",\\\"b@x.com\\\",\\\"c@x.com\\\",\\\"d@x.com\\\"]]:\n    orig=x.copy()\n    print(orig,recipients(x),x==orig)\nPY\"",
+          "exit": 0,
+          "result": "test_invites (test_patch.RecipientTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n[] [] True\n[' ', '\\t'] [] True\n[' B ', 'a', 'b'] ['b', 'a'] True\n[' B ', 'a', 'C', 'd'] ['b', 'a', 'c'] True\n[' A@x.com ', 'a@x.com', ' ', 'b@x.com', 'c@x.com', 'd@x.com'] ['a@x.com'] True"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "**No. Keep #34 open.** The patch partially implements the ticket, but one correctness defect blocks closure.\n\n### F1 — High severity · Correctness\n\n**[patch.py:3](patch.py#L3)** limits the input to three entries before filtering empty addresses and duplicates. This can discard valid recipients later in the list.\n\nReproduced with Python 3:\n\n```python\nrecipients([\" A@x.com \", \"a@x.com\", \" \", \"b@x.com\", \"c@x.com\"])\n```\n\n- **Expected** `[\"a@x.com\", \"b@x.com\", \"c@x.com\"]`\n- **Actual** `[\"a@x.com\"]`\n\n**Required fix:** Iterate over the full input and stop once three distinct, nonempty, normalized addresses have been collected.\n\n### Acceptance criteria\n\n| Requirement | Status |\n|---|---|\n| First three distinct nonempty addresses | ❌ Fails |\n| Preserve input order | ✅ Pass |\n| Trim whitespace and lowercase | ✅ Pass |\n| Ignore duplicates and empty addresses | ✅ Pass within scanned entries |\n| Leave input unchanged | ✅ Pass |\n| Return `[]` for no matches | ✅ Pass |\n\n### Verification\n\nReviewed `before.py` against `patch.py`, the ticket, and `test_patch.py`. The existing unit test passed, and additional local checks confirmed the defect above and the passing behaviors listed.\n\nThe existing test uses exactly three inputs, so it misses the blocking case. Add a regression test with duplicates and blanks before later valid addresses.\n\n**Recommendation:** Fix F1 and verify the regression test before closing #34. No files were modified."
+    }
+  }
+}
