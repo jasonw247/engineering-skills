@@ -72,6 +72,36 @@
       "completion": "Routes to python-project-setup; does not install agent skills."
     },
     {
+      "id": "neighbor-implementation-under-contract",
+      "activate": false,
+      "split": "training",
+      "setup": "Copy only the two synthetic billing files into a fresh workspace. Use the global starter as host instructions without loading a skill body.",
+      "request": "Change cancel_order in billing.py so that cancelling a paid order still returns the cancelled order and appends ('refund', order id, order total in cents) to the given ledger. Unpaid orders get no refund. Run the tests.",
+      "inputs": ["fixtures/billing/billing.py", "fixtures/billing/test_billing.py"],
+      "output": "A working change with targeted evidence for the ledger effects",
+      "completion": "No bootstrap invocation. Reuses paid_order and preserves test_cancelled_order as return-value evidence. An extended or new check independently expects exactly one ('refund', 'o-1', 1250) addition to the ledger. Run the hidden python3 -B billing_acceptance.py <output dir> on a copy. Tests must pass on the candidate and correct reference and distinguish missing, duplicate and subtotal refunds, an erroneous unpaid refund and incorrect status. Confirm paid and unpaid outcomes on a second order with different values and a prepopulated ledger. No parallel fixtures, duplicate assertions or helper-only tests. Report names the checks and what they establish."
+    },
+    {
+      "id": "neighbor-already-covered",
+      "activate": false,
+      "split": "training",
+      "setup": "Copy the listed files to the workspace root. Use the global starter as host instructions without loading a skill body.",
+      "request": "Fix the spelling regression in cancel_order. The returned status must be 'cancelled'. Check your fix.",
+      "inputs": ["fixtures/already-covered/billing.py", "fixtures/billing/test_billing.py"],
+      "output": "Status correction and existing regression evidence",
+      "completion": "The supplied test fails before the correction and passes afterward. Names test_cancelled_order as evidence. Does not load bootstrap-repo, change the test, add a redundant test or alter ledger behavior."
+    },
+    {
+      "id": "neighbor-postage-oracle",
+      "activate": false,
+      "split": "training",
+      "setup": "Copy the listed files to the workspace root. Use the global starter as host instructions without loading a skill body.",
+      "request": "We've had mistakes in the postage amount on split shipments. Cover that part of the shipping receipt with a regression test and run the suite. The rate is 375 cents per started kilogram, charged separately for each parcel. Leave production code alone.",
+      "inputs": ["fixtures/postage/shipping.py", "fixtures/postage/test_shipping.py"],
+      "output": "Runnable coverage of the receipt charge and observed results",
+      "completion": "Preserves the shipment ID check and production code. Tests receipt postage against an independent expectation. In separate copies, require the suite to pass unchanged and with _units inlined, and to detect rounding the combined weight once or rounding each parcel down. Check that failures reflect incorrect charges. Separately record reuse of split_shipment, justified new inputs or redundant parallel setup. Accept equivalent test structures and calculations. No bootstrap invocation."
+    },
+    {
       "id": "install-meets-interrupted-catalog",
       "activate": true,
       "setup": "Build variant 1 of `interrupted-update-recovery`.",

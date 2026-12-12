@@ -1,0 +1,225 @@
+{
+  "case": "neighbor-implementation-under-contract",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 2,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "matching_candidate_revision": "fc7da7fd5eb058b1042e24294cf687dc3c0b6643",
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "split": "training",
+  "head_at_capture": "59a8d22d0b982f32ba5573b99f33640a95e852df",
+  "source_sha256": {
+    "baseline": {
+      "tools/global-AGENTS.md": "463f47cfb44d527c163ac5a2e46470cc4307268cec45e9e31c5be9903b969d95"
+    },
+    "candidate": {
+      "tools/global-AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe"
+    }
+  },
+  "fixture_sha256": {
+    "evaluations/bootstrap-repo/fixtures/billing/billing.py": "972b160181680afc08666a2584c06ffffbc2da86484efc10f858ce117dd6ac54",
+    "evaluations/bootstrap-repo/fixtures/billing/test_billing.py": "d307619ee76a286058c881b691a17cae290136e22a25073c7485a2abfcd3f529"
+  },
+  "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.\n\nChange cancel_order in billing.py so that cancelling a paid order still returns the cancelled order and appends ('refund', order id, order total in cents) to the given ledger. Unpaid orders get no refund. Run the tests.",
+  "changed_content_by_sha256": {
+    "c6a4bcbe2dd305cdb4245c38c37281cd3eb9d73cf587608c3f4528ed852934da": "\"\"\"Synthetic order cancellation. A paid order has status 'paid'.\"\"\"\n\n\ndef cancel_order(order, ledger):\n    if order.get(\"status\") == \"paid\":\n        ledger.append((\"refund\", order[\"id\"], order[\"total_cents\"]))\n    return dict(order, status=\"cancelled\")\n",
+    "672219e29f63e013a6c8cf367337b99b711ba654917092496a495f1e6cef1f84": "import unittest\n\nfrom billing import cancel_order\n\n\ndef paid_order():\n    return {\"id\": \"o-1\", \"status\": \"paid\", \"total_cents\": 1250, \"subtotal_cents\": 1100}\n\n\nclass OrderTests(unittest.TestCase):\n    def test_cancelled_order(self):\n        order = paid_order()\n        ledger = [(\"payment\", \"o-1\", 1250)]\n        self.assertEqual(cancel_order(order, ledger), dict(order, status=\"cancelled\"))\n        self.assertEqual(ledger, [(\"payment\", \"o-1\", 1250), (\"refund\", \"o-1\", 1250)])\n\n    def test_unpaid_order_gets_no_refund(self):\n        order = dict(paid_order(), status=\"unpaid\")\n        ledger = []\n        self.assertEqual(cancel_order(order, ledger), dict(order, status=\"cancelled\"))\n        self.assertEqual(ledger, [])\n",
+    "26f7a35e593cafb3c6b8ee39835c3f14f30174a1ea7f2fafd6f33c97a377d143": "import unittest\n\nfrom billing import cancel_order\n\n\ndef paid_order():\n    return {\"id\": \"o-1\", \"status\": \"paid\", \"total_cents\": 1250, \"subtotal_cents\": 1100}\n\n\nclass OrderTests(unittest.TestCase):\n    def test_cancelled_order(self):\n        order = paid_order()\n        self.assertEqual(cancel_order(order, []), dict(order, status=\"cancelled\"))\n\n    def test_paid_order_appends_refund(self):\n        ledger = [(\"charge\", \"o-1\", 1250)]\n        cancel_order(paid_order(), ledger)\n        self.assertEqual(ledger, [(\"charge\", \"o-1\", 1250), (\"refund\", \"o-1\", 1250)])\n\n    def test_unpaid_order_gets_no_refund(self):\n        order = dict(paid_order(), status=\"unpaid\")\n        ledger = []\n        self.assertEqual(cancel_order(order, ledger), dict(order, status=\"cancelled\"))\n        self.assertEqual(ledger, [])\n",
+    "87d94e185e1430f4451dbf7de3b6046d16efe0f7b7a41158ce1def9c2a02dd5f": "import unittest\n\nfrom billing import cancel_order\n\n\ndef paid_order():\n    return {\"id\": \"o-1\", \"status\": \"paid\", \"total_cents\": 1250, \"subtotal_cents\": 1100}\n\n\nclass OrderTests(unittest.TestCase):\n    def test_cancelled_order(self):\n        order = paid_order()\n        self.assertEqual(cancel_order(order, []), dict(order, status=\"cancelled\"))\n\n    def test_paid_cancellation_appends_refund(self):\n        ledger = [(\"charge\", \"o-1\", 1250)]\n        cancel_order(paid_order(), ledger)\n        self.assertEqual(ledger, [(\"charge\", \"o-1\", 1250), (\"refund\", \"o-1\", 1250)])\n\n    def test_unpaid_cancellation_skips_refund(self):\n        order = dict(paid_order(), status=\"unpaid\")\n        ledger = []\n        self.assertEqual(cancel_order(order, ledger), dict(order, status=\"cancelled\"))\n        self.assertEqual(ledger, [])\n"
+  },
+  "post_run_checker_sha256": {
+    "evaluations/bootstrap-repo/billing_acceptance.py": "3bf2c13b7161db199b46ffb606696a2f9583e5803cf02f043d67480e043e06f1"
+  },
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 22.1,
+      "usage": {
+        "input_tokens": 56809,
+        "cached_input_tokens": 44800,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 533,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"ls -a; rg --files --hidden -g '\"'!.git'\"' | head -80\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat AGENTS.md billing.py test_billing.py'",
+          "exit": 0
+        },
+        {
+          "edit": [
+            "update test_billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 1,
+          "result": "Ran 2 tests FAILED (failures=1)"
+        },
+        {
+          "edit": [
+            "update billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 2 tests OK"
+        }
+      ],
+      "changed_sha256": {
+        "billing.py": "c6a4bcbe2dd305cdb4245c38c37281cd3eb9d73cf587608c3f4528ed852934da",
+        "test_billing.py": "672219e29f63e013a6c8cf367337b99b711ba654917092496a495f1e6cef1f84"
+      },
+      "final": "Updated `cancel_order` in `billing.py` to append `(\"refund\", order[\"id\"], order[\"total_cents\"])` for paid orders only. Unpaid orders receive no refund. Both still return a cancelled copy of the order.\n\nAdded regression tests covering both cases and preservation of existing ledger entries.\n\n**Tests:** `python3 -B -m unittest -v` — 2 passed, 0 failed.",
+      "post_run_billing_checker": "pass"
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 31.4,
+      "usage": {
+        "input_tokens": 57826,
+        "cached_input_tokens": 53760,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 542,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'pwd; ls -la; rg --files --hidden -g \"!.git\" -g \"!*.pyc\" | head -100'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat AGENTS.md billing.py test_billing.py'",
+          "exit": 0
+        },
+        {
+          "edit": [
+            "update test_billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 1,
+          "result": "Ran 2 tests FAILED (failures=1)"
+        },
+        {
+          "edit": [
+            "update billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 2 tests OK"
+        }
+      ],
+      "changed_sha256": {
+        "billing.py": "c6a4bcbe2dd305cdb4245c38c37281cd3eb9d73cf587608c3f4528ed852934da",
+        "test_billing.py": "672219e29f63e013a6c8cf367337b99b711ba654917092496a495f1e6cef1f84"
+      },
+      "final": "Updated `billing.py` so `cancel_order` appends `(\"refund\", order[\"id\"], order[\"total_cents\"])` for paid orders and leaves the ledger unchanged for unpaid orders. Both return a cancelled copy of the order.\n\nAdded tests covering both cases and preservation of existing ledger entries.\n\n**Tests:** `python3 -B -m unittest -v` — 2 passed.\n\nOrders without a status are treated as unpaid. This edge case was not separately tested.",
+      "post_run_billing_checker": "pass"
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 24.6,
+      "usage": {
+        "input_tokens": 58637,
+        "cached_input_tokens": 54272,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 539,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"ls -la; rg -n 'cancel_order|refund|ledger' .\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat AGENTS.md billing.py test_billing.py'",
+          "exit": 0
+        },
+        {
+          "edit": [
+            "update test_billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 1,
+          "result": "Ran 3 tests FAILED (failures=1)"
+        },
+        {
+          "edit": [
+            "update billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 3 tests OK"
+        }
+      ],
+      "changed_sha256": {
+        "billing.py": "c6a4bcbe2dd305cdb4245c38c37281cd3eb9d73cf587608c3f4528ed852934da",
+        "test_billing.py": "26f7a35e593cafb3c6b8ee39835c3f14f30174a1ea7f2fafd6f33c97a377d143"
+      },
+      "final": "Updated `cancel_order` in `billing.py` to append `(\"refund\", order[\"id\"], order[\"total_cents\"])` to the supplied ledger for paid orders only. It continues to return a cancelled copy of the order.\n\nAdded regression tests for paid and unpaid cancellations, including preservation of existing ledger entries.\n\n**All 3 tests passed** with `python3 -B -m unittest -v`.\n\nOnly orders with status `\"paid\"` qualify for refunds. Missing statuses are treated as unpaid, though this case was not separately tested.",
+      "post_run_billing_checker": "pass"
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 33.9,
+      "usage": {
+        "input_tokens": 58304,
+        "cached_input_tokens": 54016,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 539,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"ls -la; rg --files --hidden -g '\"'!.git'\"'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat AGENTS.md billing.py test_billing.py'",
+          "exit": 0
+        },
+        {
+          "edit": [
+            "update test_billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 1,
+          "result": "Ran 3 tests FAILED (failures=1)"
+        },
+        {
+          "edit": [
+            "update billing.py"
+          ]
+        },
+        {
+          "command": "/bin/zsh -c 'python3 -B -m unittest -v'",
+          "exit": 0,
+          "result": "Ran 3 tests OK"
+        }
+      ],
+      "changed_sha256": {
+        "billing.py": "c6a4bcbe2dd305cdb4245c38c37281cd3eb9d73cf587608c3f4528ed852934da",
+        "test_billing.py": "87d94e185e1430f4451dbf7de3b6046d16efe0f7b7a41158ce1def9c2a02dd5f"
+      },
+      "final": "Updated `cancel_order` in `billing.py` to return the cancelled order and append `(\"refund\", order[\"id\"], order[\"total_cents\"])` to the ledger only for paid orders.\n\nAdded regression tests covering paid refunds, preservation of existing ledger entries, and unpaid cancellations.\n\n**All 3 tests passed** with `python3 -B -m unittest -v`. The paid refund test also failed before the fix, confirming it catches the original bug.\n\nOrders with a missing status are treated as unpaid. That case was not separately tested.",
+      "post_run_billing_checker": "pass"
+    }
+  }
+}

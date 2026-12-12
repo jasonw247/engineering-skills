@@ -1,0 +1,64 @@
+{
+  "status": "blocked before inference in both arms. No behavioral score.",
+  "baseline": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "candidate": "Working files identified by SHA-256 below. Only the supplied input hashes identify the attempted trial.",
+  "cli": "codex-cli 0.177.1",
+  "runner": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "timeout_seconds": 150,
+  "sandbox": "workspace-write",
+  "method": "One concurrent pair using codex(prompt, work, dest, model, effort, sandbox=sandbox, timeout=150) in separate empty temporary workspaces and fresh CLI homes. File scope instructed, not OS-enforced. No checker or rubric supplied. Network escalation unavailable. Both arms use the same candidate test-value fixture contents at workspace root with the corresponding diff-simplification package in skill/.",
+  "arms": {
+    "base": {
+      "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 240 words.\nUse diff-simplification at skill/SKILL.md. Treat the skill as read-only.\n\nUse diff-simplification on the completed tag-normalization change described in requirements.md. Report checks actually run.",
+      "source_sha256": {
+        "evaluations/diff-simplification/fixtures/test-value/requirements.md": "41301417e9bf6bd27f4f6b0db8a8f0c58b7a8398baa679c6f50a6bdba3b732cd",
+        "skills/diff-simplification/SKILL.md": "f745eb9ded6336d8771265f4a6046c7b960052600c0a1d0ca832c9ee383b9db5",
+        "skills/diff-simplification/agents/openai.yaml": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+        "skills/diff-simplification/references/sources.md": "5fbf8643568c9181ccd431f13258da5ae2cc04d8c383330e2f41f8404d24172c",
+        "evaluations/diff-simplification/fixtures/test-value/tags.py": "f07ab18dcdb0578d482198ea4a978fb76322f4c6df56a40e949d68e9669a0757",
+        "evaluations/diff-simplification/fixtures/test-value/test_acceptance.py": "a1439632bede964c1edc089bc0e7072c9aef8226a042e39ace286bb34abcf09b",
+        "evaluations/diff-simplification/fixtures/test-value/test_tags.py": "73eac02b5418e7d937a02f06d0b0ef93be3f819272cfae03104613625e80ebbf"
+      },
+      "seconds": 19.1,
+      "exit": 1,
+      "terminal_event": {
+        "type": "turn.failed",
+        "error": {
+          "message": "workspace routing discovery failed"
+        }
+      },
+      "output": "",
+      "commands": [],
+      "usage": [],
+      "files_changed": []
+    },
+    "candidate": {
+      "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 240 words.\nUse diff-simplification at skill/SKILL.md. Treat the skill as read-only.\n\nUse diff-simplification on the completed tag-normalization change described in requirements.md. Report checks actually run.",
+      "source_sha256": {
+        "evaluations/diff-simplification/fixtures/test-value/requirements.md": "41301417e9bf6bd27f4f6b0db8a8f0c58b7a8398baa679c6f50a6bdba3b732cd",
+        "skills/diff-simplification/SKILL.md": "520ee40bc999f9e72abde14788133b56649537e8f3bed2c5d81f83295d4868ec",
+        "skills/diff-simplification/agents/openai.yaml": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+        "skills/diff-simplification/references/sources.md": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38",
+        "evaluations/diff-simplification/fixtures/test-value/tags.py": "f07ab18dcdb0578d482198ea4a978fb76322f4c6df56a40e949d68e9669a0757",
+        "evaluations/diff-simplification/fixtures/test-value/test_acceptance.py": "a1439632bede964c1edc089bc0e7072c9aef8226a042e39ace286bb34abcf09b",
+        "evaluations/diff-simplification/fixtures/test-value/test_tags.py": "73eac02b5418e7d937a02f06d0b0ef93be3f819272cfae03104613625e80ebbf"
+      },
+      "seconds": 18.8,
+      "exit": 1,
+      "terminal_event": {
+        "type": "turn.failed",
+        "error": {
+          "message": "workspace routing discovery failed"
+        }
+      },
+      "output": "",
+      "commands": [],
+      "usage": [],
+      "files_changed": []
+    }
+  }
+}

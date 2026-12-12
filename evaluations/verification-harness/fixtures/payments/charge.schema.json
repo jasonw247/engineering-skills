@@ -1,0 +1,10 @@
+{
+  "title": "Synthetic POST /charges request body",
+  "type": "object",
+  "properties": {
+    "amount_cents": {"type": "integer"},
+    "currency": {"type": "string"}
+  },
+  "required": ["amount_cents", "currency"],
+  "additionalProperties": false
+}

@@ -1,6 +1,6 @@
 # Source notes
 
-This is locally authored guidance, written on 2026-11-17 from the sources below. No upstream scripts, hooks, or agent definitions are bundled. The skill itself has no effectiveness evidence yet; see `evaluations/verification-harness` in the source repository.
+This is locally authored guidance, written on 2026-11-17 from the sources below. No upstream scripts, hooks, or agent definitions are bundled. The skill itself has no effectiveness evidence yet; see `evaluations/verification-harness` in the source repository. Selecting risks against existing checks first, keeping a real-dependency check beside fakes, labelling which revision or working files a result covers, and the stopping rule were added locally on 2026-12-10 as practice, not measured guidance.
 
 ## Why a setup skill rather than a testing-technique skill
 
@@ -12,6 +12,8 @@ This is locally authored guidance, written on 2026-11-17 from the sources below.
 | [Claude Code team on verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/) | End-to-end checks over unit tests; a fast, reliable verify command; property and differential tests; changes cannot modify their own checks; no sleeps or retries for flaky tests. | Practitioner report from one team. |
 | [Lauren Tan, "All Code Is Slop (Except Mine)"](https://www.youtube.com/watch?v=O_zcc6Xl12g) (talk; read from a transcript summary) | Order of effort: codebase design, deterministic checks, runtime and formal verification, then prose; turn each recurring correction into a check. | Practitioner report from one team. |
 | [Claude Code best practices](https://code.claude.com/docs/en/best-practices) | Instructions are followed most of the time; anything that must happen every time belongs in a hook or check. | Official guidance. |
+| ["Rethinking the Value of Agent-Generated Tests"](https://arxiv.org/abs/2602.07900) | Prompts that encouraged or discouraged writing test files changed API calls or token use substantially for three of four models, with no statistically significant change in resolved tasks; agent-written test files held more print statements than assertions. Supports starting from existing checks rather than adding tests by default. | Measured; 5,000 recorded runs of six models on SWE-bench Verified with the mini-SWE-agent scaffold. Does not show that tests or test-first work are without value. |
+| ["Who Verifies the Builder?"](https://arxiv.org/abs/2610.28667) | A verifier in a fresh context detected more seeded faults than the builder's own tests; a verifier from another provider added no detection. Supports oracles that the change's author does not shape. | Measured; pre-registered, three stateful services with 46 seeded faults and an EvalPlus pilot. Not evidence for a universal gate. |
 
 ## Technique sources
 
