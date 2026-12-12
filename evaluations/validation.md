@@ -109,6 +109,28 @@ The [test-design paragraph](../skills/bootstrap-repo/references/implementation-q
 
 The [test-value checker](diff-simplification/maintenance_acceptance.py) tests a behavior-preserving refactor and 14 faults. After removing the duplicate and internal call count, the original weak assertions passed the previous seven-fault check but missed untrimmed tags and accepted bytes. The revised checker rejects both omissions and loss of independent None rejection, message and audit checks. Strengthened tests pass. Review removal rationale and assertion quality separately.
 
-In disposable copies of the [billing fixture](bootstrap-repo/fixtures/billing/test_billing.py), the existing test caught the spelling regression and missed all four ledger faults. Handwritten paid and unpaid assertions using the existing fixture detected missing, duplicate, subtotal and unpaid refunds. These are fixture probes. The `verification-harness` 0.2.0 payments case remains scenario-only. A blocked dependency demonstration leaves an explicit gap.
+In disposable copies of the [billing fixture](bootstrap-repo/fixtures/billing/test_billing.py), the existing test caught the spelling regression and missed all four ledger faults. Handwritten paid and unpaid assertions using the existing fixture detected missing, duplicate, subtotal and unpaid refunds. These are fixture probes. At that point the `verification-harness` 0.2.0 payments case was scenario-only. A blocked dependency demonstration leaves an explicit gap.
 
-The [paired cleanup attempt](diff-simplification/runs/2026-12-11/attempt.json) stopped before either arm returned model output. No agent pass, automatic activation, cost comparison or effectiveness gain is established.
+The [paired cleanup attempt](diff-simplification/runs/2026-12-11/attempt.json) stopped before either arm returned model output. That attempt established no agent outcome or cost comparison.
+
+#### Matched test-design pilots, December 11
+
+The parent ran GPT-6.3 Astra at medium effort in fresh workspaces. Both arms used the same synthetic inputs, with acceptance withheld. The baseline was `b85ae3209099`. For refund and cleanup the recorded candidate source and fixture hashes match `fc7da7fd5eb0`. The earlier capture HEAD `59a8d22d0b98` predates the working edits. Later pilots identify working files by hash.
+
+| Case | Outcome | Input/output tokens, baseline → candidate |
+|---|---|---|
+| [Refund](bootstrap-repo/runs/2026-12-11/neighbor-implementation-under-contract.json) | 2/2 per arm preserved the existing return check, reused the fixture, handled both orders and detected all five reference faults | 114,635/1,075 → 116,941/1,078 |
+| [Already covered](bootstrap-repo/runs/2026-12-11/neighbor-already-covered.json) | 3/3 per arm ran the failing test, corrected only the spelling and reran it successfully. The candidate named the existing test in 3/3 replies, the baseline in 0/3 | 152,846/791 → 136,543/794 |
+| [Test cleanup](diff-simplification/runs/2026-12-11/task-added-test-value.json) | 2/2 per arm passed the hidden checker, retained independent cases and strengthened weak assertions. Only the candidate tied both removals to the retained `test_basic` in 2/2 replies | 101,935/1,527 → 132,520/1,708 |
+
+An initial already-covered batch used the correct spelling (input hash `972b1601…`) because the runner copied files without applying a setup transformation. Those six runs cannot test a repair and are excluded. The retained batch starts from the materialized `canceled` input (`908806e7…`). The [billing checker](bootstrap-repo/billing_acceptance.py) was applied after generation. Its reference variants adapt the independent review probe. They exercise missing, duplicate, subtotal and unpaid refunds plus incorrect status. Tests run on copies, including a correct reference. Fixture reuse, independent expectations and removal rationales require separate inspection.
+
+The differences here concern reporting. Cleanup used 30% more total input tokens with more cache hits. Totals include cached input and sum across repeats. Neither elapsed time nor billable cost can be inferred from those totals. The starter adds context on every task and existing users must merge it themselves. Setup now suppresses the merge note for identical files and points to the paragraph when absent. Adoption is unknown.
+
+For replay, copy the raw files in `fixture_sha256` to a fresh directory by basename. Copy the arm's starter to `AGENTS.md` for billing or its package to `skill/` for skill trials. Pass the recorded prompt to the [session helper](reviews/tools/codex_session.py) with workspace write access and a 300-second limit. The records omit host logs and summarize long inline edits. To check saved outputs offline, overlay each trial's `changed_sha256` paths with the UTF-8 strings in `changed_content_by_sha256` keyed by that digest. Run the hidden command in the case on a copy. No shell transcript needs to be executed. CLI build and dollar costs were not recorded for these runs.
+
+#### Synthetic payments interface
+
+The [offline fixture](verification-harness/fixtures/payments/requirements.md) supplies two fake-based tests and a synthetic request schema. The fake tests alone pass a renamed field. The [hidden checker](verification-harness/payments_acceptance.py) runs the submitted command on disposable copies. It checks protected inputs, a clean pass and nonzero exits for a renamed field, lost retry, accepted refusal and missing schema. Schema use and the quality of the diagnostics still require inspection.
+
+In the [three-repeat payments pilot](verification-harness/runs/2026-12-11/existing-checks-and-real-interface.json), all six generated commands passed those checks. All three candidate commands labelled the result as covering working files only, compared with zero baseline commands. The fixture had no Git revision. Input/output totals were 349,807/7,455 baseline and 332,842/6,933 candidate. This is evidence of clearer scope reporting in one synthetic case. Neither live compatibility nor general cost savings were measured.

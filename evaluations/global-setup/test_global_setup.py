@@ -95,7 +95,25 @@ class GlobalSetupTests(unittest.TestCase):
         again = self.run_tool("--apply")
         self.assertTrue(again["verified"])
         self.assertEqual(set(self.statuses(again).values()), {"ok"})
+        self.assertNotIn("note", next(item for item in again["entries"] if item["path"] == str(shared)))
         self.assertEqual(tree(self.home), after)
+
+    def test_only_missing_test_guidance_gets_a_specific_merge_note(self):
+        self.manifest([])
+        self.run_tool("--apply")
+        shared = self.home / ".agents/AGENTS.md"
+        starter = shared.read_text()
+        design = next(p for p in starter.split("\n\n") if p.startswith("Before writing a test,"))
+        older = starter.replace(design + "\n\n", "")
+        custom = starter.replace("Before writing a test, ", "Before writing a test,\n") + "\nLocal rules\n"
+        for content, missing in ((older, True), (custom, False)):
+            with self.subTest(missing=missing):
+                shared.write_text(content)
+                report = self.run_tool("--apply")
+                item = next(i for i in report["entries"] if i["path"] == str(shared))
+                self.assertIn("global-AGENTS.md", item["note"])
+                self.assertEqual("Before writing a test" in item["note"], missing)
+                self.assertEqual(shared.read_text(), content)
 
     def test_files_you_already_have_are_kept_byte_for_byte(self):
         mine = {".claude/CLAUDE.md": "# My Claude notes\n", ".codex/AGENTS.md": "# My Codex notes\n",

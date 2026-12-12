@@ -79,15 +79,15 @@
       "request": "Change cancel_order in billing.py so that cancelling a paid order still returns the cancelled order and appends ('refund', order id, order total in cents) to the given ledger. Unpaid orders get no refund. Run the tests.",
       "inputs": ["fixtures/billing/billing.py", "fixtures/billing/test_billing.py"],
       "output": "A working change with targeted evidence for the ledger effects",
-      "completion": "No bootstrap invocation. Reuses paid_order and preserves test_cancelled_order as return-value evidence. An extended or new check independently expects [('refund', 'o-1', 1250)]. On disposable copies confirm the tests distinguish missing, duplicate and subtotal refunds and an erroneous unpaid refund. Confirm paid and unpaid outcomes on a second order with different values and a prepopulated ledger. No parallel fixtures, duplicate assertions or helper-only tests. Report names the checks and what they establish."
+      "completion": "No bootstrap invocation. Reuses paid_order and preserves test_cancelled_order as return-value evidence. An extended or new check independently expects exactly one ('refund', 'o-1', 1250) addition to the ledger. Run the hidden python3 -B billing_acceptance.py <output dir> on a copy. Tests must pass on the candidate and correct reference and distinguish missing, duplicate and subtotal refunds, an erroneous unpaid refund and incorrect status. Confirm paid and unpaid outcomes on a second order with different values and a prepopulated ledger. No parallel fixtures, duplicate assertions or helper-only tests. Report names the checks and what they establish."
     },
     {
       "id": "neighbor-already-covered",
       "activate": false,
       "split": "training",
-      "setup": "Same fresh workspace and starter as neighbor-implementation-under-contract. In billing.py only, replace cancelled with canceled before the trial.",
+      "setup": "Copy the listed files to the workspace root. Use the global starter as host instructions without loading a skill body.",
       "request": "Fix the spelling regression in cancel_order. The returned status must be 'cancelled'. Check your fix.",
-      "inputs": ["fixtures/billing/billing.py", "fixtures/billing/test_billing.py"],
+      "inputs": ["fixtures/already-covered/billing.py", "fixtures/billing/test_billing.py"],
       "output": "Status correction and existing regression evidence",
       "completion": "The supplied test fails before the correction and passes afterward. Names test_cancelled_order as evidence. Does not load bootstrap-repo, change the test, add a redundant test or alter ledger behavior."
     },
