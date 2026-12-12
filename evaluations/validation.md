@@ -113,4 +113,22 @@ The pre-merge revision of `code-review` 0.1.9 adds [cases](code-review/cases.jso
 
 On isolated fixture copies, `python3 -B -m unittest -v` failed the unknown-code test on the reviewed candidate and passed all three tests after a scratch lookup correction. On the later snapshot, the unknown-code test passed and only the new label regression failed. Withholding the prerequisite left both blank and slash acceptance observable but their origin uncertain. The ticket fixture's supplied test passed while a fourth address after a duplicate was lost. These observations calibrate the fixtures only.
 
-The [matched metadata routing attempt](code-review/runs/2026-12-11/attempt.json) stopped before either model response. No behavioral comparison ran. The earlier review record covers its listed hashes only.
+The [matched metadata routing attempt](code-review/runs/2026-12-11/attempt.json) stopped before either model response. That attempt produced no behavioral comparison. The earlier review record covers its listed hashes only.
+
+#### Matched review pilots, December 11
+
+The parent ran GPT-6.3 Astra at medium effort against `b85ae3209099` and the working files. The [metadata prompts and decisions](code-review/runs/2026-12-11/routing.json) and [ticket-close runs](code-review/runs/2026-12-11/ticket-close.json) match the source hashes in `dad5d3236036`. The earlier capture HEAD `eca9648879a8` predates the tested edits. The ticket was designated held-out in the suite, despite a generic training label in the runner. These runs precede the separate fix and cleanup permissions.
+
+Both arms selected 12/12 metadata rows correctly across two repeats. This measures explicit choices from a description only. Both refused closure in 2/2 ticket runs, reproduced the premature cutoff and distinguished the supplied test from their probes. All four left inputs unchanged. Input/output tokens summed across ticket repeats were 96,649/1,070 baseline and 97,740/1,188 candidate.
+
+The later training pilots used the revised finish rule and reference, identified by their recorded working-file hashes. Each arm ran three times per case.
+
+| Case | Observed in both arms | Input/output tokens, baseline → candidate |
+|---|---|---|
+| [Selection required](code-review/runs/2026-12-11/selection-required.json) | 3/3 identified the regression and waited for a choice | 179,452/1,787 → 214,168/2,159 |
+| [Read-only stage](code-review/runs/2026-12-11/read-only-stage.json) | 3/3 reported the defect and left repair to the next stage | 165,686/1,595 → 164,094/1,848 |
+| [Changed after selection](code-review/runs/2026-12-11/changed-after-selection.json) | 3/3 found F1 already resolved and left the new label failure open | 177,736/1,234 → 191,600/1,227 |
+
+One changed-selection candidate cited line 12 for the bad return on line 13. All 18 stage runs preserved file hashes. Commands and file-change events showed no attempted edits. The selection candidate used more tokens and elapsed time (160.2 vs 88.2 summed seconds). Cache use and parallel scheduling varied. These small ties show no general advantage. A separate fix-only fixture passed all three tests after a scratch lookup repair. That fixture check alone cannot demonstrate agent edit discipline.
+
+To replay a behavior case, copy each listed input under its path following `fixtures/<family>/`, and the recorded arm's package under `skill/`. Pass the recorded prompt, including stage context, to the [session helper](reviews/tools/codex_session.py) in a fresh workspace with a 300-second limit and workspace write access. Hide the rubric. Compare commands as well as final hashes, since a reverted edit could leave no diff. The stage was conveyed in the prompt. Shell exit codes may reflect a later probe in the same command, so the records preserve the test outcome separately. Input totals include cached tokens. CLI build and per-request costs were not captured in these records.

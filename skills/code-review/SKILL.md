@@ -60,6 +60,8 @@ Re-check earlier rebuttals against the repaired code: fixing one defect can make
 
 For a request combining assessment with selective fixes or cleanup, read [assess then improve](references/assess-then-improve.md). The protocol preserves existing authorization; it does not add a mandatory human approval or independent-review round.
 
-A read-only stage forbids edits even when the overall task authorizes repairs. Otherwise leave files untouched unless fixes or cleanup are authorized, and wait for any requested selection before editing. State the scope reviewed and the checks performed, where the requested format allows. When edits are authorized, fix confirmed issues and apply clearly behavior-preserving cleanup only within the authorized scope, preserve public contracts and unrelated hunks, run relevant repository checks, and summarize the changes and results. Do not launch other agents, choose model families, or impose a multi-reviewer workflow from this skill.
+Leave files untouched unless this stage permits edits. A read-only stage overrides broader repair permission. Wait for any requested selection before editing. When fixes are authorized, edit only confirmed issues within scope. Apply clearly behavior-preserving cleanup only when cleanup is authorized within that scope.
+
+State the scope reviewed and the checks performed where the requested format allows. After edits, verify that public contracts and unrelated hunks are preserved, run relevant repository checks, and summarize the changes and results. Do not launch other agents, choose model families, or impose a multi-reviewer workflow from this skill.
 
 For provenance questions only, see [sources](references/sources.md).
