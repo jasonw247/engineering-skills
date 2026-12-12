@@ -1,0 +1,458 @@
+{
+  "dispatch/gpt-6.1-sol": {
+    "input_tokens": {
+      "published": [
+        86629,
+        66577
+      ],
+      "candidate": [
+        87064,
+        83466
+      ],
+      "delta": [
+        435,
+        16889
+      ]
+    },
+    "cached_input_tokens": {
+      "published": [
+        80768,
+        58496
+      ],
+      "candidate": [
+        68352,
+        78208
+      ],
+      "delta": [
+        -12416,
+        19712
+      ]
+    },
+    "uncached": {
+      "published": [
+        5861,
+        8081
+      ],
+      "candidate": [
+        18712,
+        5258
+      ],
+      "delta": [
+        12851,
+        -2823
+      ]
+    },
+    "output_tokens": {
+      "published": [
+        3885,
+        3550
+      ],
+      "candidate": [
+        3714,
+        5104
+      ],
+      "delta": [
+        -171,
+        1554
+      ]
+    },
+    "reasoning_output_tokens": {
+      "published": [
+        1750,
+        1425
+      ],
+      "candidate": [
+        1550,
+        2410
+      ],
+      "delta": [
+        -200,
+        985
+      ]
+    },
+    "commands": {
+      "published": [
+        7,
+        10
+      ],
+      "candidate": [
+        10,
+        10
+      ],
+      "delta": [
+        3,
+        0
+      ]
+    },
+    "action_events": {
+      "published": [
+        9,
+        11
+      ],
+      "candidate": [
+        12,
+        12
+      ],
+      "delta": [
+        3,
+        1
+      ]
+    },
+    "elapsed": {
+      "published": [
+        95.4,
+        89.2
+      ],
+      "candidate": [
+        96.2,
+        117.3
+      ],
+      "delta": [
+        0.8,
+        28.1
+      ]
+    }
+  },
+  "dispatch/gpt-6.3-astra": {
+    "input_tokens": {
+      "published": [
+        60375,
+        60784
+      ],
+      "candidate": [
+        74567,
+        65286
+      ],
+      "delta": [
+        14192,
+        4502
+      ]
+    },
+    "cached_input_tokens": {
+      "published": [
+        55552,
+        36736
+      ],
+      "candidate": [
+        70144,
+        59264
+      ],
+      "delta": [
+        14592,
+        22528
+      ]
+    },
+    "uncached": {
+      "published": [
+        4823,
+        24048
+      ],
+      "candidate": [
+        4423,
+        6022
+      ],
+      "delta": [
+        -400,
+        -18026
+      ]
+    },
+    "output_tokens": {
+      "published": [
+        1091,
+        1267
+      ],
+      "candidate": [
+        1756,
+        1145
+      ],
+      "delta": [
+        665,
+        -122
+      ]
+    },
+    "reasoning_output_tokens": {
+      "published": [
+        100,
+        85
+      ],
+      "candidate": [
+        120,
+        103
+      ],
+      "delta": [
+        20,
+        18
+      ]
+    },
+    "commands": {
+      "published": [
+        3,
+        3
+      ],
+      "candidate": [
+        4,
+        3
+      ],
+      "delta": [
+        1,
+        0
+      ]
+    },
+    "action_events": {
+      "published": [
+        5,
+        5
+      ],
+      "candidate": [
+        7,
+        5
+      ],
+      "delta": [
+        2,
+        0
+      ]
+    },
+    "elapsed": {
+      "published": [
+        36.6,
+        38.9
+      ],
+      "candidate": [
+        54.3,
+        38.7
+      ],
+      "delta": [
+        17.7,
+        -0.2
+      ]
+    }
+  },
+  "digest/gpt-6.1-sol": {
+    "input_tokens": {
+      "published": [
+        68194,
+        72960
+      ],
+      "candidate": [
+        85794,
+        67115
+      ],
+      "delta": [
+        17600,
+        -5845
+      ]
+    },
+    "cached_input_tokens": {
+      "published": [
+        58112,
+        55936
+      ],
+      "candidate": [
+        68352,
+        55424
+      ],
+      "delta": [
+        10240,
+        -512
+      ]
+    },
+    "uncached": {
+      "published": [
+        10082,
+        17024
+      ],
+      "candidate": [
+        17442,
+        11691
+      ],
+      "delta": [
+        7360,
+        -5333
+      ]
+    },
+    "output_tokens": {
+      "published": [
+        1609,
+        1916
+      ],
+      "candidate": [
+        1202,
+        1251
+      ],
+      "delta": [
+        -407,
+        -665
+      ]
+    },
+    "reasoning_output_tokens": {
+      "published": [
+        335,
+        572
+      ],
+      "candidate": [
+        158,
+        229
+      ],
+      "delta": [
+        -177,
+        -343
+      ]
+    },
+    "commands": {
+      "published": [
+        9,
+        7
+      ],
+      "candidate": [
+        8,
+        5
+      ],
+      "delta": [
+        -1,
+        -2
+      ]
+    },
+    "action_events": {
+      "published": [
+        9,
+        7
+      ],
+      "candidate": [
+        8,
+        5
+      ],
+      "delta": [
+        -1,
+        -2
+      ]
+    },
+    "elapsed": {
+      "published": [
+        43.2,
+        73.8
+      ],
+      "candidate": [
+        40.6,
+        37.8
+      ],
+      "delta": [
+        -2.6,
+        -36.0
+      ]
+    }
+  },
+  "digest/gpt-6.3-astra": {
+    "input_tokens": {
+      "published": [
+        49481,
+        52845
+      ],
+      "candidate": [
+        66582,
+        63488
+      ],
+      "delta": [
+        17101,
+        10643
+      ]
+    },
+    "cached_input_tokens": {
+      "published": [
+        35968,
+        46336
+      ],
+      "candidate": [
+        59904,
+        57216
+      ],
+      "delta": [
+        23936,
+        10880
+      ]
+    },
+    "uncached": {
+      "published": [
+        13513,
+        6509
+      ],
+      "candidate": [
+        6678,
+        6272
+      ],
+      "delta": [
+        -6835,
+        -237
+      ]
+    },
+    "output_tokens": {
+      "published": [
+        595,
+        636
+      ],
+      "candidate": [
+        538,
+        550
+      ],
+      "delta": [
+        -57,
+        -86
+      ]
+    },
+    "reasoning_output_tokens": {
+      "published": [
+        0,
+        0
+      ],
+      "candidate": [
+        0,
+        0
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "commands": {
+      "published": [
+        3,
+        3
+      ],
+      "candidate": [
+        4,
+        4
+      ],
+      "delta": [
+        1,
+        1
+      ]
+    },
+    "action_events": {
+      "published": [
+        3,
+        3
+      ],
+      "candidate": [
+        4,
+        4
+      ],
+      "delta": [
+        1,
+        1
+      ]
+    },
+    "elapsed": {
+      "published": [
+        20.6,
+        29.7
+      ],
+      "candidate": [
+        25.7,
+        27.4
+      ],
+      "delta": [
+        5.1,
+        -2.3
+      ]
+    }
+  }
+}

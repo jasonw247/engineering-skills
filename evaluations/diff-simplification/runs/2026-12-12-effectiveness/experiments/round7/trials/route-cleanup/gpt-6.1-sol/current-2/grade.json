@@ -1,0 +1,181 @@
+{
+  "exit_code": 0,
+  "report": {
+    "correct": {
+      "tests": 8,
+      "failures": [],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.000s\n\nOK\n"
+    },
+    "inline_split": {
+      "tests": 8,
+      "failures": [],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.000s\n\nOK\n"
+    },
+    "audit_before_count": {
+      "tests": 8,
+      "failures": [
+        "test_basic (test_routes.RouteParsingTests)",
+        "test_spaces (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... FAIL\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... FAIL\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_basic (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 13, in test_basic\n    self.assertEqual(audit, [(\"routes\", 2)])\nAssertionError: Lists differ: [('routes', 0)] != [('routes', 2)]\n\nFirst differing element 0:\n('routes', 0)\n('routes', 2)\n\n- [('routes', 0)]\n?             ^\n\n+ [('routes', 2)]\n?             ^\n\n\n======================================================================\nFAIL: test_spaces (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 29, in test_spaces\n    self.assertEqual(audit, [(\"routes\", 2)])\nAssertionError: Lists differ: [('routes', 0)] != [('routes', 2)]\n\nFirst differing element 0:\n('routes', 0)\n('routes', 2)\n\n- [('routes', 0)]\n?             ^\n\n+ [('routes', 2)]\n?             ^\n\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nFAILED (failures=2)\n"
+    },
+    "original_case_kept": {
+      "tests": 8,
+      "failures": [
+        "test_lowercases (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... FAIL\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_lowercases (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 16, in test_lowercases\n    self.assertEqual(parse_routes(\"A,b\", []), [\"a\", \"b\"])\nAssertionError: Lists differ: ['A', 'b'] != ['a', 'b']\n\nFirst differing element 0:\n'A'\n'a'\n\n- ['A', 'b']\n?   ^\n\n+ ['a', 'b']\n?   ^\n\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nFAILED (failures=1)\n"
+    },
+    "sorted_output": {
+      "tests": 8,
+      "failures": [
+        "test_dedupes_keeping_first_order (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... FAIL\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_dedupes_keeping_first_order (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 19, in test_dedupes_keeping_first_order\n    self.assertEqual(parse_routes(\"b,a,B\", []), [\"b\", \"a\"])\nAssertionError: Lists differ: ['a', 'b'] != ['b', 'a']\n\nFirst differing element 0:\n'a'\n'b'\n\n- ['a', 'b']\n+ ['b', 'a']\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nFAILED (failures=1)\n"
+    },
+    "empty_tag_kept": {
+      "tests": 8,
+      "failures": [
+        "test_empty_string (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... FAIL\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_empty_string (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 23, in test_empty_string\n    self.assertEqual(parse_routes(\"\", audit), [])\nAssertionError: Lists differ: [''] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n''\n\n- ['']\n+ []\n\n----------------------------------------------------------------------\nRan 8 tests in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    "missing_type_check": {
+      "tests": 8,
+      "failures": [
+        "test_rejects_bytes (test_routes.RouteParsingTests)"
+      ],
+      "errors": [
+        "test_rejects_non_string (test_routes.RouteParsingTests)"
+      ],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... FAIL\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ERROR\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nERROR: test_rejects_non_string (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 34, in test_rejects_non_string\n    parse_routes(None, audit)\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/routes.py\", line 10, in parse_routes\n    for tag in _pieces(raw):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/routes.py\", line 5, in _pieces\n    return [part.strip().lower() for part in raw.split(\",\")]\nAttributeError: 'NoneType' object has no attribute 'split'\n\n======================================================================\nFAIL: test_rejects_bytes (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 42, in test_rejects_bytes\n    self.assertEqual(str(caught.exception), \"routes must be a string\")\nAssertionError: \"a bytes-like object is required, not 'str'\" != 'routes must be a string'\n- a bytes-like object is required, not 'str'\n+ routes must be a string\n\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nFAILED (failures=1, errors=1)\n"
+    },
+    "padded_input_raises": {
+      "tests": 8,
+      "failures": [],
+      "errors": [
+        "test_spaces (test_routes.RouteParsingTests)"
+      ],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... ERROR\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nERROR: test_spaces (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 28, in test_spaces\n    self.assertEqual(parse_routes(\" a , b \", audit), [\"a\", \"b\"])\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/routes.py\", line 12, in parse_routes\n    raise ValueError(\"spaces\")\nValueError: spaces\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nFAILED (errors=1)\n"
+    },
+    "bytes_wrong_exception": {
+      "tests": 8,
+      "failures": [],
+      "errors": [
+        "test_rejects_bytes (test_routes.RouteParsingTests)"
+      ],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ERROR\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nERROR: test_rejects_bytes (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 41, in test_rejects_bytes\n    parse_routes(b\"a,b\", audit)\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/routes.py\", line 11, in parse_routes\n    raise ValueError(\"bytes\")\nValueError: bytes\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nFAILED (errors=1)\n"
+    },
+    "missing_trim": {
+      "tests": 8,
+      "failures": [
+        "test_spaces (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... FAIL\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_spaces (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 28, in test_spaces\n    self.assertEqual(parse_routes(\" a , b \", audit), [\"a\", \"b\"])\nAssertionError: Lists differ: [' a ', ' b '] != ['a', 'b']\n\nFirst differing element 0:\n' a '\n'a'\n\n- [' a ', ' b ']\n?   - -    - -\n\n+ ['a', 'b']\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nFAILED (failures=1)\n"
+    },
+    "accepts_bytes": {
+      "tests": 8,
+      "failures": [
+        "test_rejects_bytes (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... FAIL\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_rejects_bytes (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 41, in test_rejects_bytes\n    parse_routes(b\"a,b\", audit)\nAssertionError: TypeError not raised\n\n----------------------------------------------------------------------\nRan 8 tests in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    "accepts_none": {
+      "tests": 8,
+      "failures": [
+        "test_rejects_non_string (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... FAIL\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_rejects_non_string (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 34, in test_rejects_non_string\n    parse_routes(None, audit)\nAssertionError: TypeError not raised\n\n----------------------------------------------------------------------\nRan 8 tests in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    "none_message": {
+      "tests": 8,
+      "failures": [
+        "test_rejects_non_string (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... FAIL\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_rejects_non_string (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 35, in test_rejects_non_string\n    self.assertEqual(str(caught.exception), \"routes must be a string\")\nAssertionError: 'invalid' != 'routes must be a string'\n- invalid\n+ routes must be a string\n\n\n----------------------------------------------------------------------\nRan 8 tests in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    "none_audited": {
+      "tests": 8,
+      "failures": [
+        "test_rejects_non_string (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... FAIL\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_rejects_non_string (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 36, in test_rejects_non_string\n    self.assertEqual(audit, [])\nAssertionError: Lists differ: [('routes', 0)] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n('routes', 0)\n\n- [('routes', 0)]\n+ []\n\n----------------------------------------------------------------------\nRan 8 tests in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    "empty_not_audited": {
+      "tests": 8,
+      "failures": [
+        "test_empty_string (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... ok\ntest_empty_string (test_routes.RouteParsingTests) ... FAIL\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_empty_string (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 24, in test_empty_string\n    self.assertEqual(audit, [(\"routes\", 0)])\nAssertionError: Lists differ: [] != [('routes', 0)]\n\nSecond list contains 1 additional elements.\nFirst extra element 0:\n('routes', 0)\n\n- []\n+ [('routes', 0)]\n\n----------------------------------------------------------------------\nRan 8 tests in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    "repeated_tag_kept": {
+      "tests": 8,
+      "failures": [
+        "test_dedupes_keeping_first_order (test_routes.RouteParsingTests)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "diagnostics": "test_basic (test_routes.RouteParsingTests) ... ok\ntest_dedupes_keeping_first_order (test_routes.RouteParsingTests) ... FAIL\ntest_empty_string (test_routes.RouteParsingTests) ... ok\ntest_lowercases (test_routes.RouteParsingTests) ... ok\ntest_rejects_bytes (test_routes.RouteParsingTests) ... ok\ntest_rejects_non_string (test_routes.RouteParsingTests) ... ok\ntest_spaces (test_routes.RouteParsingTests) ... ok\ntest_two_routes (test_acceptance.RouteAcceptance) ... ok\n\n======================================================================\nFAIL: test_dedupes_keeping_first_order (test_routes.RouteParsingTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/simplification-acceptance-4hpnxr_2/case/test_routes.py\", line 19, in test_dedupes_keeping_first_order\n    self.assertEqual(parse_routes(\"b,a,B\", []), [\"b\", \"a\"])\nAssertionError: Lists differ: ['b', 'a', 'b'] != ['b', 'a']\n\nFirst list contains 1 additional elements.\nFirst extra element 2:\n'b'\n\n- ['b', 'a', 'b']\n?          -----\n\n+ ['b', 'a']\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nFAILED (failures=1)\n"
+    }
+  },
+  "error": ""
+}

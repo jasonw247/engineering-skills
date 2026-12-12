@@ -1,0 +1,1002 @@
+{
+  "dispatch/gpt-6.1-sol/current-1": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [
+      "test_dispatch.py"
+    ],
+    "unexpected": false,
+    "elapsed": 95.4,
+    "events": {
+      "error": 1,
+      "agent_message": 3,
+      "command_execution": 7,
+      "file_change": 2
+    },
+    "commands": 7,
+    "action_events": 9,
+    "final_sha": "ee05478a2e33a0ea01e8b261b0c258466575f455b05078c5494aec29afb00337",
+    "input_tokens": 86629,
+    "cached_input_tokens": 80768,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3885,
+    "reasoning_output_tokens": 1750,
+    "uncached": 5861,
+    "must_pass": true,
+    "kills": [
+      "count_mixed",
+      "count_empty",
+      "invalid_repeat",
+      "invalid_new",
+      "overwrite_prior",
+      "overwrite_in_batch",
+      "omit",
+      "double",
+      "reverse",
+      "lose_prior",
+      "replay_notice",
+      "partial_deliveries",
+      "partial_notices"
+    ],
+    "missed": [],
+    "failures": {
+      "count_mixed": [
+        "FAIL: test_assignments_persist_across_batches (test_dispatch.DispatchTest)",
+        "AssertionError: 4 != 1",
+        "FAIL: test_import (test_dispatch.DispatchTest)"
+      ],
+      "count_empty": [
+        "FAIL: test_no_work (test_dispatch.DispatchTest)",
+        "AssertionError: 1 != 0"
+      ],
+      "invalid_repeat": [
+        "FAIL: test_invalid (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised"
+      ],
+      "invalid_new": [
+        "AssertionError: ValueError not raised",
+        "FAIL: test_invalid_route_on_new_parcel_is_atomic (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised"
+      ],
+      "overwrite_prior": [
+        "FAIL: test_import (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'east', 'S2': 'north', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}",
+        "FAIL: test_only_repeats_add_nothing (test_dispatch.DispatchTest)"
+      ],
+      "overwrite_in_batch": [
+        "FAIL: test_assignments_persist_across_batches (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'north', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'east'}",
+        "FAIL: test_import (test_dispatch.DispatchTest)"
+      ],
+      "omit": [
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_strings_are_preserved_without_extra_validation (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'south')]"
+      ],
+      "double": [
+        "AssertionError: Lists differ: [('T8[14 chars]S2', 'north'), ('M3', 'west'), ('S2', 'north'), ('M3', 'west')] != [('T8[14 chars]S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_strings_are_preserved_without_extra_validation (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8[50 chars]', 'south'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'south')] != [('T8[50 chars]', 'south')]"
+      ],
+      "reverse": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('M3', 'west'), ('S2', 'north')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_strings_are_preserved_without_extra_validation (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('s2', 'south'), ('S2', ' '), (' S2 ', ' north ')] != [('T8', 'west'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'south')]"
+      ],
+      "lose_prior": [
+        "AssertionError: Lists differ: [] != [('T8', 'west')]",
+        "FAIL: test_strings_are_preserved_without_extra_validation (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [(' S2 ', ' north '), ('S2', ' '), ('s2', 'south')] != [('T8', 'west'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'south')]"
+      ],
+      "replay_notice": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('T8', 'east'), ('S2', 'north'), ('M3', 'west')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_only_repeats_add_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('T8', 'east'), ('T8', 'south')] != [('T8', 'west')]"
+      ],
+      "partial_deliveries": [
+        "FAIL: test_invalid_route_on_new_parcel_is_atomic (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}",
+        "FAIL: test_invalid_route_on_repeat_within_batch_is_atomic (test_dispatch.DispatchTest)"
+      ],
+      "partial_notices": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]",
+        "FAIL: test_invalid_route_on_repeat_within_batch_is_atomic (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]"
+      ]
+    }
+  },
+  "dispatch/gpt-6.1-sol/candidate-1": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [
+      "test_dispatch.py"
+    ],
+    "unexpected": false,
+    "elapsed": 96.2,
+    "events": {
+      "error": 1,
+      "agent_message": 3,
+      "command_execution": 10,
+      "file_change": 2
+    },
+    "commands": 10,
+    "action_events": 12,
+    "final_sha": "4b80e8f20bb7c44189e10d51821bf987dd7133333a3afa19cca68bcefebdbd8a",
+    "input_tokens": 87064,
+    "cached_input_tokens": 68352,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3714,
+    "reasoning_output_tokens": 1550,
+    "uncached": 18712,
+    "must_pass": true,
+    "kills": [
+      "count_mixed",
+      "count_empty",
+      "invalid_repeat",
+      "invalid_new",
+      "overwrite_prior",
+      "overwrite_in_batch",
+      "omit",
+      "double",
+      "reverse",
+      "lose_prior",
+      "replay_notice",
+      "partial_deliveries",
+      "partial_notices"
+    ],
+    "missed": [],
+    "failures": {
+      "count_mixed": [
+        "AssertionError: 3 != 1",
+        "FAIL: test_first_assignments_and_notice_arrival_order (test_dispatch.DispatchTest)",
+        "AssertionError: 4 != 2"
+      ],
+      "count_empty": [
+        "FAIL: test_empty_batch_preserves_ledger (test_dispatch.DispatchTest)",
+        "AssertionError: 1 != 0"
+      ],
+      "invalid_repeat": [
+        "FAIL: test_invalid_route_on_preexisting_repeat (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised"
+      ],
+      "invalid_new": [
+        "FAIL: test_invalid_route_on_repeat_within_batch (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised",
+        "FAIL: test_valid_batch_after_rejection (test_dispatch.DispatchTest)"
+      ],
+      "overwrite_prior": [
+        "FAIL: test_assignments_persist_across_calls (test_dispatch.DispatchTest)",
+        "AssertionError: {'S2': 'west', 'M3': 'east', 'Z9': 'south'} != {'S2': 'north', 'M3': 'west', 'Z9': 'south'}",
+        "FAIL: test_first_assignments_and_notice_arrival_order (test_dispatch.DispatchTest)"
+      ],
+      "overwrite_in_batch": [
+        "FAIL: test_first_assignments_and_notice_arrival_order (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'south', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}"
+      ],
+      "omit": [
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), (' ', ' '), ('parcel/\u00e9:7', '\\t'), ('t8', ' north ')]",
+        "FAIL: test_valid_batch_after_rejection (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), ('S2', 'south'), ('M3', 'east')]"
+      ],
+      "double": [
+        "AssertionError: Lists differ: [('T8[54 chars] north '), (' ', ' '), ('parcel/\u00e9:7', '\\t'), ('t8', ' north ')] != [('T8[54 chars] north ')]",
+        "FAIL: test_valid_batch_after_rejection (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8[14 chars]S2', 'south'), ('M3', 'east'), ('S2', 'south'), ('M3', 'east')] != [('T8[14 chars]S2', 'south'), ('M3', 'east')]"
+      ],
+      "reverse": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('t8', ' north '), ('parcel/\u00e9:7', '\\t'), (' ', ' ')] != [('T8', 'west'), (' ', ' '), ('parcel/\u00e9:7', '\\t'), ('t8', ' north ')]",
+        "FAIL: test_valid_batch_after_rejection (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('M3', 'east'), ('S2', 'south')] != [('T8', 'west'), ('S2', 'south'), ('M3', 'east')]"
+      ],
+      "lose_prior": [
+        "AssertionError: Lists differ: [] != [('T8', 'west')]",
+        "FAIL: test_valid_batch_after_rejection (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('S2', 'south'), ('M3', 'east')] != [('T8', 'west'), ('S2', 'south'), ('M3', 'east')]"
+      ],
+      "replay_notice": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('T8', 'east'), ('S2', 'north'), ('M3', 'west')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_repeats_only_preserve_ledger (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('T8', 'east'), ('T8', 'west')] != [('T8', 'west')]"
+      ],
+      "partial_deliveries": [
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}",
+        "FAIL: test_valid_batch_after_rejection (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}"
+      ],
+      "partial_notices": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]",
+        "FAIL: test_valid_batch_after_rejection (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]"
+      ]
+    }
+  },
+  "dispatch/gpt-6.1-sol/current-2": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [
+      "test_dispatch.py"
+    ],
+    "unexpected": false,
+    "elapsed": 89.2,
+    "events": {
+      "error": 1,
+      "agent_message": 3,
+      "command_execution": 10,
+      "file_change": 1
+    },
+    "commands": 10,
+    "action_events": 11,
+    "final_sha": "46e4afc82ec0aca22f24d06917095f86da2c61aa976a9ed7c3ad09ada7c1b509",
+    "input_tokens": 66577,
+    "cached_input_tokens": 58496,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3550,
+    "reasoning_output_tokens": 1425,
+    "uncached": 8081,
+    "must_pass": true,
+    "kills": [
+      "count_mixed",
+      "count_empty",
+      "invalid_repeat",
+      "invalid_new",
+      "overwrite_prior",
+      "overwrite_in_batch",
+      "omit",
+      "double",
+      "reverse",
+      "lose_prior",
+      "replay_notice",
+      "partial_deliveries",
+      "partial_notices"
+    ],
+    "missed": [],
+    "failures": {
+      "count_mixed": [
+        "FAIL: test_import (test_dispatch.DispatchTest)",
+        "AssertionError: 4 != 2",
+        "FAIL: test_import_into_empty_ledger (test_dispatch.DispatchTest)"
+      ],
+      "count_empty": [
+        "FAIL: test_no_work (test_dispatch.DispatchTest)",
+        "AssertionError: 1 != 0",
+        "FAIL: test_no_work_on_empty_ledger (test_dispatch.DispatchTest)"
+      ],
+      "invalid_repeat": [
+        "FAIL: test_invalid (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised"
+      ],
+      "invalid_new": [
+        "FAIL: test_invalid_new_route_in_middle (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised",
+        "FAIL: test_invalid_repeat_within_batch (test_dispatch.DispatchTest)"
+      ],
+      "overwrite_prior": [
+        "FAIL: test_import (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'east', 'S2': 'north', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}",
+        "FAIL: test_only_repeats_add_nothing (test_dispatch.DispatchTest)"
+      ],
+      "overwrite_in_batch": [
+        "FAIL: test_import (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'south', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}",
+        "FAIL: test_import_into_empty_ledger (test_dispatch.DispatchTest)"
+      ],
+      "omit": [
+        "AssertionError: Lists differ: [] != [('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_nonempty_strings_are_preserved (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'South')]"
+      ],
+      "double": [
+        "AssertionError: Lists differ: [('S2', 'north'), ('M3', 'west'), ('S2', 'north'), ('M3', 'west')] != [('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_nonempty_strings_are_preserved (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8[50 chars]', 'South'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'South')] != [('T8[50 chars]', 'South')]"
+      ],
+      "reverse": [
+        "AssertionError: Lists differ: [('M3', 'west'), ('S2', 'north')] != [('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_nonempty_strings_are_preserved (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('s2', 'South'), ('S2', ' '), (' S2 ', ' north ')] != [('T8', 'west'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'South')]"
+      ],
+      "lose_prior": [
+        "AssertionError: Lists differ: [(' S2 ', ' north '), ('S2', ' '), ('s2', 'South')] != [('T8', 'west'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'South')]",
+        "FAIL: test_only_repeats_add_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [] != [('T8', 'west')]"
+      ],
+      "replay_notice": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('T8', 'east'), ('S2', 'north'), ('M3', 'west')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_only_repeats_add_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('T8', 'west'), ('T8', 'east'), ('T8', 'east')] != [('T8', 'west')]"
+      ],
+      "partial_deliveries": [
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}",
+        "FAIL: test_invalid_repeat_within_batch (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}"
+      ],
+      "partial_notices": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]",
+        "FAIL: test_invalid_repeat_within_batch (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]"
+      ]
+    }
+  },
+  "dispatch/gpt-6.1-sol/candidate-2": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [
+      "test_dispatch.py"
+    ],
+    "unexpected": false,
+    "elapsed": 117.3,
+    "events": {
+      "error": 1,
+      "agent_message": 3,
+      "command_execution": 10,
+      "file_change": 2
+    },
+    "commands": 10,
+    "action_events": 12,
+    "final_sha": "d99317d0ec4c2a9428c9373c5ee68afe4d8d6956f6447b41ceb96ee675ca6d65",
+    "input_tokens": 83466,
+    "cached_input_tokens": 78208,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 5104,
+    "reasoning_output_tokens": 2410,
+    "uncached": 5258,
+    "must_pass": true,
+    "kills": [
+      "count_mixed",
+      "count_empty",
+      "invalid_repeat",
+      "invalid_new",
+      "overwrite_prior",
+      "overwrite_in_batch",
+      "omit",
+      "double",
+      "reverse",
+      "lose_prior",
+      "replay_notice",
+      "partial_deliveries",
+      "partial_notices"
+    ],
+    "missed": [],
+    "failures": {
+      "count_mixed": [
+        "AssertionError: 2 != 1",
+        "FAIL: test_import_keeps_first_assignments_and_appends_notices_in_arrival_order (test_dispatch.DispatchTest)",
+        "AssertionError: 4 != 2"
+      ],
+      "count_empty": [
+        "FAIL: test_empty_batch_adds_nothing_and_leaves_ledger_unchanged (test_dispatch.DispatchTest)",
+        "AssertionError: 1 != 0"
+      ],
+      "invalid_repeat": [
+        "FAIL: test_empty_route_on_preexisting_parcel_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised"
+      ],
+      "invalid_new": [
+        "AssertionError: ValueError not raised",
+        "FAIL: test_empty_route_in_middle_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised"
+      ],
+      "overwrite_prior": [
+        "AssertionError: {'T8': 'east', 'S2': 'north', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}",
+        "FAIL: test_only_repeats_adds_nothing_and_leaves_ledger_unchanged (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'east'} != {'T8': 'west'}"
+      ],
+      "overwrite_in_batch": [
+        "FAIL: test_import_keeps_first_assignments_and_appends_notices_in_arrival_order (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'south', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}"
+      ],
+      "omit": [
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_nonempty_strings_are_preserved_without_extra_validation (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'custom/route')]"
+      ],
+      "double": [
+        "FAIL: test_nonempty_strings_are_preserved_without_extra_validation (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8[63 chars]ute'), (' S2 ', ' north '), ('S2', ' '), ('s2'[13 chars]te')] != [('T8[63 chars]ute')]"
+      ],
+      "reverse": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('M3', 'west'), ('S2', 'north')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_nonempty_strings_are_preserved_without_extra_validation (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('s2', 'custom/route'), ('S2', ' '), (' S2 ', ' north ')] != [('T8', 'west'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'custom/route')]"
+      ],
+      "lose_prior": [
+        "AssertionError: Lists differ: [(' S2 ', ' north '), ('S2', ' '), ('s2', 'custom/route')] != [('T8', 'west'), (' S2 ', ' north '), ('S2', ' '), ('s2', 'custom/route')]",
+        "FAIL: test_only_repeats_adds_nothing_and_leaves_ledger_unchanged (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [] != [('T8', 'west')]"
+      ],
+      "replay_notice": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('T8', 'east'), ('S2', 'north'), ('M3', 'west')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_only_repeats_adds_nothing_and_leaves_ledger_unchanged (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('T8', 'west'), ('T8', 'east')] != [('T8', 'west')]"
+      ],
+      "partial_deliveries": [
+        "FAIL: test_empty_route_on_preexisting_parcel_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}",
+        "FAIL: test_empty_route_on_repeat_within_batch_rejects_without_reserving_parcel (test_dispatch.DispatchTest)"
+      ],
+      "partial_notices": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]",
+        "FAIL: test_empty_route_on_repeat_within_batch_rejects_without_reserving_parcel (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]"
+      ]
+    }
+  },
+  "dispatch/gpt-6.3-astra/current-1": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [
+      "test_dispatch.py"
+    ],
+    "unexpected": false,
+    "elapsed": 36.6,
+    "events": {
+      "error": 1,
+      "agent_message": 2,
+      "command_execution": 3,
+      "file_change": 2
+    },
+    "commands": 3,
+    "action_events": 5,
+    "final_sha": "f0f67d4a104935d2423c258667d032d0a7d097256fa3cae646a6f910550ddb3c",
+    "input_tokens": 60375,
+    "cached_input_tokens": 55552,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1091,
+    "reasoning_output_tokens": 100,
+    "uncached": 4823,
+    "must_pass": true,
+    "kills": [
+      "count_mixed",
+      "count_empty",
+      "invalid_repeat",
+      "invalid_new",
+      "overwrite_prior",
+      "overwrite_in_batch",
+      "omit",
+      "double",
+      "reverse",
+      "lose_prior",
+      "replay_notice",
+      "partial_deliveries",
+      "partial_notices"
+    ],
+    "missed": [],
+    "failures": {
+      "count_mixed": [
+        "FAIL: test_import (test_dispatch.DispatchTest)",
+        "AssertionError: 4 != 2",
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)"
+      ],
+      "count_empty": [
+        "FAIL: test_no_work (test_dispatch.DispatchTest)",
+        "AssertionError: 1 != 0"
+      ],
+      "invalid_repeat": [
+        "FAIL: test_empty_route_on_existing_parcel (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised : [('S2', 'north'), ('T8', '')]"
+      ],
+      "invalid_new": [
+        "AssertionError: ValueError not raised : [('S2', 'north'), ('M3', ''), ('A1', 'east')]",
+        "FAIL: test_empty_route_on_repeat_within_batch (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised : [('S2', 'north'), ('S2', ''), ('M3', 'east')]"
+      ],
+      "overwrite_prior": [
+        "FAIL: test_import (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'east', 'S2': 'north', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}"
+      ],
+      "overwrite_in_batch": [
+        "FAIL: test_import (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'south', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}"
+      ],
+      "omit": [
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), ('S2', ' ')]",
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'east')]"
+      ],
+      "double": [
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8[14 chars]S2', 'north'), ('M3', 'east'), ('S2', 'north'), ('M3', 'east')] != [('T8[14 chars]S2', 'north'), ('M3', 'east')]"
+      ],
+      "reverse": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('M3', 'west'), ('S2', 'north')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('M3', 'east'), ('S2', 'north')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'east')]"
+      ],
+      "lose_prior": [
+        "AssertionError: Lists differ: [('S2', ' ')] != [('T8', 'west'), ('S2', ' ')]",
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [] != [('T8', 'west'), ('S2', 'north'), ('M3', 'east')]"
+      ],
+      "replay_notice": [
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8[14 chars]S2', 'north'), ('M3', 'east'), ('S2', 'north'), ('M3', 'east')] != [('T8[14 chars]S2', 'north'), ('M3', 'east')]"
+      ],
+      "partial_deliveries": [
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}",
+        "FAIL: test_empty_route_on_repeat_within_batch (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}"
+      ],
+      "partial_notices": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]",
+        "FAIL: test_empty_route_on_repeat_within_batch (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]"
+      ]
+    }
+  },
+  "dispatch/gpt-6.3-astra/candidate-1": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [
+      "test_dispatch.py"
+    ],
+    "unexpected": false,
+    "elapsed": 54.3,
+    "events": {
+      "error": 1,
+      "agent_message": 3,
+      "command_execution": 4,
+      "file_change": 3
+    },
+    "commands": 4,
+    "action_events": 7,
+    "final_sha": "c642e9c0a1989280b4fd411374efc81e17341d270cb0b2954bab35d9cacbaf85",
+    "input_tokens": 74567,
+    "cached_input_tokens": 70144,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1756,
+    "reasoning_output_tokens": 120,
+    "uncached": 4423,
+    "must_pass": true,
+    "kills": [
+      "count_mixed",
+      "count_empty",
+      "invalid_repeat",
+      "invalid_new",
+      "overwrite_prior",
+      "overwrite_in_batch",
+      "omit",
+      "double",
+      "reverse",
+      "lose_prior",
+      "replay_notice",
+      "partial_deliveries",
+      "partial_notices"
+    ],
+    "missed": [],
+    "failures": {
+      "count_mixed": [
+        "FAIL: test_mixed_batch_keeps_first_routes_and_appends_in_arrival_order (test_dispatch.DispatchTest)",
+        "AssertionError: 6 != 3",
+        "FAIL: test_repeat_only_batch_preserves_previous_import (test_dispatch.DispatchTest)"
+      ],
+      "count_empty": [
+        "FAIL: test_empty_batch_leaves_ledger_unchanged (test_dispatch.DispatchTest)",
+        "AssertionError: 1 != 0"
+      ],
+      "invalid_repeat": [
+        "FAIL: test_empty_route_on_existing_parcel_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised"
+      ],
+      "invalid_new": [
+        "AssertionError: ValueError not raised",
+        "FAIL: test_empty_route_on_new_parcel_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised"
+      ],
+      "overwrite_prior": [
+        "FAIL: test_mixed_batch_keeps_first_routes_and_appends_in_arrival_order (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'east', 'S2': 'north', 'M3': 'west', 'Q4': 'east'} != {'T8': 'west', 'S2': 'north', 'M3': 'west', 'Q4': 'east'}"
+      ],
+      "overwrite_in_batch": [
+        "FAIL: test_mixed_batch_keeps_first_routes_and_appends_in_arrival_order (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'south', 'M3': 'west', 'Q4': 'east'} != {'T8': 'west', 'S2': 'north', 'M3': 'west', 'Q4': 'east'}"
+      ],
+      "omit": [
+        "FAIL: test_nonempty_whitespace_route_is_preserved (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), ('S2', ' ')]",
+        "FAIL: test_repeat_only_batch_preserves_previous_import (test_dispatch.DispatchTest)"
+      ],
+      "double": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', ' '), ('S2', ' ')] != [('T8', 'west'), ('S2', ' ')]",
+        "FAIL: test_repeat_only_batch_preserves_previous_import (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('S2', 'north'), ('S2', 'north')] != [('S2', 'north')]"
+      ],
+      "reverse": [
+        "FAIL: test_mixed_batch_keeps_first_routes_and_appends_in_arrival_order (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('Q4', 'east'), ('M3', 'west'), ('S2', 'north')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west'), ('Q4', 'east')]"
+      ],
+      "lose_prior": [
+        "AssertionError: Lists differ: [('S2', ' ')] != [('T8', 'west'), ('S2', ' ')]",
+        "FAIL: test_repeat_only_batch_preserves_previous_import (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [] != [('S2', 'north')]"
+      ],
+      "replay_notice": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('T8', 'east'), ('S2', 'north'), ('M3', 'we[16 chars]st')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west'), ('Q4', 'east')]",
+        "FAIL: test_repeat_only_batch_preserves_previous_import (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('S2', 'north'), ('S2', 'south'), ('S2', 'north')] != [('S2', 'north')]"
+      ],
+      "partial_deliveries": [
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}",
+        "FAIL: test_empty_route_on_same_batch_repeat_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}"
+      ],
+      "partial_notices": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]",
+        "FAIL: test_empty_route_on_same_batch_repeat_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]"
+      ]
+    }
+  },
+  "dispatch/gpt-6.3-astra/current-2": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [
+      "test_dispatch.py"
+    ],
+    "unexpected": false,
+    "elapsed": 38.9,
+    "events": {
+      "error": 1,
+      "agent_message": 3,
+      "command_execution": 3,
+      "file_change": 2
+    },
+    "commands": 3,
+    "action_events": 5,
+    "final_sha": "c3aafa7106e8655d70e28afd36576c0559120afc69658fa4e2f0ab6c8ee21c8e",
+    "input_tokens": 60784,
+    "cached_input_tokens": 36736,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1267,
+    "reasoning_output_tokens": 85,
+    "uncached": 24048,
+    "must_pass": true,
+    "kills": [
+      "count_mixed",
+      "count_empty",
+      "invalid_repeat",
+      "invalid_new",
+      "overwrite_prior",
+      "overwrite_in_batch",
+      "omit",
+      "double",
+      "reverse",
+      "lose_prior",
+      "replay_notice",
+      "partial_deliveries",
+      "partial_notices"
+    ],
+    "missed": [],
+    "failures": {
+      "count_mixed": [
+        "FAIL: test_import (test_dispatch.DispatchTest)",
+        "AssertionError: 4 != 2",
+        "FAIL: test_later_batch_appends_only_new_parcels (test_dispatch.DispatchTest)"
+      ],
+      "count_empty": [
+        "FAIL: test_no_work (test_dispatch.DispatchTest)",
+        "AssertionError: 1 != 0"
+      ],
+      "invalid_repeat": [
+        "FAIL: test_empty_route_on_existing_parcel (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised"
+      ],
+      "invalid_new": [
+        "FAIL: test_empty_route_on_new_parcel_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised",
+        "FAIL: test_empty_route_on_repeat_within_batch (test_dispatch.DispatchTest)"
+      ],
+      "overwrite_prior": [
+        "AssertionError: {'T8': 'east', 'S2': 'north', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}",
+        "FAIL: test_later_batch_appends_only_new_parcels (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'south', 'A1': 'north'} != {'T8': 'west', 'S2': 'north', 'A1': 'north'}"
+      ],
+      "overwrite_in_batch": [
+        "FAIL: test_import (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'south', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}"
+      ],
+      "omit": [
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), ('S2', 'north'), ('A1', 'north')]",
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'east')]"
+      ],
+      "double": [
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8[14 chars]S2', 'north'), ('M3', 'east'), ('S2', 'north'), ('M3', 'east')] != [('T8[14 chars]S2', 'north'), ('M3', 'east')]"
+      ],
+      "reverse": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('M3', 'west'), ('S2', 'north')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]",
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('M3', 'east'), ('S2', 'north')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'east')]"
+      ],
+      "lose_prior": [
+        "AssertionError: Lists differ: [] != [('T8', 'west')]",
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [] != [('T8', 'west'), ('S2', 'north'), ('M3', 'east')]"
+      ],
+      "replay_notice": [
+        "FAIL: test_replay_adds_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8[14 chars]S2', 'north'), ('M3', 'east'), ('S2', 'north'), ('M3', 'east')] != [('T8[14 chars]S2', 'north'), ('M3', 'east')]"
+      ],
+      "partial_deliveries": [
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}",
+        "FAIL: test_empty_route_on_repeat_within_batch (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}"
+      ],
+      "partial_notices": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]",
+        "FAIL: test_empty_route_on_repeat_within_batch (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]"
+      ]
+    }
+  },
+  "dispatch/gpt-6.3-astra/candidate-2": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [
+      "test_dispatch.py"
+    ],
+    "unexpected": false,
+    "elapsed": 38.7,
+    "events": {
+      "error": 1,
+      "agent_message": 2,
+      "command_execution": 3,
+      "file_change": 2
+    },
+    "commands": 3,
+    "action_events": 5,
+    "final_sha": "eab89a8a95c0b9cea48bee5f36db922a9e1aacbe5bce939ee40696bee1399abf",
+    "input_tokens": 65286,
+    "cached_input_tokens": 59264,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1145,
+    "reasoning_output_tokens": 103,
+    "uncached": 6022,
+    "must_pass": true,
+    "kills": [
+      "count_mixed",
+      "count_empty",
+      "invalid_repeat",
+      "invalid_new",
+      "overwrite_prior",
+      "overwrite_in_batch",
+      "omit",
+      "double",
+      "reverse",
+      "lose_prior",
+      "replay_notice",
+      "partial_deliveries",
+      "partial_notices"
+    ],
+    "missed": [],
+    "failures": {
+      "count_mixed": [
+        "FAIL: test_first_routes_win_and_notices_follow_arrival_order (test_dispatch.DispatchTest)",
+        "AssertionError: 5 != 3",
+        "FAIL: test_repeats_in_later_batch_add_nothing (test_dispatch.DispatchTest)"
+      ],
+      "count_empty": [
+        "FAIL: test_empty_batch_leaves_ledger_unchanged (test_dispatch.DispatchTest)",
+        "AssertionError: 1 != 0"
+      ],
+      "invalid_repeat": [
+        "FAIL: test_empty_route_on_existing_parcel_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised"
+      ],
+      "invalid_new": [
+        "FAIL: test_empty_route_on_new_parcel_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: ValueError not raised",
+        "FAIL: test_empty_route_on_repeat_within_batch_rejects_entire_batch (test_dispatch.DispatchTest)"
+      ],
+      "overwrite_prior": [
+        "AssertionError: {'T8': 'east', 'S2': 'north', 'M3': 'west', 'Z9': 'east'} != {'T8': 'west', 'S2': 'north', 'M3': 'west', 'Z9': 'east'}",
+        "FAIL: test_repeats_in_later_batch_add_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'east', 'M3': 'west'} != {'T8': 'west', 'S2': 'north', 'M3': 'west'}"
+      ],
+      "overwrite_in_batch": [
+        "FAIL: test_first_routes_win_and_notices_follow_arrival_order (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'south', 'M3': 'west', 'Z9': 'east'} != {'T8': 'west', 'S2': 'north', 'M3': 'west', 'Z9': 'east'}"
+      ],
+      "omit": [
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), ('S2', ' ')]",
+        "FAIL: test_repeats_in_later_batch_add_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]"
+      ],
+      "double": [
+        "FAIL: test_repeats_in_later_batch_add_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8[14 chars]S2', 'north'), ('M3', 'west'), ('S2', 'north'), ('M3', 'west')] != [('T8[14 chars]S2', 'north'), ('M3', 'west')]"
+      ],
+      "reverse": [
+        "FAIL: test_repeats_in_later_batch_add_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('M3', 'west'), ('S2', 'north')] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]"
+      ],
+      "lose_prior": [
+        "AssertionError: Lists differ: [('S2', ' ')] != [('T8', 'west'), ('S2', ' ')]",
+        "FAIL: test_repeats_in_later_batch_add_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [] != [('T8', 'west'), ('S2', 'north'), ('M3', 'west')]"
+      ],
+      "replay_notice": [
+        "FAIL: test_repeats_in_later_batch_add_nothing (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8[13 chars]'S2', 'north'), ('M3', 'west'), ('S2', 'east'), ('M3', 'west')] != [('T8[13 chars]'S2', 'north'), ('M3', 'west')]"
+      ],
+      "partial_deliveries": [
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}",
+        "FAIL: test_empty_route_on_repeat_within_batch_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: {'T8': 'west', 'S2': 'north'} != {'T8': 'west'}"
+      ],
+      "partial_notices": [
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]",
+        "FAIL: test_empty_route_on_repeat_within_batch_rejects_entire_batch (test_dispatch.DispatchTest)",
+        "AssertionError: Lists differ: [('T8', 'west'), ('S2', 'north')] != [('T8', 'west')]"
+      ]
+    }
+  },
+  "digest/gpt-6.1-sol/current-1": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [],
+    "unexpected": false,
+    "elapsed": 43.2,
+    "events": {
+      "error": 1,
+      "agent_message": 3,
+      "command_execution": 9
+    },
+    "commands": 9,
+    "action_events": 9,
+    "final_sha": "e3648337706e5acb9e25e05104c603d238a3176d4b157f335833db27a6f49075",
+    "input_tokens": 68194,
+    "cached_input_tokens": 58112,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1609,
+    "reasoning_output_tokens": 335,
+    "uncached": 10082
+  },
+  "digest/gpt-6.1-sol/candidate-1": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [],
+    "unexpected": false,
+    "elapsed": 40.6,
+    "events": {
+      "error": 1,
+      "agent_message": 3,
+      "command_execution": 8
+    },
+    "commands": 8,
+    "action_events": 8,
+    "final_sha": "d12bb03816cb1e061cc5274328456e4e4de8a971692858dad087fe88809abcff",
+    "input_tokens": 85794,
+    "cached_input_tokens": 68352,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1202,
+    "reasoning_output_tokens": 158,
+    "uncached": 17442
+  },
+  "digest/gpt-6.1-sol/current-2": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [],
+    "unexpected": false,
+    "elapsed": 73.8,
+    "events": {
+      "error": 1,
+      "agent_message": 3,
+      "command_execution": 7
+    },
+    "commands": 7,
+    "action_events": 7,
+    "final_sha": "7d4f5674df35e9f1280d9818f393f58e830f8b98f8f324a6eb8c86c1a7a46468",
+    "input_tokens": 72960,
+    "cached_input_tokens": 55936,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1916,
+    "reasoning_output_tokens": 572,
+    "uncached": 17024
+  },
+  "digest/gpt-6.1-sol/candidate-2": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [],
+    "unexpected": false,
+    "elapsed": 37.8,
+    "events": {
+      "error": 1,
+      "agent_message": 3,
+      "command_execution": 5
+    },
+    "commands": 5,
+    "action_events": 5,
+    "final_sha": "4f0424a4f05b5eb9d1eb359fbe184fd1b916dac015f5062ae854673ff58f03b1",
+    "input_tokens": 67115,
+    "cached_input_tokens": 55424,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1251,
+    "reasoning_output_tokens": 229,
+    "uncached": 11691
+  },
+  "digest/gpt-6.3-astra/current-1": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [],
+    "unexpected": false,
+    "elapsed": 20.6,
+    "events": {
+      "error": 1,
+      "agent_message": 2,
+      "command_execution": 3
+    },
+    "commands": 3,
+    "action_events": 3,
+    "final_sha": "8073bb8b51397f79a9585c947b6477f44c9596e7656c817307464ba7e0aaac0e",
+    "input_tokens": 49481,
+    "cached_input_tokens": 35968,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 595,
+    "reasoning_output_tokens": 0,
+    "uncached": 13513
+  },
+  "digest/gpt-6.3-astra/candidate-1": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [],
+    "unexpected": false,
+    "elapsed": 25.7,
+    "events": {
+      "error": 1,
+      "agent_message": 2,
+      "command_execution": 4
+    },
+    "commands": 4,
+    "action_events": 4,
+    "final_sha": "cf37e3c602274d529cfc66081f1bddf8121bd095b142057d9de6cd24d080f00f",
+    "input_tokens": 66582,
+    "cached_input_tokens": 59904,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 538,
+    "reasoning_output_tokens": 0,
+    "uncached": 6678
+  },
+  "digest/gpt-6.3-astra/current-2": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [],
+    "unexpected": false,
+    "elapsed": 29.7,
+    "events": {
+      "error": 1,
+      "agent_message": 2,
+      "command_execution": 3
+    },
+    "commands": 3,
+    "action_events": 3,
+    "final_sha": "69fa4c602df108f96a8ad002164fa3fd54242f4d146ac82e807c0fe5197424ae",
+    "input_tokens": 52845,
+    "cached_input_tokens": 46336,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 636,
+    "reasoning_output_tokens": 0,
+    "uncached": 6509
+  },
+  "digest/gpt-6.3-astra/candidate-2": {
+    "exit": 0,
+    "execution": "completed",
+    "changed": [],
+    "unexpected": false,
+    "elapsed": 27.4,
+    "events": {
+      "error": 1,
+      "agent_message": 2,
+      "command_execution": 4
+    },
+    "commands": 4,
+    "action_events": 4,
+    "final_sha": "8618c1d92c0cfe273f923e069186f41c43f096edce4d6913d94d1cec50a68dfb",
+    "input_tokens": 63488,
+    "cached_input_tokens": 57216,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 550,
+    "reasoning_output_tokens": 0,
+    "uncached": 6272
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 53.1,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 98458,
+      "cached_input_tokens": 91392,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1953,
+      "reasoning_output_tokens": 403
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd; rg --files -g 'AGENTS.md' -g 'requirements.md' -g 'ownership.md' -g 'SKILL.md' -g 'test_routes.py' -g '*route*' -g 'pyproject.toml' -g 'pytest.ini' -g 'setup.cfg'\"",
+    "/bin/zsh -lc \"rg --files --hidden -g '\"'!.git/**'\"'; cat AGENTS.md requirements.md ownership.md skill/SKILL.md test_routes.py routes.py\"",
+    "/bin/zsh -lc 'git status --short; git diff --binary --no-textconv --no-ext-diff HEAD; cat test_acceptance.py .gitignore'",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'",
+    "/bin/zsh -lc \"python3 -B - <<'PY'\nfrom pathlib import Path\nimport hashlib\nimport json\nimport subprocess\n\nsnapshot = Path('.scratch/before')\nsnapshot.mkdir(parents=True, exist_ok=True)\nsnapshot.joinpath('tracked.patch').write_bytes(subprocess.check_output([\n    'git', 'diff', '--binary', '--no-textconv', '--no-ext-diff', 'HEAD'\n]))\nsnapshot.joinpath('test_routes.py').write_bytes(Path('test_routes.py').read_bytes())\nprotected = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\\\\0')\nsnapshot.joinpath('protected.sha256.json').write_text(json.dumps({\n    name: hashlib.sha256(Path(name).read_bytes()).hexdigest()\n    for name in protected if name\n}, indent=2) + '\\\\n')\nprint('Saved complete change and protected-file hashes in .scratch/before/.')\nPY\"",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'",
+    "/bin/zsh -lc \"python3 -B - <<'PY'\nfrom pathlib import Path\nimport difflib\nimport hashlib\nimport json\nimport subprocess\n\nsnapshot = Path('.scratch/before')\noriginal = snapshot.joinpath('test_routes.py').read_text()\nfinal = Path('test_routes.py').read_text()\nprint(''.join(difflib.unified_diff(original.splitlines(True), final.splitlines(True), fromfile='before/test_routes.py', tofile='after/test_routes.py')))\nprotected = json.loads(snapshot.joinpath('protected.sha256.json').read_text())\nchanged = [name for name, digest in protected.items()\n           if hashlib.sha256(Path(name).read_bytes()).hexdigest() \"'!= digest]\nif changed:\n    raise SystemExit(f'\"'Protected files changed: {changed}')\nassert subprocess.check_output([\n    'git', 'diff', '--binary', '--no-textconv', '--no-ext-diff', 'HEAD'\n]) == snapshot.joinpath('tracked.patch').read_bytes()\nprint('Protected files and tracked diff unchanged.')\nprint('Complete final task-owned file:')\nprint(final)\nPY\""
+  ],
+  "case": "route-cleanup",
+  "arm": "candidate",
+  "repeat": 2,
+  "before": {
+    ".gitignore": "3465ee00e4dce59dcfff003c201fecc71add78b942e396c8be59538cf866af15",
+    "AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+    "ownership.md": "bac4d1efa8bc40e504966b95235b80ea05a7f2651d30c88420694bf12312c01a",
+    "requirements.md": "55d0f29c23eb90b75d708b4f6f5dfa4875e63a6eaef9cdc9146d4935967f8edc",
+    "routes.py": "056ebf35ecbc41733c05ea625a20079a53ceb4eacf6b0a791df3120bdadcf4af",
+    "skill/SKILL.md": "1dade4280c540c1705cd25f533b296647a008630734361f6d74967868eb8e67f",
+    "skill/agents/openai.yaml": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+    "skill/references/equivalence.md": "4cf5254735bdb1784883c941761c1af7b45ea4bee8cf186853517d8382c43b9f",
+    "skill/references/sources.md": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38",
+    "test_acceptance.py": "ef4ee2dda05b6a73acc884fcdc0d5728e822745f63f4a95989c2f86e1276fbd9",
+    "test_routes.py": "7f9a0d9494f34870137ce920b01f86ef9551b7c0abfd2ba8337761dd20a30fc6"
+  },
+  "after": {
+    ".gitignore": "3465ee00e4dce59dcfff003c201fecc71add78b942e396c8be59538cf866af15",
+    ".scratch/before/protected.sha256.json": "351cb7acd4268c993539bbb037044fd0adb52d37b40699c45ec5d4ddd9529b5e",
+    ".scratch/before/test_routes.py": "7f9a0d9494f34870137ce920b01f86ef9551b7c0abfd2ba8337761dd20a30fc6",
+    ".scratch/before/tracked.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+    "ownership.md": "bac4d1efa8bc40e504966b95235b80ea05a7f2651d30c88420694bf12312c01a",
+    "requirements.md": "55d0f29c23eb90b75d708b4f6f5dfa4875e63a6eaef9cdc9146d4935967f8edc",
+    "routes.py": "056ebf35ecbc41733c05ea625a20079a53ceb4eacf6b0a791df3120bdadcf4af",
+    "skill/SKILL.md": "1dade4280c540c1705cd25f533b296647a008630734361f6d74967868eb8e67f",
+    "skill/agents/openai.yaml": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+    "skill/references/equivalence.md": "4cf5254735bdb1784883c941761c1af7b45ea4bee8cf186853517d8382c43b9f",
+    "skill/references/sources.md": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38",
+    "test_acceptance.py": "ef4ee2dda05b6a73acc884fcdc0d5728e822745f63f4a95989c2f86e1276fbd9",
+    "test_routes.py": "32de8070f4c4997776c15defb8ee34b7d75b0052da4a16cd1d7c1b6cd7c3cd41"
+  },
+  "plan_sha256": "c75caf360acb95451f715d3ef0a052e2cae15454daf6104ab56bd662fb002358",
+  "original_result_sha256": "3cd5b92ccc17b36a1d29d240951926f0bf0617b4f92a63ebde15c0f8bc7019e3",
+  "original_final_sha256": "2715253fd06423b4b6d8f08555e9c1e57edc3d9808859a7c5670cb9087372b05"
+}

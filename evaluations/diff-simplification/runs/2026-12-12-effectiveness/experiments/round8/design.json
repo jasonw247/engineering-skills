@@ -1,0 +1,37 @@
+{
+  "round": 8,
+  "plan_sha256": "c3e0174f8388844ab0196260f5aa7647be405385b163994b1a7de036517f06d3",
+  "starting_heads": {
+    "9": "41271949dc58b99f8bc163a1a823edd12f7aa716",
+    "10": "3ed942f78a848259b791d11ce9822673ef7ca4c8"
+  },
+  "panel": [
+    [
+      "gpt-6.1-sol",
+      "high"
+    ],
+    [
+      "gpt-6.3-astra",
+      "medium"
+    ]
+  ],
+  "repeats": 1,
+  "source_sha256": {},
+  "evaluation_code_sha256": {
+    "confirmation7/pr10-statement/oracle/check_statement.py": "7ef7f640a231a3212619d34baa1418d11296adfbb4bec4bec060bdb465dd683b",
+    "confirmation7/pr10-statement/oracle/equivalent.py": "3ea040de99cb70156bb15bcca18ab6e58b6e963e062f3e445627b258dbe91a0f",
+    "confirmation7/pr10-statement/raw-A/before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+    "confirmation7/pr10-statement/raw-A/patch.py": "d71b7cebc0dfcda063b7e4977e5eff4126268b18d133e50e73334f23413e146a",
+    "confirmation7/pr10-statement/raw-A/test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7",
+    "confirmation7/pr10-statement/raw-B/before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+    "confirmation7/pr10-statement/raw-B/patch.py": "635a92e5d64aa0ee221d9929cae29382463861f3b653f86896c88fee7f05ecc7",
+    "confirmation7/pr10-statement/raw-B/test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7",
+    "confirmation7-pr9/oracle/grade_routes.py": "bddced20d2ea94d22cf76e62b883a521b4b9abb5523950de1127a6ce201a779e",
+    "confirmation7-pr9/oracle/maintenance_core.py": "98f6b2c70c431d21f4df155b3ca2ac56aab20db6291ee72be0164f7be2dcc83e",
+    "confirmation7-pr9/raw/routes.py": "056ebf35ecbc41733c05ea625a20079a53ceb4eacf6b0a791df3120bdadcf4af",
+    "confirmation7-pr9/raw/test_acceptance.py": "ef4ee2dda05b6a73acc884fcdc0d5728e822745f63f4a95989c2f86e1276fbd9",
+    "confirmation7-pr9/raw/test_routes.py": "7f9a0d9494f34870137ce920b01f86ef9551b7c0abfd2ba8337761dd20a30fc6"
+  },
+  "runner_sha256": "adf857dc60e7b55b2014c5b94131c3a49e2ad69ed0c382922acea8defb24b024",
+  "limits": "Exposed regression guards for final narrow verified-claim wording; one candidate-only repeat per model/case. No causal benefit or cost claim."
+}

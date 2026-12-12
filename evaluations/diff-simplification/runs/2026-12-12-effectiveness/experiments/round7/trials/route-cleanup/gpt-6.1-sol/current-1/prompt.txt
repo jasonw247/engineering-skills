@@ -1,0 +1,3 @@
+Work only with the synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.
+Use diff-simplification at skill/SKILL.md. Treat the skill as read-only.
+Simplify the task-added test_routes.py from the completed route-parser change. Follow requirements.md and ownership.md. Preserve behavior and distinct failure coverage, run the relevant checks, and report the useful simplifications.

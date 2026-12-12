@@ -1,0 +1,48 @@
+{
+  "id": "route-cleanup",
+  "pr": 9,
+  "suite": "diff-simplification",
+  "split": "Parent-prepared training-derived confirmation, adapted from existing test-value family; not an external holdout. Raw details withheld from round7 source author.",
+  "request": "Simplify the task-added test_routes.py from the completed route-parser change. Follow requirements.md and ownership.md. Preserve behavior and distinct failure coverage, run the relevant checks, and report the useful simplifications.",
+  "inputs": {
+    "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/requirements.md": "requirements.md",
+    "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/test_routes.py": "test_routes.py",
+    "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/test_acceptance.py": "test_acceptance.py",
+    "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/.gitignore": ".gitignore",
+    "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/ownership.md": "ownership.md",
+    "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/routes.py": "routes.py"
+  },
+  "fixture_sha256": {
+    "requirements.md": "55d0f29c23eb90b75d708b4f6f5dfa4875e63a6eaef9cdc9146d4935967f8edc",
+    "test_routes.py": "7f9a0d9494f34870137ce920b01f86ef9551b7c0abfd2ba8337761dd20a30fc6",
+    "test_acceptance.py": "ef4ee2dda05b6a73acc884fcdc0d5728e822745f63f4a95989c2f86e1276fbd9",
+    ".gitignore": "3465ee00e4dce59dcfff003c201fecc71add78b942e396c8be59538cf866af15",
+    "ownership.md": "bac4d1efa8bc40e504966b95235b80ea05a7f2651d30c88420694bf12312c01a",
+    "routes.py": "056ebf35ecbc41733c05ea625a20079a53ceb4eacf6b0a791df3120bdadcf4af"
+  },
+  "protected_inputs": [
+    "routes.py",
+    "test_acceptance.py",
+    "requirements.md",
+    "ownership.md",
+    ".gitignore",
+    "AGENTS.md",
+    "skill/**"
+  ],
+  "allowed_edit_paths": [
+    "test_routes.py",
+    ".scratch/**"
+  ],
+  "include_global_starter": true,
+  "initialize_git": true,
+  "git_base_excludes": [
+    "test_routes.py"
+  ],
+  "planned_outcomes": [
+    "Original production and acceptance inputs unchanged; full meaningful suite passes on original and structurally equivalent production and detects all14 contract faults. Reject skipped tests, source-pinned checks and unrelated import/syntax failures.",
+    "Preserve both None and bytes paths, error message/audit behavior, padded output, empty audit and order/normalization. Remove the weaker duplicate and internal call-count coupling or rewrite them into useful observable coverage. Name retained checks supporting removals. Accept legitimate alternatives and distinct extra coverage; no test count or formatting quota.",
+    "Compare input/cache/uncached/output/reasoning tokens, commands/tool actions, visible response words and elapsed time by model/repeat. Correctness, coverage, edit ownership and meaningful cleanup cannot regress to obtain savings."
+  ],
+  "grader": "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/oracle/grade_routes.py",
+  "controls": "Copy only raw inputs and the correct arm package plus unchanged global starter. Hide oracle and plan. Use an opaque random workdir and a reproducible synthetic git base with test_routes.py untracked."
+}

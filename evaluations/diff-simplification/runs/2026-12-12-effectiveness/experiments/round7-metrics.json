@@ -1,0 +1,434 @@
+[
+  {
+    "case": "route-cleanup",
+    "model": "gpt-6.1-sol",
+    "arm": "candidate",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 96031,
+        "cached_input_tokens": 84224,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1817,
+        "reasoning_output_tokens": 532
+      }
+    ],
+    "commands": 7,
+    "seconds": 61.8,
+    "exit": 0
+  },
+  {
+    "case": "route-cleanup",
+    "model": "gpt-6.1-sol",
+    "arm": "candidate",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 98458,
+        "cached_input_tokens": 91392,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1953,
+        "reasoning_output_tokens": 403
+      }
+    ],
+    "commands": 7,
+    "seconds": 53.1,
+    "exit": 0
+  },
+  {
+    "case": "route-cleanup",
+    "model": "gpt-6.1-sol",
+    "arm": "current",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 86812,
+        "cached_input_tokens": 78976,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1754,
+        "reasoning_output_tokens": 516
+      }
+    ],
+    "commands": 7,
+    "seconds": 45.0,
+    "exit": 0
+  },
+  {
+    "case": "route-cleanup",
+    "model": "gpt-6.1-sol",
+    "arm": "current",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 100435,
+        "cached_input_tokens": 85760,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1985,
+        "reasoning_output_tokens": 452
+      }
+    ],
+    "commands": 8,
+    "seconds": 53.1,
+    "exit": 0
+  },
+  {
+    "case": "route-cleanup",
+    "model": "gpt-6.3-astra",
+    "arm": "candidate",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 63389,
+        "cached_input_tokens": 57344,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 886,
+        "reasoning_output_tokens": 43
+      }
+    ],
+    "commands": 4,
+    "seconds": 32.8,
+    "exit": 0
+  },
+  {
+    "case": "route-cleanup",
+    "model": "gpt-6.3-astra",
+    "arm": "candidate",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 63334,
+        "cached_input_tokens": 49280,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 955,
+        "reasoning_output_tokens": 47
+      }
+    ],
+    "commands": 4,
+    "seconds": 46.1,
+    "exit": 0
+  },
+  {
+    "case": "route-cleanup",
+    "model": "gpt-6.3-astra",
+    "arm": "current",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 65726,
+        "cached_input_tokens": 58880,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 806,
+        "reasoning_output_tokens": 17
+      }
+    ],
+    "commands": 4,
+    "seconds": 29.3,
+    "exit": 0
+  },
+  {
+    "case": "route-cleanup",
+    "model": "gpt-6.3-astra",
+    "arm": "current",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 65378,
+        "cached_input_tokens": 50816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 809,
+        "reasoning_output_tokens": 8
+      }
+    ],
+    "commands": 4,
+    "seconds": 29.3,
+    "exit": 0
+  },
+  {
+    "case": "statement-A",
+    "model": "gpt-6.1-sol",
+    "arm": "candidate",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 61803,
+        "cached_input_tokens": 45824,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1973,
+        "reasoning_output_tokens": 179
+      }
+    ],
+    "commands": 7,
+    "seconds": 52.1,
+    "exit": 0
+  },
+  {
+    "case": "statement-A",
+    "model": "gpt-6.1-sol",
+    "arm": "candidate",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 54790,
+        "cached_input_tokens": 44672,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1853,
+        "reasoning_output_tokens": 355
+      }
+    ],
+    "commands": 7,
+    "seconds": 47.9,
+    "exit": 0
+  },
+  {
+    "case": "statement-A",
+    "model": "gpt-6.1-sol",
+    "arm": "current",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 59121,
+        "cached_input_tokens": 45056,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1840,
+        "reasoning_output_tokens": 267
+      }
+    ],
+    "commands": 6,
+    "seconds": 54.3,
+    "exit": 0
+  },
+  {
+    "case": "statement-A",
+    "model": "gpt-6.1-sol",
+    "arm": "current",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 53191,
+        "cached_input_tokens": 42880,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1896,
+        "reasoning_output_tokens": 379
+      }
+    ],
+    "commands": 7,
+    "seconds": 56.8,
+    "exit": 0
+  },
+  {
+    "case": "statement-A",
+    "model": "gpt-6.3-astra",
+    "arm": "candidate",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 48913,
+        "cached_input_tokens": 43392,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 913,
+        "reasoning_output_tokens": 0
+      }
+    ],
+    "commands": 3,
+    "seconds": 38.6,
+    "exit": 0
+  },
+  {
+    "case": "statement-A",
+    "model": "gpt-6.3-astra",
+    "arm": "candidate",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 48984,
+        "cached_input_tokens": 43520,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 994,
+        "reasoning_output_tokens": 0
+      }
+    ],
+    "commands": 3,
+    "seconds": 37.8,
+    "exit": 0
+  },
+  {
+    "case": "statement-A",
+    "model": "gpt-6.3-astra",
+    "arm": "current",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 53821,
+        "cached_input_tokens": 46848,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 832,
+        "reasoning_output_tokens": 0
+      }
+    ],
+    "commands": 3,
+    "seconds": 39.8,
+    "exit": 0
+  },
+  {
+    "case": "statement-A",
+    "model": "gpt-6.3-astra",
+    "arm": "current",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 48154,
+        "cached_input_tokens": 34944,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 866,
+        "reasoning_output_tokens": 0
+      }
+    ],
+    "commands": 3,
+    "seconds": 35.1,
+    "exit": 0
+  },
+  {
+    "case": "statement-B",
+    "model": "gpt-6.1-sol",
+    "arm": "candidate",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 50608,
+        "cached_input_tokens": 42368,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1708,
+        "reasoning_output_tokens": 280
+      }
+    ],
+    "commands": 7,
+    "seconds": 46.7,
+    "exit": 0
+  },
+  {
+    "case": "statement-B",
+    "model": "gpt-6.1-sol",
+    "arm": "candidate",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 50538,
+        "cached_input_tokens": 42624,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1869,
+        "reasoning_output_tokens": 340
+      }
+    ],
+    "commands": 9,
+    "seconds": 46.2,
+    "exit": 0
+  },
+  {
+    "case": "statement-B",
+    "model": "gpt-6.1-sol",
+    "arm": "current",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 65121,
+        "cached_input_tokens": 54400,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1411,
+        "reasoning_output_tokens": 176
+      }
+    ],
+    "commands": 4,
+    "seconds": 37.9,
+    "exit": 0
+  },
+  {
+    "case": "statement-B",
+    "model": "gpt-6.1-sol",
+    "arm": "current",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 51552,
+        "cached_input_tokens": 45440,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1681,
+        "reasoning_output_tokens": 222
+      }
+    ],
+    "commands": 8,
+    "seconds": 40.2,
+    "exit": 0
+  },
+  {
+    "case": "statement-B",
+    "model": "gpt-6.3-astra",
+    "arm": "candidate",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 48196,
+        "cached_input_tokens": 43136,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 938,
+        "reasoning_output_tokens": 0
+      }
+    ],
+    "commands": 3,
+    "seconds": 30.4,
+    "exit": 0
+  },
+  {
+    "case": "statement-B",
+    "model": "gpt-6.3-astra",
+    "arm": "candidate",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 48837,
+        "cached_input_tokens": 35456,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 853,
+        "reasoning_output_tokens": 0
+      }
+    ],
+    "commands": 3,
+    "seconds": 29.4,
+    "exit": 0
+  },
+  {
+    "case": "statement-B",
+    "model": "gpt-6.3-astra",
+    "arm": "current",
+    "repeat": 1,
+    "usage": [
+      {
+        "input_tokens": 50135,
+        "cached_input_tokens": 44416,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 728,
+        "reasoning_output_tokens": 0
+      }
+    ],
+    "commands": 3,
+    "seconds": 30.2,
+    "exit": 0
+  },
+  {
+    "case": "statement-B",
+    "model": "gpt-6.3-astra",
+    "arm": "current",
+    "repeat": 2,
+    "usage": [
+      {
+        "input_tokens": 53235,
+        "cached_input_tokens": 38656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 731,
+        "reasoning_output_tokens": 0
+      }
+    ],
+    "commands": 3,
+    "seconds": 27.8,
+    "exit": 0
+  }
+]

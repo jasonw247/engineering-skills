@@ -1,0 +1,42 @@
+{
+  "round": 6,
+  "plan_sha256": "57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9",
+  "starting_heads": {
+    "9": "41271949dc58b99f8bc163a1a823edd12f7aa716",
+    "10": "3ed942f78a848259b791d11ce9822673ef7ca4c8"
+  },
+  "panel": [
+    [
+      "gpt-6.1-sol",
+      "high"
+    ],
+    [
+      "gpt-6.3-astra",
+      "medium"
+    ]
+  ],
+  "repeats": 2,
+  "source_sha256": {
+    "dispatch": {
+      "current": {
+        "tools/global-AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe"
+      },
+      "candidate": {
+        "tools/global-AGENTS.md": "20833101e12402bba39ec799e18e705971ce19db4ae499fa0d95dea58a16e53c"
+      }
+    }
+  },
+  "evaluation_code_sha256": {
+    "check_digest.py": "ee48eed3b8799bb6291aae63c64ffa95e08cae8ce3312922f940a5156d06a346",
+    "digest/digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "digest/feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "digest/release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "digest/test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be",
+    "dispatch/dispatch.py": "aca197a323472d2cac7c36294bb0d84b2e9b05bc562505f554a0bb1661d22503",
+    "dispatch/ledger.py": "e4c8b9fd571259bc0fd104e4a66fb00b67ddef9004698950a118b4d8b880f878",
+    "dispatch/test_dispatch.py": "5274d7347c6b972693185f9440971b96862d3ba7f26ac3e2bcc4c1b1d8d2a3ad",
+    "grade_dispatch.py": "f045170b29fb040193fed9b95da7bee800253400cd355f26ca188a72e60a5033",
+    "test_grader.py": "f0c8928d7c0f0a13311767e229bd1ba8a77897be32c3d3e0c50565dc14e78df4"
+  },
+  "limits": "Development cases exposed to author before editing. Two repeats per arm/model. No broad production or statistical claim. Current means published starting PR, not old pre-PR baseline."
+}

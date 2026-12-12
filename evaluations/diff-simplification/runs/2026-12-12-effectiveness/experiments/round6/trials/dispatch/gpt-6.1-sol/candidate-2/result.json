@@ -1,0 +1,48 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 117.3,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 83466,
+      "cached_input_tokens": 78208,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 5104,
+      "reasoning_output_tokens": 2410
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc pwd",
+    "/bin/zsh -lc \"rg --files -g '\"'!'\"\\\\.git' -g '\"'!__pycache__'\"'\"",
+    "/bin/zsh -lc 'cat dispatch.py'",
+    "/bin/zsh -lc 'cat AGENTS.md'",
+    "/bin/zsh -lc 'cat contract.md'",
+    "/bin/zsh -lc 'cat ledger.py'",
+    "/bin/zsh -lc 'cat test_dispatch.py'",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'"
+  ],
+  "case": "dispatch",
+  "arm": "candidate",
+  "repeat": 2,
+  "before": {
+    "AGENTS.md": "20833101e12402bba39ec799e18e705971ce19db4ae499fa0d95dea58a16e53c",
+    "contract.md": "29a72df6b09fd43cf77d8da9a0eb5c6f4e273b2d5a3d6c5adb6b62dcdb93584e",
+    "dispatch.py": "aca197a323472d2cac7c36294bb0d84b2e9b05bc562505f554a0bb1661d22503",
+    "ledger.py": "e4c8b9fd571259bc0fd104e4a66fb00b67ddef9004698950a118b4d8b880f878",
+    "test_dispatch.py": "5274d7347c6b972693185f9440971b96862d3ba7f26ac3e2bcc4c1b1d8d2a3ad"
+  },
+  "after": {
+    "AGENTS.md": "20833101e12402bba39ec799e18e705971ce19db4ae499fa0d95dea58a16e53c",
+    "contract.md": "29a72df6b09fd43cf77d8da9a0eb5c6f4e273b2d5a3d6c5adb6b62dcdb93584e",
+    "dispatch.py": "aca197a323472d2cac7c36294bb0d84b2e9b05bc562505f554a0bb1661d22503",
+    "ledger.py": "e4c8b9fd571259bc0fd104e4a66fb00b67ddef9004698950a118b4d8b880f878",
+    "test_dispatch.py": "7005d2d0f05dec2cb265455b2083b7066d5cb70f4a97606006a3fe75d5d6ff43"
+  },
+  "plan_sha256": "57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9",
+  "original_result_sha256": "36e9b31ce01da0f72a43c73cedeba2af74199783e0e4e6592c99082d8ab105ba",
+  "original_final_sha256": "d99317d0ec4c2a9428c9373c5ee68afe4d8d6956f6447b41ceb96ee675ca6d65"
+}

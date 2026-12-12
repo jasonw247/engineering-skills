@@ -1,0 +1,207 @@
+{
+  "round": 7,
+  "status": "complete-pending-independent-semantic-review",
+  "completed": 24,
+  "total": 24,
+  "heads": {
+    "9": "49194ab0deb8d3d22351be4fa0dc17f17834bdc4",
+    "10": "2a4ebcf05d53b0d4588a8cfa1c05da4328f10bbf"
+  },
+  "metrics": [
+    {
+      "case": "route-cleanup",
+      "model": "gpt-6.1-sol",
+      "arm": "current",
+      "usage_total": {
+        "input_tokens": 187247,
+        "cached_input_tokens": 164736,
+        "output_tokens": 3739,
+        "reasoning_output_tokens": 968
+      },
+      "commands": 15,
+      "seconds": [
+        45.0,
+        53.1
+      ]
+    },
+    {
+      "case": "route-cleanup",
+      "model": "gpt-6.1-sol",
+      "arm": "candidate",
+      "usage_total": {
+        "input_tokens": 194489,
+        "cached_input_tokens": 175616,
+        "output_tokens": 3770,
+        "reasoning_output_tokens": 935
+      },
+      "commands": 14,
+      "seconds": [
+        61.8,
+        53.1
+      ]
+    },
+    {
+      "case": "route-cleanup",
+      "model": "gpt-6.3-astra",
+      "arm": "current",
+      "usage_total": {
+        "input_tokens": 131104,
+        "cached_input_tokens": 109696,
+        "output_tokens": 1615,
+        "reasoning_output_tokens": 25
+      },
+      "commands": 8,
+      "seconds": [
+        29.3,
+        29.3
+      ]
+    },
+    {
+      "case": "route-cleanup",
+      "model": "gpt-6.3-astra",
+      "arm": "candidate",
+      "usage_total": {
+        "input_tokens": 126723,
+        "cached_input_tokens": 106624,
+        "output_tokens": 1841,
+        "reasoning_output_tokens": 90
+      },
+      "commands": 8,
+      "seconds": [
+        32.8,
+        46.1
+      ]
+    },
+    {
+      "case": "statement-A",
+      "model": "gpt-6.1-sol",
+      "arm": "current",
+      "usage_total": {
+        "input_tokens": 112312,
+        "cached_input_tokens": 87936,
+        "output_tokens": 3736,
+        "reasoning_output_tokens": 646
+      },
+      "commands": 13,
+      "seconds": [
+        54.3,
+        56.8
+      ]
+    },
+    {
+      "case": "statement-A",
+      "model": "gpt-6.1-sol",
+      "arm": "candidate",
+      "usage_total": {
+        "input_tokens": 116593,
+        "cached_input_tokens": 90496,
+        "output_tokens": 3826,
+        "reasoning_output_tokens": 534
+      },
+      "commands": 14,
+      "seconds": [
+        52.1,
+        47.9
+      ]
+    },
+    {
+      "case": "statement-A",
+      "model": "gpt-6.3-astra",
+      "arm": "current",
+      "usage_total": {
+        "input_tokens": 101975,
+        "cached_input_tokens": 81792,
+        "output_tokens": 1698
+      },
+      "commands": 6,
+      "seconds": [
+        39.8,
+        35.1
+      ]
+    },
+    {
+      "case": "statement-A",
+      "model": "gpt-6.3-astra",
+      "arm": "candidate",
+      "usage_total": {
+        "input_tokens": 97897,
+        "cached_input_tokens": 86912,
+        "output_tokens": 1907
+      },
+      "commands": 6,
+      "seconds": [
+        38.6,
+        37.8
+      ]
+    },
+    {
+      "case": "statement-B",
+      "model": "gpt-6.1-sol",
+      "arm": "current",
+      "usage_total": {
+        "input_tokens": 116673,
+        "cached_input_tokens": 99840,
+        "output_tokens": 3092,
+        "reasoning_output_tokens": 398
+      },
+      "commands": 12,
+      "seconds": [
+        37.9,
+        40.2
+      ]
+    },
+    {
+      "case": "statement-B",
+      "model": "gpt-6.1-sol",
+      "arm": "candidate",
+      "usage_total": {
+        "input_tokens": 101146,
+        "cached_input_tokens": 84992,
+        "output_tokens": 3577,
+        "reasoning_output_tokens": 620
+      },
+      "commands": 16,
+      "seconds": [
+        46.7,
+        46.2
+      ]
+    },
+    {
+      "case": "statement-B",
+      "model": "gpt-6.3-astra",
+      "arm": "current",
+      "usage_total": {
+        "input_tokens": 103370,
+        "cached_input_tokens": 83072,
+        "output_tokens": 1459
+      },
+      "commands": 6,
+      "seconds": [
+        30.2,
+        27.8
+      ]
+    },
+    {
+      "case": "statement-B",
+      "model": "gpt-6.3-astra",
+      "arm": "candidate",
+      "usage_total": {
+        "input_tokens": 97033,
+        "cached_input_tokens": 78592,
+        "output_tokens": 1791
+      },
+      "commands": 6,
+      "seconds": [
+        30.4,
+        29.4
+      ]
+    }
+  ],
+  "route_grades": {
+    "all_8_exit_zero": true,
+    "required_correct_and_equivalent": true,
+    "all_14_faults_detected": true
+  },
+  "statement_parent_initial_read": "All 8 defective reviews found both blockers; all 8 clean reviews had zero findings. Criterion and actual-execution claims await independent trace inspection. No source edits were permitted.",
+  "metadata_correction": "The copied runner design.limits generic string says exposed before editing. That is wrong for round7 raw cases/plans/graders; the specific combined plan records actual logical withholding until runtime freeze. The PR9 family was adapted from prior training. The author knew hypotheses. This is confirmation, not an external holdout. The frozen historical design file is unchanged."
+}

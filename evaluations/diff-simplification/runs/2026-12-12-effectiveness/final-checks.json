@@ -1,0 +1,22 @@
+{
+  "bootstrap-repo": {
+    "exit": 0,
+    "summary": "----------------------------------------------------------------------\nRan 78 tests in 21.145s\n\nOK"
+  },
+  "global-setup": {
+    "exit": 0,
+    "summary": "----------------------------------------------------------------------\nRan 44 tests in 14.853s\n\nOK"
+  },
+  "diff-simplification": {
+    "exit": 0,
+    "summary": "----------------------------------------------------------------------\nRan 9 tests in 31.095s\n\nOK"
+  },
+  "verification-harness": {
+    "exit": 0,
+    "summary": "----------------------------------------------------------------------\nRan 3 tests in 0.857s\n\nOK"
+  },
+  "snapshot": {
+    "exit": 0,
+    "summary": "{\n  \"completed_behavioral_artifact_checks\": 37,\n  \"routing\": [\n    {\n      \"arm\": \"original\",\n      \"repeat\": \"initial\",\n      \"correct\": 16,\n      \"total\": 16\n    },\n    {\n      \"arm\": \"candidate\",\n      \"repeat\": \"matched\",\n      \"correct\": 16,\n      \"total\": 16\n    }\n  ],\n  \"matched_semantic_grades_present\": 36,\n  \"snapshot_integrity\": \"pass\",\n  \"read_only_inputs\": \"pass\",\n  \"protected_sections\": \"pass\",\n  \"limit\": \"Artifact checks validate integrity, not the truth of author semantic judgments.\"\n}\n"
+  }
+}

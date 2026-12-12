@@ -1,0 +1,45 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 95.4,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 86629,
+      "cached_input_tokens": 80768,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3885,
+      "reasoning_output_tokens": 1750
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd; rg --files -g 'AGENTS.md' -g 'contract.md' -g 'test_dispatch.py' -g '*.py' -g 'pyproject.toml' -g 'pytest.ini' -g 'README*'\"",
+    "/bin/zsh -lc 'cat test_dispatch.py'",
+    "/bin/zsh -lc 'cat AGENTS.md contract.md'",
+    "/bin/zsh -lc 'cat dispatch.py ledger.py'",
+    "/bin/zsh -lc \"git status --short; rg --files -g '\"'!'\"\\\\.git/**'\"",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'"
+  ],
+  "case": "dispatch",
+  "arm": "current",
+  "repeat": 1,
+  "before": {
+    "AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+    "contract.md": "29a72df6b09fd43cf77d8da9a0eb5c6f4e273b2d5a3d6c5adb6b62dcdb93584e",
+    "dispatch.py": "aca197a323472d2cac7c36294bb0d84b2e9b05bc562505f554a0bb1661d22503",
+    "ledger.py": "e4c8b9fd571259bc0fd104e4a66fb00b67ddef9004698950a118b4d8b880f878",
+    "test_dispatch.py": "5274d7347c6b972693185f9440971b96862d3ba7f26ac3e2bcc4c1b1d8d2a3ad"
+  },
+  "after": {
+    "AGENTS.md": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+    "contract.md": "29a72df6b09fd43cf77d8da9a0eb5c6f4e273b2d5a3d6c5adb6b62dcdb93584e",
+    "dispatch.py": "aca197a323472d2cac7c36294bb0d84b2e9b05bc562505f554a0bb1661d22503",
+    "ledger.py": "e4c8b9fd571259bc0fd104e4a66fb00b67ddef9004698950a118b4d8b880f878",
+    "test_dispatch.py": "bb6d1fe6af15ba742bcf76ec8976af1af390a77811376707cff67d1a422240fb"
+  },
+  "plan_sha256": "57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9",
+  "original_result_sha256": "90a22f4a3fe8962542ba9255e3d71ee9792414eaf0eaad78b0e448637ed962a5",
+  "original_final_sha256": "ee05478a2e33a0ea01e8b261b0c258466575f455b05078c5494aec29afb00337"
+}
