@@ -5,54 +5,31 @@ description: Simplify an implemented change, including the tests it added, while
 
 # Diff simplification
 
-Reduce the maintenance cost of a working change while keeping its behavior identical. Returning a no-op is a normal, valid result when every part of the diff earns its keep. Prefer lower maintenance cost when diff size and readability conflict; fewer lines alone do not establish an improvement.
+Simplify only a completed change with edits permitted in this stage. Stay inactive during planning and read-only review. Do not start other review passes. A no-op is valid. Optional cleanup never blocks completion.
 
-Use this pass only when source edits are permitted on an implemented change. Stay inactive during planning or read-only review, and do not spawn separate review passes.
+## Before editing
 
-Start from a passing baseline: use check results that apply to the current candidate, or run the relevant checks first. If they fail or cannot be run, report that and make no cleanup edits.
+1. Require a passing baseline. Reuse relevant results for this exact candidate or run the checks first. On failure or unavailable checks, report the gap and make no cleanup edits.
+2. Identify task-owned hunks from the original request, repository conventions and complete change. Leave unrelated dirty hunks and uncertain ownership untouched. Skip generated and vendored files unless the task owns both inputs and outputs, then follow the documented generation procedure.
+3. Snapshot the complete working change without staging or committing. `git diff --binary --no-textconv --no-ext-diff <task-base>` captures committed, staged and unstaged tracked changes since the task began. Use `HEAD` only if no task changes are committed. Include the contents of authorized untracked new files separately.
+4. Read relevant callers, tests and contracts beyond the edit boundary. For each edit, identify a concrete maintenance burden. Prefer readability over line savings. Before retaining new helpers, parsers, error mappings or test builders, look for equivalent nearby or standard facilities. Reuse them when contracts match and independent policies stay separate.
 
-## Establish edit ownership and baseline
+## Task-added tests
 
-1. Compare the implemented diff with the original request and repository conventions to identify task-owned hunks, including authorized new files.
-2. Record a pre-simplification snapshot of the complete task change so you can compare the cleanup against both the working baseline and the original requirements. `git diff --binary --no-textconv --no-ext-diff <task-base>` covers committed, staged, and unstaged edits to tracked files, where the base is the commit the task started from (`HEAD` only when nothing of the task is committed). It omits untracked files, so add the contents of authorized new files. Do not stage or commit to take the snapshot.
-3. Read callers, tests, and contracts outside the edit scope before removing anything. Leave unrelated uncommitted hunks in dirty files untouched: in a shared working tree they are another contributor's or tool's work. Skip generated and vendored files unless the task owns their inputs and outputs; then update them through the repository's documented procedure, not by hand. Skip any hunk whose ownership is uncertain.
+Compare each added case with existing and retained checks by input, path and observable assertions. Use this comparison for both the edit and the handoff. Inspection can establish coverage without mutation runs. A green suite after deletion cannot.
 
-## Evaluate candidates
+- **Remove or merge** only when you can name retained checks that together catch every contract-relevant fault the case catches, including missing side effects. Drop redundant internal choreography only if no caller or contract depends on it and the scenario stays covered. Remove unused scaffolding.
+- **Strengthen** a unique weak case in place or fold its input into a separately runnable parameterized case. Even a print can catch a raise, and catching one exception type can expose another. Assert independent contract expectations instead of self-computed results or internal calls. If the stronger assertion fails, keep the original test and report the defect without repairing the implementation.
+- **Keep** every distinct scenario, boundary, failure path and caller-visible effect. Preserve independent execution, fresh state and diagnostics identifying the input and mismatch even when sharing setup or assertions. Leave every test the task did not add unchanged, including overlapping acceptance tests.
 
-Look for avoidable complexity introduced or stranded by the change: forwarding wrappers with no contract of their own, round-trip conversions between equivalent internal types, dead compatibility shims, speculative options with no current caller need, duplicate checks of invariants already established at every entry point, or verbose branching replaceable by an existing repository or standard-library operation.
+## Implementation changes
 
-Before retaining a new helper, parser, error mapping, or test builder, search relevant neighboring modules for an existing facility with the same contract. Reuse it when doing so preserves behavior and does not couple independent policies.
+Inspect forwarding layers, dead shims, unused options, repeated conversions, guards and state left by repairs. Preserve useful contract, readability, policy, security, resource and deterministic testing boundaries even with one caller.
 
-Inspect what each task-added test contributes, as well as its setup. Before removing or merging a test, name the retained checks that together catch its contract-relevant faults. Ignore differences in internal calls only when the contract and observable behavior are unchanged. Count what a weak test still catches: a test with no assertion fails when its input raises, and one that catches a single exception type fails on any other. Tests that usually qualify:
-- a duplicate: a kept test runs the same scenario through the same path and asserts at least as much;
-- choreography: it pins internal calls, order, or intermediate state that no caller or contract depends on, so a behavior-preserving refactor breaks it, and a kept test covers its scenario;
-- scaffolding that no kept test uses.
-
-A test that asserts too little but is the only one to run its input, such as one that prints its result, swallows the exception it expects, computes its expected value with the code under test, or pins internal calls, is weak rather than removable. Strengthen it in place with assertions on the contract, or fold its input into a parameterized case that runs and reports it separately. If a strengthened assertion fails, keep the original test and report the defect instead of fixing the code here.
-
-Reading the tests is enough to show coverage; a mutation run is not required. Keep each distinct scenario, error path, and caller-visible side effect, even when tests look alike, and keep each test runnable on its own with a failure message that identifies it. For repeated setup and assertions, consider named cases, parameterized tests, or a small local helper under the same conditions. Leave tests the task did not add as they are, including trusted acceptance tests that overlap the new ones.
-
-Inspect guards, flags, conversions, and intermediate state accumulated during implementation repairs. Remove or consolidate them only when the resulting control flow preserves the established behavior and invariants.
-
-A single caller or implementation is a reason to inspect a boundary, not sufficient reason to remove it. Collapse wrappers, traits, or generic layers only when they add no useful contract, readability, policy, resource, security, or deterministic-testing boundary.
-
-For each candidate, name the maintenance burden removed and verify that observable behavior stays identical across inputs, outputs, public signatures, error types and messages, side effects, telemetry, resource lifetimes, ordering, cancellation, and retry state. Leave any candidate with uncertain equivalence unchanged; optional cleanup never blocks completion, and real defects belong in implementation or review rather than disguised as refactoring.
-
-## Where equivalence breaks
-
-- Replacing an explicit `is None` check with truthiness (`if value:` or `value or default`) changes behavior on falsy values such as `0`, `0.0`, `False`, `""`, and empty containers; adding `.strip()` changes behavior on intentional whitespace strings.
-- Inlining a local variable referenced more than once repeats side effects, iterator consumption, allocations, or telemetry; reordering conditions changes short-circuit error behavior.
-- Inlining a single-caller wrapper or `try` block can change how long a lock is held across cancellation, which paths close a resource, where boundary errors are translated, or when an idempotency receipt is persisted. Inline only after checking each.
-- Removing validation inside an internal function because one HTTP or CLI handler already validates leaves other callers (background jobs, scripts, direct callers) unguarded.
-- Merging two short code blocks that happen to look alike today couples distinct domain rules behind flags, and dense one-liners raise reading cost even when line count shrinks.
-- Reusing a superficially similar helper changes behavior when its error, normalization, ordering, or side-effect contract differs, even if the happy path matches.
-- Consolidating tests can lose coverage when shared state or an early failure prevents a scenario from exercising its path. Preserve independent cases and diagnostics; similar assertions alone do not establish equivalent scenarios. Two tests that differ only in their input, such as a typical value and a boundary value, can each be the only check for a different fault.
-- A green run after deleting a test shows that the remaining tests pass, not that they catch what the deleted one caught. Name the kept test that fails on each contract-relevant fault, and check that it asserts the same caller-visible effects; an overlapping test may check the return value but not the side effect.
+Require identical inputs, outputs, public signatures, validation at every entry point, error types and messages, ordering, side effects, telemetry, resource lifetimes, cancellation and retry state. Before transforming state, evaluation order, error paths, resource ownership, cancellation or retries, read [equivalence risks](references/equivalence.md) or skip that edit. Skip any uncertain equivalence. Report real defects separately.
 
 ## Verify and hand back
 
-Compare the cleanup delta against the pre-simplification snapshot and compare the full final diff against the original request. Re-run relevant checks on the simplified candidate; test results from an earlier revision do not cover later edits. State any check that could not be executed in the current environment.
+Compare the cleanup delta with the snapshot and the complete final change with the original request. Rerun relevant checks after the last edit. Report changes and benefits or a no-op, the retained checks covering each removal, what each strengthened or folded case now asserts, final check results, unavailable checks and remaining caveats. Give any independent reviewer the original requirements and complete final candidate including new files.
 
-Summarize the simplifications applied (or report a clean no-op), the retained checks covering each removal, each weak test strengthened or folded and what it now asserts, the checks run on the final candidate, and any remaining caveats. When handing off to an independent reviewer, supply the complete final candidate, including new files, and the original requirements rather than only the cleanup delta.
-
-See [source notes](references/sources.md) for provenance.
+For provenance see [source notes](references/sources.md).
