@@ -23,7 +23,7 @@ Look for avoidable complexity introduced or stranded by the change: forwarding w
 
 Before retaining a new helper, parser, error mapping, or test builder, search relevant neighboring modules for an existing facility with the same contract. Reuse it when doing so preserves behavior and does not couple independent policies.
 
-Inspect what each task-added test contributes, as well as its setup. Remove or merge a test only when you can name a kept test that fails on every fault it can catch. Count what a weak test still catches: a test with no assertion fails when its input raises, and one that catches a single exception type fails on any other. Tests that usually qualify:
+Inspect what each task-added test contributes, as well as its setup. Before removing or merging a test, name the retained checks that together catch its contract-relevant faults. Ignore differences in internal calls only when the contract and observable behavior are unchanged. Count what a weak test still catches: a test with no assertion fails when its input raises, and one that catches a single exception type fails on any other. Tests that usually qualify:
 - a duplicate: a kept test runs the same scenario through the same path and asserts at least as much;
 - choreography: it pins internal calls, order, or intermediate state that no caller or contract depends on, so a behavior-preserving refactor breaks it, and a kept test covers its scenario;
 - scaffolding that no kept test uses.
@@ -47,12 +47,12 @@ For each candidate, name the maintenance burden removed and verify that observab
 - Merging two short code blocks that happen to look alike today couples distinct domain rules behind flags, and dense one-liners raise reading cost even when line count shrinks.
 - Reusing a superficially similar helper changes behavior when its error, normalization, ordering, or side-effect contract differs, even if the happy path matches.
 - Consolidating tests can lose coverage when shared state or an early failure prevents a scenario from exercising its path. Preserve independent cases and diagnostics; similar assertions alone do not establish equivalent scenarios. Two tests that differ only in their input, such as a typical value and a boundary value, can each be the only check for a different fault.
-- A green run after deleting a test shows that the remaining tests pass, not that they catch what the deleted one caught. Name the kept test that fails on each such fault, and check that it asserts the same caller-visible effects; an overlapping test may check the return value but not the side effect.
+- A green run after deleting a test shows that the remaining tests pass, not that they catch what the deleted one caught. Name the kept test that fails on each contract-relevant fault, and check that it asserts the same caller-visible effects; an overlapping test may check the return value but not the side effect.
 
 ## Verify and hand back
 
 Compare the cleanup delta against the pre-simplification snapshot and compare the full final diff against the original request. Re-run relevant checks on the simplified candidate; test results from an earlier revision do not cover later edits. State any check that could not be executed in the current environment.
 
-Summarize the simplifications applied (or report a clean no-op), the kept test that covers each removed one, each weak test strengthened or folded and what it now asserts, the checks run on the final candidate, and any remaining caveats. When handing off to an independent reviewer, supply the complete final candidate, including new files, and the original requirements rather than only the cleanup delta.
+Summarize the simplifications applied (or report a clean no-op), the retained checks covering each removal, each weak test strengthened or folded and what it now asserts, the checks run on the final candidate, and any remaining caveats. When handing off to an independent reviewer, supply the complete final candidate, including new files, and the original requirements rather than only the cleanup delta.
 
 See [source notes](references/sources.md) for provenance.

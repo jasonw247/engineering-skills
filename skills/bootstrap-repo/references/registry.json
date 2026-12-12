@@ -22,7 +22,7 @@
   },
   "skills": {
     "bootstrap-repo": {
-      "version": "0.3.3",
+      "version": "0.3.4",
       "dependencies": [],
       "use_when": "Selecting, installing, or updating curated skills in a target repository or host catalog.",
       "roles": [

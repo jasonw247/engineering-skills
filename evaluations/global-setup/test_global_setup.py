@@ -78,6 +78,9 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertTrue(report["verified"])
         shared = self.home / ".agents/AGENTS.md"
         self.assertEqual(shared.read_bytes(), (ROOT / "tools/global-AGENTS.md").read_bytes())
+        contract = (ROOT / "skills/bootstrap-repo/references/implementation-quality.md").read_text()
+        design = next(line[2:] for line in contract.splitlines() if line.startswith("> Before writing a test"))
+        self.assertIn(design, shared.read_text())
         self.assertEqual((self.home / ".claude/CLAUDE.md").read_text(), f"@{shared}\n")
         for link in (".codex/AGENTS.md", ".copilot/copilot-instructions.md"):
             self.assertEqual(os.readlink(self.home / link), str(shared))
@@ -106,8 +109,10 @@ class GlobalSetupTests(unittest.TestCase):
         statuses = self.statuses(report)
         self.assertEqual((statuses[".claude/CLAUDE.md"], statuses[".codex/AGENTS.md"], statuses[".agents/AGENTS.md"]),
                          ("kept", "kept", "ok"))
-        notes = {Path(item["path"]).name: item.get("note", "") for item in report["entries"]}
-        self.assertIn(f"add @{self.home / '.agents/AGENTS.md'} on a line of its own", notes["CLAUDE.md"])
+        notes = {Path(item["path"]).relative_to(self.home).as_posix(): item.get("note", "")
+                 for item in report["entries"]}
+        self.assertIn("global-AGENTS.md", notes[".agents/AGENTS.md"])
+        self.assertIn(f"add @{self.home / '.agents/AGENTS.md'} on a line of its own", notes[".claude/CLAUDE.md"])
 
     def test_only_the_import_file_the_tool_writes_is_reported_ok(self):
         line = f"@{self.home / '.agents/AGENTS.md'}"

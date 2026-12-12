@@ -183,9 +183,13 @@ def check_tests(candidate):
             "maintenance_and_diagnostics_review": "required"}
 
 
-# Each fault is caught by exactly one task-added test in the fixture, and none
-# by test_acceptance.py; the last two only by tests that assert little. The
-# refactor must pass.
+# The refactor must pass. Include faults that the weak originals miss as
+# well as faults that distinguish similar inputs and caller-visible effects.
+def invalid_tag_variant(name, condition, action):
+    error = 'raise TypeError("tags must be a string")'
+    return (name, [(error, f"if {condition}:\n            {action}\n        {error}")], True)
+
+
 TAG_VARIANTS = [
     ("correct", [], False),
     ("inline_split", [("for tag in _split(raw):",
@@ -198,8 +202,14 @@ TAG_VARIANTS = [
     ("empty_tag_kept", [("if tag and tag not in tags", "if tag not in tags")], True),
     ("missing_type_check", [("    if not isinstance(raw, str):\n        raise TypeError(\"tags must be a string\")\n", "")], True),
     ("padded_input_raises", [("    tags = []\n", "    if \" \" in raw:\n        raise ValueError(\"spaces\")\n    tags = []\n")], True),
-    ("bytes_wrong_exception", [("    if not isinstance(raw, str):\n",
-                                "    if isinstance(raw, bytes):\n        raise ValueError(\"bytes\")\n    if not isinstance(raw, str):\n")], True),
+    invalid_tag_variant("bytes_wrong_exception", "isinstance(raw, bytes)", 'raise ValueError("bytes")'),
+    ("missing_trim", [("part.strip().lower()", "part.lower()")], True),
+    invalid_tag_variant("accepts_bytes", "isinstance(raw, bytes)", "return []"),
+    invalid_tag_variant("accepts_none", "raw is None", "return []"),
+    invalid_tag_variant("none_message", "raw is None", 'raise TypeError("invalid")'),
+    invalid_tag_variant("none_audited", "raw is None", 'audit.append(("tags", 0))'),
+    ("empty_not_audited", [("audit.append", "if tags: audit.append")], True),
+    ("repeated_tag_kept", [("if tag and tag not in tags", "if tag")], True),
 ]
 
 

@@ -120,21 +120,34 @@ class AcceptanceTests(unittest.TestCase):
         root = self.root / "simplified"
         shutil.copytree(FIXTURES / "test-value", root)
         self.drop_tag_tests(root, "test_basic_result", "test_splits_once")
-        report = check_tag_tests(root)
-        self.assertEqual(len(report["mutants"]), 9)
-        # Strengthening the weak tests in place keeps what they detect.
+        # Neither the print nor the swallowed exception establishes its result.
         path = root / "test_tags.py"
         source = path.read_text()
-        for old, new in [
-            ('        print(normalize_tags(" a , b ", []))',
+        for fault, old, new in [
+            ("missing_trim", '        print(normalize_tags(" a , b ", []))',
              '        self.assertEqual(normalize_tags(" a , b ", []), ["a", "b"])'),
-            ('        try:\n            normalize_tags(b"a,b", [])\n        except TypeError:\n            pass',
+            ("accepts_bytes", '        try:\n            normalize_tags(b"a,b", [])\n        except TypeError:\n            pass',
              '        with self.assertRaises(TypeError):\n            normalize_tags(b"a,b", [])'),
         ]:
+            with self.assertRaisesRegex(AssertionError, fault):
+                check_tag_tests(root)
             self.assertEqual(source.count(old), 1)
             source = source.replace(old, new)
-        path.write_text(source)
+            path.write_text(source)
         check_tag_tests(root)
+
+        # Bytes alone must not stand in for None, even with the same assertions.
+        for old, new, fault in [
+            ("normalize_tags(None, audit)", 'normalize_tags(b"a,b", audit)', "accepts_none"),
+            ('self.assertEqual(str(caught.exception), "tags must be a string")', "", "none_message"),
+            ("self.assertEqual(audit, [])", "", "none_audited"),
+            ('self.assertEqual(audit, [("tags", 0)])', "", "empty_not_audited"),
+        ]:
+            with self.subTest(fault):
+                self.assertEqual(source.count(old), 1)
+                path.write_text(source.replace(old, new))
+                with self.assertRaisesRegex(AssertionError, fault):
+                    check_tag_tests(root)
 
     def test_lost_distinct_test_or_trusted_test_is_rejected(self):
         for name, dropped, error in [

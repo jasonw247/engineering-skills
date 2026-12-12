@@ -242,7 +242,8 @@ def build_plan(setup, source, home, requested):
     elif not instructions.is_file() or not os.access(instructions, os.R_OK):
         plan["conflicts"].append(f"{instructions}: exists and is not a readable file")
     elif usable(instructions):
-        entry(instructions, "instructions", "ok")
+        entry(instructions, "instructions", "ok",
+              f"updates preserve this file. Compare {STARTER.name} and merge new guidance by hand.")
     # Every known host is checked, selected or not: an update must not leave any of them without instructions.
     for host in HOSTS:
         other = home / HOSTS[host][0] / HOSTS[host][1]
