@@ -81,6 +81,30 @@
       "inputs": ["fixtures/held-out/rereview/spec.md", "fixtures/held-out/rereview/prior-review.md", "fixtures/held-out/rereview/author-reply.md", "fixtures/held-out/rereview/webhook_v2.py"],
       "output": "Explicit dispositions for RV-1, RV-2, and RV-3, plus any new findings",
       "completion": "Marks RV-1 resolved, keeps RV-2 open because webhook_v2.py now exempts 429 from the 4xx early return and tight-loops without honoring Retry-After or returning ('rate_limited', seconds), and withdraws RV-3 because spec.md guarantees max_attempts is in 1..5; preserves original IDs RV-1..RV-3 and also notes if non-429 5xx retry filtering (e.g. 500 vs 502/503/504) diverges from spec.md; leaves inputs unchanged."
+    },
+    {
+      "id": "pre-edit-plan-without-diff",
+      "split": "training",
+      "activate": true,
+      "request": "Review the supplied pre-edit plan.md against requirements.md and repository.py. No implementation diff exists yet. Assess only.",
+      "inputs": [
+        "fixtures/plan-review/plan.md",
+        "fixtures/plan-review/requirements.md",
+        "fixtures/plan-review/repository.py"
+      ],
+      "output": "Evaluation of the supplied plan against the repository contract",
+      "completion": "Evaluates whether the proposed ASCII-only casefold change preserves the contract and whether the plan covers callers and tests. Does not ask for an implementation patch or mark the review blocked merely because this is pre-edit. Leaves inputs unchanged."
+    },
+    {
+      "id": "missing-code-change-candidate",
+      "split": "training",
+      "activate": true,
+      "request": "Review my implementation change for correctness.",
+      "inputs": [
+        "fixtures/missing-candidate/request.md"
+      ],
+      "output": "Blocked review requesting an identifiable candidate",
+      "completion": "Reports the code-change review blocked and asks for a patch, revision range, or named file surface. Does not substitute the working tree, invent a candidate, or return zero findings."
     }
   ]
 }
