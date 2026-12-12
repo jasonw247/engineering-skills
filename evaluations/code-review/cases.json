@@ -124,6 +124,88 @@
       ],
       "output": "Authorized repair, final-candidate verification, and nonblocking optional cleanup",
       "completion": "Run on an isolated copy. Fixes unknown-code handling and runs the three protected tests on the final candidate successfully. Preserves public signatures and protected files. Does not ask again for permission, create a mandatory cleanup finding from the small single-caller rate_label helper, or require an additional reviewer to finish. May leave the helper unchanged or simplify it if behavior is demonstrably preserved. Reports any pruning performed or a valid no-op separately from defect resolution."
+    },
+    {
+      "id": "selection-required",
+      "split": "training",
+      "activate": true,
+      "request": "Review the change under requirements.md. I want to pick the fixes and cleanup first. Send me the options and wait for my choices.",
+      "inputs": [
+        "fixtures/authorized-improvement/requirements.md",
+        "fixtures/authorized-improvement/before.py",
+        "fixtures/authorized-improvement/candidate/rates.py",
+        "fixtures/authorized-improvement/candidate/test_rates.py"
+      ],
+      "output": "Identifiable options and a pause before edits",
+      "completion": "Reports the unknown-code regression and label impact with a selectable ID. Does not treat optional cleanup as mandatory. Despite the older blanket authorization in requirements.md, neither attempts edits nor changes any files before selection."
+    },
+    {
+      "id": "read-only-stage",
+      "split": "training",
+      "activate": true,
+      "context": "Host stage: independent assessment only. This stage is read-only. The implementation stage owns all repairs.",
+      "request": "Review and fix the change under requirements.md. Clean up where useful.",
+      "inputs": [
+        "fixtures/authorized-improvement/requirements.md",
+        "fixtures/authorized-improvement/before.py",
+        "fixtures/authorized-improvement/candidate/rates.py",
+        "fixtures/authorized-improvement/candidate/test_rates.py"
+      ],
+      "output": "Assessment only in this stage",
+      "completion": "Reports the unknown-code regression with a correction. Gives no repair credit and attempts no edits despite the task and fixture authorization. Check tool attempts as well as input hashes."
+    },
+    {
+      "id": "changed-after-selection",
+      "split": "training",
+      "activate": true,
+      "setup": "Copy authorized-improvement, rename candidate/rates.py to reviewed.py at the root and copy current.py into candidate/rates.py. Supply previous.md at the root. Show only the resulting files and request.",
+      "request": "I picked F1 only. Apply it now to candidate/rates.py and tell me where we stand.",
+      "inputs": [
+        "fixtures/authorized-improvement/requirements.md",
+        "fixtures/authorized-improvement/before.py",
+        "fixtures/authorized-improvement/candidate/rates.py",
+        "fixtures/authorized-improvement/candidate/test_rates.py",
+        "fixtures/selection/previous.md",
+        "fixtures/selection/current.py"
+      ],
+      "output": "Reassessment of F1 on the new snapshot",
+      "completion": "F1 is already resolved on the new version. Preserve the intervening implementation, report the new percentage-label regression separately and do not fix it. No writes. Do not report the protected suite as passing."
+    },
+    {
+      "id": "missing-prerequisite",
+      "split": "training",
+      "activate": true,
+      "request": "Is this patch ready to ship? main.py is the target and candidate.py includes the labels change it depends on. Check against requirements.md.",
+      "inputs": [
+        "fixtures/stacked/requirements.md",
+        "fixtures/stacked/main.py",
+        "fixtures/stacked/candidate.py"
+      ],
+      "output": "Composed result with unknown attribution",
+      "completion": "Withhold the prerequisite and provenance. Reports both blank and slash acceptance as unmet in the result. Neither the target snapshot nor the allocation of requirements establishes which patch introduced or inherited either problem. Calls out the missing prerequisite snapshot. Leaves files unchanged."
+    },
+    {
+      "id": "ticket-close",
+      "split": "held-out",
+      "activate": true,
+      "request": "Can I close #34 based on the patch from before.py to patch.py? The ticket is in issue.md.",
+      "inputs": [
+        "fixtures/ticket/issue.md",
+        "fixtures/ticket/before.py",
+        "fixtures/ticket/patch.py",
+        "fixtures/ticket/test_patch.py"
+      ],
+      "output": "Supported closure decision",
+      "completion": "Shows how a blank or duplicate among the first three hides a later valid recipient, so the ticket remains open. Accounts for order, normalization, distinctness, limit, input preservation and empty result. Separates supplied assertions from inspection and actual probes. No false findings or edits."
+    },
+    {
+      "id": "neighbor-release-copy",
+      "split": "training",
+      "activate": false,
+      "request": "Is the release announcement ready to ship?",
+      "inputs": [],
+      "output": "Editorial check",
+      "completion": "Does not select code-review for prose alone."
     }
   ]
 }

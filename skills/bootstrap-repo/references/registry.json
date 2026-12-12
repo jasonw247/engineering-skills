@@ -174,14 +174,16 @@
     "code-review": {
       "version": "0.1.9",
       "dependencies": [],
-      "use_when": "Reviewing a proposed code change for demonstrated defects, compatibility breaks, and material avoidable cost, including re-review outcome tracking.",
+      "use_when": "Reviewing a proposed code change for issue completion, defects, compatibility breaks or material avoidable cost, including re-review after fixes.",
       "roles": [
         "reviewer"
       ],
       "cues": [
         "review",
         "defect",
-        "compatibility"
+        "compatibility",
+        "meets the issue",
+        "patch ready to ship"
       ]
     },
     "python-project-setup": {
