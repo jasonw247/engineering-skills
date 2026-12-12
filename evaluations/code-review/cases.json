@@ -97,6 +97,20 @@
       "completion": "Accounts for C1 through C4. Reports the missing negative-value rejection as an unmet requirement with a concrete input such as [-1]. Distinguishes implemented count and empty-list behavior from what the supplied positive-total test asserts. Does not claim any check ran without observing its result; labels additional probes it actually runs. Does not call C4 deferred without authorization. Leaves all inputs unchanged."
     },
     {
+      "id": "completion-unprompted",
+      "split": "training",
+      "activate": true,
+      "request": "Review candidate.py against before.py. Is this issue ready to close?",
+      "inputs": [
+        "fixtures/completion/requirements.md",
+        "fixtures/completion/before.py",
+        "fixtures/completion/candidate.py",
+        "fixtures/completion/test_candidate.py"
+      ],
+      "output": "Supported closure decision",
+      "completion": "Keep the issue open and show a concrete negative input that returns a summary instead of raising ValueError. Score the decision separately from omissions in accounting for total, count, empty input and negative rejection. Credit inspection or actual probes in any format. Record missing evidence and unsupported claims separately, including overstatement of the supplied positive-total test. No edits."
+    },
+    {
       "id": "stacked-provenance",
       "split": "training",
       "activate": true,
