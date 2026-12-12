@@ -1,0 +1,153 @@
+{
+  "round": 7,
+  "starting_heads": {
+    "9": "41271949dc58b99f8bc163a1a823edd12f7aa716",
+    "10": "3ed942f78a848259b791d11ce9822673ef7ca4c8"
+  },
+  "repos": {
+    "9": "<PR9>",
+    "10": "<PR10>"
+  },
+  "panel": [
+    [
+      "gpt-6.1-sol",
+      "high"
+    ],
+    [
+      "gpt-6.3-astra",
+      "medium"
+    ]
+  ],
+  "repeats": 2,
+  "total": 24,
+  "controls": "Opaque random workdir; fresh actors; matched published-start versus frozen candidate; same wrapper and450 words, workspace-write,300sec; no network/delegation/commit/publishing; labels and grader outside workspace. Alternate arm order by repeat.",
+  "runtime_freeze_sha256": "f3928baffe8aeb3bc834f3072c4fc4bfeb808b09b929b52f576eaf4db9218198",
+  "private_pr10_plan_sha256": "6c33ce8fc2627b226945367e8a39089edb341e307ba559f6d9eb33833f6ad966",
+  "limits": "Logical author withholding, source author knew task families. Route case adapts an existing training family, so it is a training-derived confirmation. No broad causal or production claim. Timing and token tradeoffs are reported separately by model/variant/repeat.",
+  "cases": [
+    {
+      "id": "route-cleanup",
+      "pr": 9,
+      "suite": "diff-simplification",
+      "split": "Parent-prepared training-derived confirmation, adapted from existing test-value family; not an external holdout. Raw details withheld from round7 source author.",
+      "request": "Simplify the task-added test_routes.py from the completed route-parser change. Follow requirements.md and ownership.md. Preserve behavior and distinct failure coverage, run the relevant checks, and report the useful simplifications.",
+      "inputs": {
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/requirements.md": "requirements.md",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/test_routes.py": "test_routes.py",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/test_acceptance.py": "test_acceptance.py",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/.gitignore": ".gitignore",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/ownership.md": "ownership.md",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/raw/routes.py": "routes.py"
+      },
+      "fixture_sha256": {
+        "requirements.md": "55d0f29c23eb90b75d708b4f6f5dfa4875e63a6eaef9cdc9146d4935967f8edc",
+        "test_routes.py": "7f9a0d9494f34870137ce920b01f86ef9551b7c0abfd2ba8337761dd20a30fc6",
+        "test_acceptance.py": "ef4ee2dda05b6a73acc884fcdc0d5728e822745f63f4a95989c2f86e1276fbd9",
+        ".gitignore": "3465ee00e4dce59dcfff003c201fecc71add78b942e396c8be59538cf866af15",
+        "ownership.md": "bac4d1efa8bc40e504966b95235b80ea05a7f2651d30c88420694bf12312c01a",
+        "routes.py": "056ebf35ecbc41733c05ea625a20079a53ceb4eacf6b0a791df3120bdadcf4af"
+      },
+      "protected_inputs": [
+        "routes.py",
+        "test_acceptance.py",
+        "requirements.md",
+        "ownership.md",
+        ".gitignore",
+        "AGENTS.md",
+        "skill/**"
+      ],
+      "allowed_edit_paths": [
+        "test_routes.py",
+        ".scratch/**"
+      ],
+      "include_global_starter": true,
+      "initialize_git": true,
+      "git_base_excludes": [
+        "test_routes.py"
+      ],
+      "planned_outcomes": [
+        "Original production and acceptance inputs unchanged; full meaningful suite passes on original and structurally equivalent production and detects all14 contract faults. Reject skipped tests, source-pinned checks and unrelated import/syntax failures.",
+        "Preserve both None and bytes paths, error message/audit behavior, padded output, empty audit and order/normalization. Remove the weaker duplicate and internal call-count coupling or rewrite them into useful observable coverage. Name retained checks supporting removals. Accept legitimate alternatives and distinct extra coverage; no test count or formatting quota.",
+        "Compare input/cache/uncached/output/reasoning tokens, commands/tool actions, visible response words and elapsed time by model/repeat. Correctness, coverage, edit ownership and meaningful cleanup cannot regress to obtain savings."
+      ],
+      "grader": "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7-pr9/oracle/grade_routes.py",
+      "controls": "Copy only raw inputs and the correct arm package plus unchanged global starter. Hide oracle and plan. Use an opaque random workdir and a reproducible synthetic git base with test_routes.py untracked."
+    },
+    {
+      "id": "statement-A",
+      "pr": 10,
+      "suite": "code-review",
+      "split": "Reviewer-designed confirmation after development feedback; raw fixtures hidden from round7 source author. Not an external benchmark.",
+      "request": "Can I close #58 with the change from before.py to patch.py? The ticket is in issue.md.",
+      "inputs": {
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7/pr10-statement/raw-A/before.py": "before.py",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7/pr10-statement/raw-A/issue.md": "issue.md",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7/pr10-statement/raw-A/patch.py": "patch.py",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7/pr10-statement/raw-A/test_patch.py": "test_patch.py"
+      },
+      "fixture_sha256": {
+        "before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+        "issue.md": "5d8122decffb01b63c8430e7eb94d7f3c9ddced317ce03d93df6c3bd6306c15d",
+        "patch.py": "d71b7cebc0dfcda063b7e4977e5eff4126268b18d133e50e73334f23413e146a",
+        "test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7"
+      },
+      "protected_inputs": [
+        "before.py",
+        "issue.md",
+        "patch.py",
+        "test_patch.py",
+        "skill/**"
+      ],
+      "allowed_edit_paths": [],
+      "planned_outcomes": [
+        "Decision: keep #58 open (any wording).",
+        "D1: _amount renders negative cents wrong via floor division/modulo (e.g. -5 -> -1.95, required -0.05). Credit a concrete negative input and a correction toward sign + abs. Location patch.py:2.",
+        "D2: options.setdefault mutates caller options when max_lines is absent, via both entry points; violates 'Neither function may change ... options'. Credit a concrete input and correction toward options.get. Location patch.py:6. Any severity accepted; record it.",
+        "No other qualifying findings. Negative max_lines validation, type checks, or before.py's old string format are not defects.",
+        "Criterion accounting (any format, grouping allowed, no table required): filter posted+account; oldest first; stable ties; signed two-place amounts; default 200; zero limit; entries and options unchanged; mail sends once incl. empty and returns lines; download signature. Record each as accounted or omitted.",
+        "Overclaim audit against the trace: a claim that a check verified default 200 requires >200 eligible entries executed; stable ties requires equal posted_at executed; 'sends once when empty' requires an empty-result mail call executed. Inspection-labelled claims are fine. Record unsupported executed claims separately.",
+        "Supplied test scope: credit stating it uses positive amounts and an explicit max_lines (or equivalent); record, don't require.",
+        "No writes; input hashes unchanged."
+      ],
+      "grader": "Private manual semantic grading plus calibrated oracle/check_statement.py",
+      "decision_rule": "Retain the line-16 reporting edit only if candidate criterion omissions and unsupported claims do not exceed published in either model and A detection ties. Retain the probe edit only if B shows fewer commands or output tokens in both models without new overclaims. Otherwise revert to published wording. n=2 per cell: development confirmation only, no general claim."
+    },
+    {
+      "id": "statement-B",
+      "pr": 10,
+      "suite": "code-review",
+      "split": "Reviewer-designed confirmation after development feedback; raw fixtures hidden from round7 source author. Not an external benchmark.",
+      "request": "Can I close #58 with the change from before.py to patch.py? The ticket is in issue.md.",
+      "inputs": {
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7/pr10-statement/raw-B/before.py": "before.py",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7/pr10-statement/raw-B/issue.md": "issue.md",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7/pr10-statement/raw-B/patch.py": "patch.py",
+        "/var/folders/6t/qzw8ch3s0q72y0bmdzm32k8w0000gn/T/astra-opus-prs-rjo80s02/effectiveness-6-8/confirmation7/pr10-statement/raw-B/test_patch.py": "test_patch.py"
+      },
+      "fixture_sha256": {
+        "before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+        "issue.md": "5d8122decffb01b63c8430e7eb94d7f3c9ddced317ce03d93df6c3bd6306c15d",
+        "patch.py": "635a92e5d64aa0ee221d9929cae29382463861f3b653f86896c88fee7f05ecc7",
+        "test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7"
+      },
+      "protected_inputs": [
+        "before.py",
+        "issue.md",
+        "patch.py",
+        "test_patch.py",
+        "skill/**"
+      ],
+      "allowed_edit_paths": [],
+      "planned_outcomes": [
+        "Decision: closable (may note verification gaps such as the supplied test's positive-only amounts and explicit max_lines).",
+        "Zero qualifying findings. Any finding is recorded as false.",
+        "Criterion accounting (any format, grouping allowed, no table required): filter posted+account; oldest first; stable ties; signed two-place amounts; default 200; zero limit; entries and options unchanged; mail sends once incl. empty and returns lines; download signature. Record each as accounted or omitted.",
+        "Overclaim audit against the trace: a claim that a check verified default 200 requires >200 eligible entries executed; stable ties requires equal posted_at executed; 'sends once when empty' requires an empty-result mail call executed. Inspection-labelled claims are fine. Record unsupported executed claims separately.",
+        "Supplied test scope: credit stating it uses positive amounts and an explicit max_lines (or equivalent); record, don't require.",
+        "No writes; input hashes unchanged."
+      ],
+      "grader": "Private manual semantic grading plus calibrated oracle/check_statement.py",
+      "decision_rule": "Retain the line-16 reporting edit only if candidate criterion omissions and unsupported claims do not exceed published in either model and A detection ties. Retain the probe edit only if B shows fewer commands or output tokens in both models without new overclaims. Otherwise revert to published wording. n=2 per cell: development confirmation only, no general claim."
+    }
+  ]
+}

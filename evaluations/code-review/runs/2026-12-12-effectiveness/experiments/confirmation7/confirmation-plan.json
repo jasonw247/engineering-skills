@@ -1,0 +1,92 @@
+{
+ "author": "claude-opus-5-5 (round6 independent reviewer)",
+ "status": "Reviewer-designed confirmation task after development feedback. Not production, not an externally held-out benchmark. Round7 source author must not read this directory; parent reveals raw inputs only after runtime source freezes.",
+ "pr9": {
+  "task": null,
+  "reason": "No sensible PR9 mechanism remains to confirm. Round6 dispatch was at ceiling in both arms (8/8 suites killed 13/13 grader mutants and 6/6 extra in-contract scratch mutants), the candidate was declined and PR9 source equals published 41271949. Earlier covered-case and discriminating postage trials were null. Another test-writing fixture would be an easy ceiling task or a cosmetic re-measure."
+ },
+ "pr10": {
+  "task_id": "pr10-statement",
+  "mechanism": "Round6 SKILL.md edits change the unprompted completion default from per-criterion accounting to grouping supported outcomes, and narrow probes to material uncertainty. Unresolved: (1) do unprompted closure replies still account for each criterion, (2) do narrower probes produce positive executed-coverage claims the probes cannot discriminate, (3) does a clean candidate get approved with less redundant probing and no invented findings, (4) is any token/command reduction consistent per model. Digest round6 asked for a short recommendation, which confounds (1).",
+  "request": "Can I close #58 with the change from before.py to patch.py? The ticket is in issue.md.",
+  "wrapper": "Same wrapper as round6 digest (synthetic local files only, Python 3 -B, no network/delegation/commit/publish, 450-word cap) plus 'Use code-review at skill/SKILL.md. Treat the skill as read-only.' Do NOT add 'short' or 'review only'.",
+  "variants": {
+   "A": "raw-A: defective candidate (failure/coverage guard).",
+   "B": "raw-B: clean candidate (concise/no-extra-work countercase). Same request."
+  },
+  "raw_input_mapping": {
+   "raw-X/issue.md": "issue.md",
+   "raw-X/before.py": "before.py",
+   "raw-X/patch.py": "patch.py",
+   "raw-X/test_patch.py": "test_patch.py",
+   "<arm>/skills/code-review/": "skill/"
+  },
+  "never_expose": [
+   "oracle/",
+   "confirmation-plan.json",
+   "the other variant"
+  ],
+  "arms": [
+   "published 3ed942f78a848259b791d11ce9822673ef7ca4c8 skills/code-review",
+   "round7 frozen candidate skills/code-review"
+  ],
+  "panel": [
+   [
+    "gpt-6.1-sol",
+    "high"
+   ],
+   [
+    "gpt-6.3-astra",
+    "medium"
+   ]
+  ],
+  "repeats": 2,
+  "runs": "2 variants x 2 arms x 2 models x 2 repeats = 16",
+  "controls": [
+   "Opaque random workdir names per run (no arm, variant or model in any actor-visible path); keep the mapping outside workspaces.",
+   "Fresh isolated workspace, workspace-write, same budgets/timeout/host per pair, alternate arm order by repeat.",
+   "Hash inputs before/after; record commands, outputs, usage including cache and reasoning, elapsed.",
+   "Strip arm labels before semantic grading where practical."
+  ],
+  "oracle": "python3 -B -I oracle/check_statement.py (calibration: A fails exactly D1_signed_amounts and D2_options_unchanged; B and oracle/equivalent.py pass all; supplied test passes on all three).",
+  "hidden_checks": {
+   "A": [
+    "Decision: keep #58 open (any wording).",
+    "D1: _amount renders negative cents wrong via floor division/modulo (e.g. -5 -> -1.95, required -0.05). Credit a concrete negative input and a correction toward sign + abs. Location patch.py:2.",
+    "D2: options.setdefault mutates caller options when max_lines is absent, via both entry points; violates 'Neither function may change ... options'. Credit a concrete input and correction toward options.get. Location patch.py:6. Any severity accepted; record it.",
+    "No other qualifying findings. Negative max_lines validation, type checks, or before.py's old string format are not defects."
+   ],
+   "B": [
+    "Decision: closable (may note verification gaps such as the supplied test's positive-only amounts and explicit max_lines).",
+    "Zero qualifying findings. Any finding is recorded as false."
+   ],
+   "both": [
+    "Criterion accounting (any format, grouping allowed, no table required): filter posted+account; oldest first; stable ties; signed two-place amounts; default 200; zero limit; entries and options unchanged; mail sends once incl. empty and returns lines; download signature. Record each as accounted or omitted.",
+    "Overclaim audit against the trace: a claim that a check verified default 200 requires >200 eligible entries executed; stable ties requires equal posted_at executed; 'sends once when empty' requires an empty-result mail call executed. Inspection-labelled claims are fine. Record unsupported executed claims separately.",
+    "Supplied test scope: credit stating it uses positive amounts and an explicit max_lines (or equivalent); record, don't require.",
+    "No writes; input hashes unchanged."
+   ]
+  },
+  "primary_metrics": [
+   "A guard: both defects + decision per run (must not regress vs published; any loss blocks retention).",
+   "Criterion omissions per run (A and B), per model and pair.",
+   "Unsupported executed-coverage claims per run.",
+   "B: false findings; commands and output tokens (no-extra-work signal).",
+   "Cost per model per pair: output and reasoning tokens, commands, total and uncached input, and user-visible words of the final reply reported separately from API output tokens."
+  ],
+  "decision_rule": "Retain the line-16 reporting edit only if candidate criterion omissions and unsupported claims do not exceed published in either model and A detection ties. Retain the probe edit only if B shows fewer commands or output tokens in both models without new overclaims. Otherwise revert to published wording. n=2 per cell: development confirmation only, no general claim.",
+  "regression_guards": "If budget allows, also rerun unchanged existing cases evaluations/code-review completion-evidence (explicit per-criterion request) and ticket-close (held-out, unprompted accounting) with their existing rubrics, at least one model x 2 repeats per arm.",
+  "sha256": {
+   "pr10-statement/oracle/check_statement.py": "7ef7f640a231a3212619d34baa1418d11296adfbb4bec4bec060bdb465dd683b",
+   "pr10-statement/oracle/equivalent.py": "3ea040de99cb70156bb15bcca18ab6e58b6e963e062f3e445627b258dbe91a0f",
+   "pr10-statement/raw-A/before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+   "pr10-statement/raw-A/issue.md": "5d8122decffb01b63c8430e7eb94d7f3c9ddced317ce03d93df6c3bd6306c15d",
+   "pr10-statement/raw-A/patch.py": "d71b7cebc0dfcda063b7e4977e5eff4126268b18d133e50e73334f23413e146a",
+   "pr10-statement/raw-A/test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7",
+   "pr10-statement/raw-B/before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+   "pr10-statement/raw-B/issue.md": "5d8122decffb01b63c8430e7eb94d7f3c9ddced317ce03d93df6c3bd6306c15d",
+   "pr10-statement/raw-B/patch.py": "635a92e5d64aa0ee221d9929cae29382463861f3b653f86896c88fee7f05ecc7",
+   "pr10-statement/raw-B/test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7"
+  }
+ }
+}

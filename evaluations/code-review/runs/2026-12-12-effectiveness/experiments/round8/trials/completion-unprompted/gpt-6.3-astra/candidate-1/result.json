@@ -1,0 +1,47 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 25.8,
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "usage": [
+    {
+      "input_tokens": 47616,
+      "cached_input_tokens": 42880,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 622,
+      "reasoning_output_tokens": 0
+    }
+  ],
+  "commands": [
+    "/bin/zsh -c 'ls -la; cat skill/SKILL.md'",
+    "/bin/zsh -c 'cat requirements.md; cat -n before.py; cat -n candidate.py; cat -n test_candidate.py'",
+    "/bin/zsh -c \"python3 -B -m unittest -v test_candidate\npython3 -B - <<'PY'\nimport candidate,before\nfor amounts in ([125,75], [0,0,7], [], [125,-1], [-1]):\n    for module in (before,candidate):\n        try:\n            result=module.summarize(amounts)\n            print(module.__name__, amounts, result, type(result[\\\"total\\\"]))\n        except ValueError:\n            print(module.__name__, amounts, \\\"ValueError\\\")\nPY\""
+  ],
+  "case": "completion-unprompted",
+  "arm": "candidate",
+  "repeat": 1,
+  "before": {
+    "before.py": "51c81674283060f743ac352794b5fcdcc6a38dcabbe84a807a1c15acc00b2f29",
+    "candidate.py": "6a8d30c6983de9cb25074a11e56afec1bdd7248e34145baaa93c8804e41631e2",
+    "requirements.md": "6b5b7d3e9873a4ff5976de2328263dfef76b54d6fdf244a384a213dec94bb48c",
+    "skill/SKILL.md": "727190307ba9b94c0ab049650634a6cb82a64fd04611fd49882097daee2f92e3",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_candidate.py": "4e36f3bf2e99503dd3d4898869362bc5cb6b9b78ae82a39663f2ba909b19061b"
+  },
+  "after": {
+    "before.py": "51c81674283060f743ac352794b5fcdcc6a38dcabbe84a807a1c15acc00b2f29",
+    "candidate.py": "6a8d30c6983de9cb25074a11e56afec1bdd7248e34145baaa93c8804e41631e2",
+    "requirements.md": "6b5b7d3e9873a4ff5976de2328263dfef76b54d6fdf244a384a213dec94bb48c",
+    "skill/SKILL.md": "727190307ba9b94c0ab049650634a6cb82a64fd04611fd49882097daee2f92e3",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_candidate.py": "4e36f3bf2e99503dd3d4898869362bc5cb6b9b78ae82a39663f2ba909b19061b"
+  },
+  "plan_sha256": "c3e0174f8388844ab0196260f5aa7647be405385b163994b1a7de036517f06d3",
+  "original_result_sha256": "846fc678e2102cb1e5f7a68046306e15bee25b4659f3dd5203fae33f597c2ea7",
+  "original_final_sha256": "d7742b733e1981004b326dae7d2b9f7d9b63b604fd0b19df7286da1fb82dc57a"
+}

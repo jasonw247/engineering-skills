@@ -143,3 +143,9 @@ To replay a behavior case, copy each listed input under its path following `fixt
 ### Base synchronization after the five-round review
 
 Main advanced to `6506c9966b8e` (#11) while the loop was running. The post-review synchronization preserves its plan-review guidance and both new cases, together with every task-added case. `code-review` advances to 0.1.10; historical 0.1.9 trial identities and the five-round source ratings remain unchanged. The merge changes no task-owned review instruction; inherited main guidance is retained. No sixth model review was run. All 126 post-sync tests (76 bootstrap/package, 43 global setup and seven simplification), retained snapshot integrity and whitespace checks passed.
+
+### Three additional effectiveness rounds — December 12
+
+The user subsequently authorized rounds 6–8. The [extension record](code-review/runs/2026-12-12-effectiveness/README.md) retains 28 new model runs, frozen inputs/source, commands, outputs, costs, null results, rejected candidates and both reviewers' findings. The original five-round audit and its earlier stop condition remain unchanged. Final source: `fdaaeeb5fae9`. astra: quality 10/10, effectiveness 5/10, ready true; opus: quality 9/10, effectiveness 5/10, ready true. No repeatable incremental effectiveness gain or consistent efficiency improvement was established. The extension stopped at its three-round limit.
+
+The broader review rewrite and probe optimization were rejected. Final code-review 0.1.12 restores published trust-boundary, cost, probe and permission guidance with three narrow evidence clarifications. Four exposed final regression guards passed; they do not measure causal benefit or cost improvement.

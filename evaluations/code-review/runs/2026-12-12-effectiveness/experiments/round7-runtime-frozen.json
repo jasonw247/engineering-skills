@@ -1,0 +1,142 @@
+{
+  "9": {
+    "head": "41271949dc58b99f8bc163a1a823edd12f7aa716",
+    "local_head": "41271949dc58b99f8bc163a1a823edd12f7aa716",
+    "version": "0.3.1",
+    "bootstrap": "0.3.4",
+    "changed": [
+      "skills/bootstrap-repo/references/registry.json",
+      "UPSTREAM.md",
+      "skills/diff-simplification/SKILL.md",
+      "skills/diff-simplification/references/equivalence.md"
+    ],
+    "files": {
+      "skills/bootstrap-repo/references/registry.json": {
+        "baseline": "421c8580354e6cf2fb5d65addf90e354382256f4d8228d0cdbd766fdccb98c38",
+        "local_start": "421c8580354e6cf2fb5d65addf90e354382256f4d8228d0cdbd766fdccb98c38",
+        "candidate": "d4023f6574cb5c892aac44b72ef2d4a9cf1aa125c0c0b7ba409439d9273604d8"
+      },
+      "UPSTREAM.md": {
+        "baseline": "788874a2cb0ed6b07fb852d748b358b3df3876ad17343fb7d828e87c5ff329c7",
+        "local_start": "788874a2cb0ed6b07fb852d748b358b3df3876ad17343fb7d828e87c5ff329c7",
+        "candidate": "05ce4524957869abf73e0a32dd4f1cd05128dca4c0c98d176b4e30031a3c3360"
+      },
+      "tools/global-AGENTS.md": {
+        "baseline": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+        "local_start": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe",
+        "candidate": "297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe"
+      },
+      "skills/bootstrap-repo/references/implementation-quality.md": {
+        "baseline": "76decd450009c7d7ffb50d601091ebade8c7df0ddf151109f63453d8d82316d9",
+        "local_start": "76decd450009c7d7ffb50d601091ebade8c7df0ddf151109f63453d8d82316d9",
+        "candidate": "76decd450009c7d7ffb50d601091ebade8c7df0ddf151109f63453d8d82316d9"
+      },
+      "skills/diff-simplification/SKILL.md": {
+        "baseline": "520ee40bc999f9e72abde14788133b56649537e8f3bed2c5d81f83295d4868ec",
+        "local_start": "520ee40bc999f9e72abde14788133b56649537e8f3bed2c5d81f83295d4868ec",
+        "candidate": "1dade4280c540c1705cd25f533b296647a008630734361f6d74967868eb8e67f"
+      },
+      "skills/diff-simplification/agents/openai.yaml": {
+        "baseline": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+        "local_start": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94",
+        "candidate": "77349efc648f458defd89c3a607cd04591d4627becbbb20f2ad64b0d5fe98f94"
+      },
+      "skills/diff-simplification/references/equivalence.md": {
+        "baseline": null,
+        "local_start": null,
+        "candidate": "4cf5254735bdb1784883c941761c1af7b45ea4bee8cf186853517d8382c43b9f"
+      },
+      "skills/diff-simplification/references/sources.md": {
+        "baseline": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38",
+        "local_start": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38",
+        "candidate": "1019baf53b109273f369e25487b21741c695e9c65dd3b870f55f11f29a6dda38"
+      }
+    },
+    "delivery": {
+      "suite": "diff-simplification",
+      "path": "skills/diff-simplification",
+      "entry": "skills/diff-simplification/SKILL.md",
+      "package_files": [
+        "skills/diff-simplification/SKILL.md",
+        "skills/diff-simplification/agents/openai.yaml",
+        "skills/diff-simplification/references/equivalence.md",
+        "skills/diff-simplification/references/sources.md"
+      ],
+      "global_starter": "Unchanged. No global starter intervention."
+    },
+    "hypothesis": "One comparison by scenario, path and assertions drives removal, strengthening and handoff. Sensitive implementation transformations require the risk guide or skipping the edit. Routine test cleanup may use less context and fewer redundant steps while preserving detection and meaningful simplification.",
+    "disconfirm": "Loss of distinct fault detection, weaker assertions, missed useful cleanup, unsupported removals, broken ownership, missing baseline, snapshot or recheck, changed contracts, or no consistent burden reduction."
+  },
+  "10": {
+    "head": "3ed942f78a848259b791d11ce9822673ef7ca4c8",
+    "local_head": "778a4ff08511d162b183a84a80a3dbfa2e368677",
+    "version": "0.1.11",
+    "bootstrap": "0.3.3",
+    "changed": [
+      "skills/bootstrap-repo/references/registry.json",
+      "UPSTREAM.md",
+      "skills/code-review/SKILL.md"
+    ],
+    "files": {
+      "skills/bootstrap-repo/references/registry.json": {
+        "baseline": "3fe0220323052cbb433f73ca32bb9aaade7c3850a6010376eab2b2c50de0da7d",
+        "local_start": "3fe0220323052cbb433f73ca32bb9aaade7c3850a6010376eab2b2c50de0da7d",
+        "candidate": "305e9b16a709e1b21b57a170faf9f72a9e1dbf14aaec98c86692c568adcb8b69"
+      },
+      "UPSTREAM.md": {
+        "baseline": "0b4746662042ab926f5dee679854b011312a2bb4747fc42e2a70d73e29beb9b0",
+        "local_start": "0b4746662042ab926f5dee679854b011312a2bb4747fc42e2a70d73e29beb9b0",
+        "candidate": "a5722f852654927fdb2677d31c27316be5a7e2f27116413db949aadabc8f7bb2"
+      },
+      "skills/code-review/SKILL.md": {
+        "baseline": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+        "local_start": "f63e3a02fc9d6d27c225562530852438090885754482956b8a8c9ddf50348171",
+        "candidate": "fcbb2d79ba8180d7d0edee1adf972f09c36d843c8668c9e4726e6af7de57e003"
+      },
+      "skills/code-review/references/assess-then-improve.md": {
+        "baseline": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+        "local_start": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+        "candidate": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0"
+      },
+      "skills/code-review/references/finding-criteria.md": {
+        "baseline": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+        "local_start": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+        "candidate": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843"
+      },
+      "skills/code-review/references/sources.md": {
+        "baseline": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+        "local_start": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+        "candidate": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8"
+      }
+    },
+    "delivery": {
+      "suite": "code-review",
+      "path": "skills/code-review",
+      "entry": "skills/code-review/SKILL.md",
+      "package_files": [
+        "skills/code-review/SKILL.md",
+        "skills/code-review/references/assess-then-improve.md",
+        "skills/code-review/references/finding-criteria.md",
+        "skills/code-review/references/sources.md"
+      ],
+      "global_starter": "Unchanged. No global starter intervention."
+    },
+    "hypothesis": "Trace the composed candidate once, reuse applicable evidence, probe material uncertainty and group only criteria sharing status and support. Expect less duplicate verification and reporting while retaining complete decisions and evidence.",
+    "disconfirm": "Criterion omissions, unsupported execution claims, missed or false findings, incorrect attribution or decision, unauthorized actions, incomplete requested evidence, or no consistent burden reduction."
+  },
+  "round": 7,
+  "revision": 1,
+  "ready_for_parent_trials": true,
+  "comparison": "Published start vs frozen working bytes. SHA-256 of raw files. Null baseline means absent. Paths relative to each repository. Delivery uses the specified skill directory in each arm with local references available on demand. Registry and provenance are package records, not task prompts.",
+  "panel": [
+    [
+      "gpt-6.1-sol",
+      "high"
+    ],
+    [
+      "gpt-6.3-astra",
+      "medium"
+    ]
+  ],
+  "limits": "Parent runs paired reviewer-designed confirmations in opaque workdirs. Logical author withholding only. Include all outcomes. Compare complete semantic outcomes, relevant failures, actions, total/cached/uncached input, output and time separately by model and task. Neither source length nor output reduction alone demonstrates lower burden. Mixed directions or no repeatable reduction in work leave efficiency unconfirmed."
+}

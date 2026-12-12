@@ -1,0 +1,62 @@
+{
+  "round": 7,
+  "reviewer": "gpt-6.3-astra",
+  "manifest": "round7-runtime-frozen.json",
+  "manifest_sha256": "f3928baffe8aeb3bc834f3072c4fc4bfeb808b09b929b52f576eaf4db9218198",
+  "responses": [
+    {
+      "id": "E6O-F1",
+      "status": "agreed-fixed",
+      "note": "PR10 SKILL.md:22 requires every criterion by name with implementation status and evidence, including unprompted closure. Group only genuinely shared support. Give full evidence on request and preserve all material gaps. No rubric changed. Both cases.json:216–217 and runs/2026-12-11/ticket-close.json:11 label ticket-close held-out. It is already exposed, so use it as a regression guard. The two completion cases are training."
+    },
+    {
+      "id": "E6O-F2",
+      "status": "agreed-fixed",
+      "note": "The first Sol candidate called default limits checked using only two eligible inputs. That cannot distinguish the required cap from several wrong caps. PR10 SKILL.md:20 targets material uncertainty and limits checked outcomes to violations an observed run could expose. Disclose inspection, supplied assertions, executed results and inference separately. The historical overclaim stands."
+    },
+    {
+      "id": "E6O-F3",
+      "status": "agreed-fixed",
+      "note": "PR10 SKILL.md:18 traces concrete inputs through callers, sibling entry points, callees and tests once, including side effects. Criterion accounting at line 22 no longer duplicates that instruction."
+    },
+    {
+      "id": "E6O-F4",
+      "status": "agreed-fixed",
+      "note": "PR10 registry now identifies code-review 0.1.11. UPSTREAM.md records main #11 at 0.1.9 and published PR10 at 0.1.10. The collision was with PR10. PR9 diff-simplification advances to 0.3.1. Keep bootstrap-repo 0.3.3 before 0.3.4."
+    },
+    {
+      "id": "E6O-G1",
+      "status": "agreed-open",
+      "note": "Exposure, labelled workdirs and the short-request confound belong here. The parent controls opaque workdirs and matched confirmations. Author withholding was respected. Await public evidence of actual execution. Round 6 remains an exposed pilot."
+    },
+    {
+      "id": "E6-G1",
+      "status": "agreed-open",
+      "note": "Original PR9 ceiling and rejected starter. All eight round 6 submissions met must-pass conditions and detected 13/13 faults. The published starter and companion contract remain restored. The distinct cleanup hypothesis requires its own evidence."
+    },
+    {
+      "id": "E6-G2",
+      "status": "agreed-open",
+      "note": "Original PR10 mixed cost and claim scope. Round 6 output fell in all four pairs, total input rose in three, commands fell on Sol and rose on Astra. Neither Sol candidate exercised the exact default cap. The source fix still needs behavioral and burden evidence."
+    }
+  ],
+  "python": "3.9.6",
+  "unittest": "python3 -B -m unittest discover -s evaluations/<suite> -p 'test_*.py'",
+  "passed": {
+    "9": {
+      "bootstrap-repo": 78,
+      "global-setup": 44,
+      "diff-simplification": 9,
+      "verification-harness": 3
+    },
+    "10": {
+      "bootstrap-repo": 76,
+      "global-setup": 43,
+      "diff-simplification": 7
+    }
+  },
+  "snapshot": "python3 -B evaluations/technical-document-review/check_results.py evaluations/technical-document-review/runs/2026-10-29",
+  "snapshot_result": "Both passed integrity, read-only inputs and protected sections. Historical artifact integrity does not validate current model behavior.",
+  "setup": "Default tools/global_setup.py preview, apply with plan and repeat apply in separate temporary homes for three hosts. Starter byte match and both catalogs locked all four package files at frozen versions and hashes for each PR. All frozen source hashes and changed-file whitespace checked.",
+  "limits": "Parent supplies Git identities, confirmation and grading. Round 6 checks here used retained records and probe text. No historical model or mutation trials rerun."
+}

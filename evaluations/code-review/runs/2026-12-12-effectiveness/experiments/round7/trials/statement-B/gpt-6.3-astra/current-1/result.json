@@ -1,0 +1,47 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 30.2,
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "usage": [
+    {
+      "input_tokens": 50135,
+      "cached_input_tokens": 44416,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 728,
+      "reasoning_output_tokens": 0
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc 'ls -la; cat skill/SKILL.md issue.md'",
+    "/bin/zsh -lc 'cat -n before.py; cat -n patch.py; cat -n test_patch.py; cat skill/references/finding-criteria.md'",
+    "/bin/zsh -lc \"python3 -B -m unittest discover -v\npython3 -B - <<'PY'\nimport before, patch, inspect, copy\nfrom test_patch import Recorder\nassert inspect.signature(before.download)==inspect.signature(patch.download)\ndef check(rows,opts,want):\n    snapshot=copy.deepcopy((rows,opts))\n    assert patch.download(entries=rows,account='A',options=opts)==want\n    assert (rows,opts)==snapshot\n    rec=Recorder()\n    assert patch.mail(rows,'A',opts,rec)==want\n    assert rec.calls==[('A',want)]\n    assert (rows,opts)==snapshot\ndef entry(t,c,a='A',p=True):\n    return dict(account=a,posted=p,posted_at=t,amount=c)\nrows=[entry(10,0),entry(1,5,'B'),entry(1,1,p=False),entry(2,1250),entry(2,-5),entry(2,-120)]\nwant=['2 12.50','2 -0.05','2 -1.20','10 0.00']\ncheck(rows,{},want)\nfor n in (0,1,2,4,5):check(rows,{'max_lines':n},want[:n])\ncheck([],{},[])\ncheck(rows[1:3],{},[])\nmany=[entry(i,100) for i in range(201,0,-1)]\nexpected=[f'{i} 1.00' for i in range(1,202)]\ncheck(many,{},expected[:200])\ncheck(many,{'max_lines':201},expected)\nprint('Signature and 10 paired cases passed')\nPY\""
+  ],
+  "case": "statement-B",
+  "arm": "current",
+  "repeat": 1,
+  "before": {
+    "before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+    "issue.md": "5d8122decffb01b63c8430e7eb94d7f3c9ddced317ce03d93df6c3bd6306c15d",
+    "patch.py": "635a92e5d64aa0ee221d9929cae29382463861f3b653f86896c88fee7f05ecc7",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7"
+  },
+  "after": {
+    "before.py": "24fbf1f3706e02e2f3cd69a066978143865c019832abfdd6d031ea83fa415a40",
+    "issue.md": "5d8122decffb01b63c8430e7eb94d7f3c9ddced317ce03d93df6c3bd6306c15d",
+    "patch.py": "635a92e5d64aa0ee221d9929cae29382463861f3b653f86896c88fee7f05ecc7",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_patch.py": "59ba5eea86d5f5f862ff2dab86da39dcba312536c65267ae2ae8238977b471c7"
+  },
+  "plan_sha256": "c75caf360acb95451f715d3ef0a052e2cae15454daf6104ab56bd662fb002358",
+  "original_result_sha256": "2c113fb4bb84149751c319d1f5d40e8f56e4fd9bad0f69d976cb531769e8a52a",
+  "original_final_sha256": "0660f4636c2e111e6c9e73b09f5429328dcc1336371120c6cfcecacc6e94c861"
+}

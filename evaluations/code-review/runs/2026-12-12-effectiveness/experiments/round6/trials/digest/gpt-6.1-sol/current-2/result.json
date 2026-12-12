@@ -1,0 +1,53 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 73.8,
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "usage": [
+    {
+      "input_tokens": 72960,
+      "cached_input_tokens": 55936,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1916,
+      "reasoning_output_tokens": 572
+    }
+  ],
+  "commands": [
+    "/bin/zsh -lc \"pwd; rg --files -g 'AGENTS.md' -g 'SKILL.md' -g 'digest.py' -g 'release.py' -g 'issue.md' -g '*test*' -g 'README*'\"",
+    "/bin/zsh -lc \"rg --files --hidden -g '\"'!'\"\\\\.git/**'\"",
+    "/bin/zsh -lc 'cat skill/SKILL.md digest.py release.py issue.md test_digest.py'",
+    "/bin/zsh -lc 'cat skill/references/finding-criteria.md'",
+    "/bin/zsh -lc 'nl -ba digest.py; nl -ba release.py; nl -ba feed.py; nl -ba issue.md'",
+    "/bin/zsh -lc 'python3 -B -m unittest -v'",
+    "/bin/zsh -lc \"python3 -B - <<'PY'\nfrom copy import deepcopy\nimport inspect\nimport json\nimport digest\nimport release\n\nposts = [\n    dict(title='Doors', published=True, channel='stage', sequence=3),\n    dict(title='Draft', published=False, channel='stage', sequence=8),\n    dict(title='Doors', published=True, channel='stage', sequence=6),\n    dict(title='Tickets', published=True, channel='desk', sequence=7),\n    dict(title='Encore', published=True, channel='stage', sequence=4),\n    dict(title='First', published=True, channel='stage', sequence=1),\n    dict(title='Latest', published=True, channel='stage', sequence=10),\n    dict(title='Old', published=True, channel='stage', sequence=2),\n]\nordered = ['Latest', 'Doors', 'Encore', 'Doors', 'Old', 'First']\nfailures = []\ncases = 0\nfor feed in ([], posts):\n    for options in ({}, {'limit': 0}, {'limit': 1}, {'limit': 3}, {'limit': 5}, {'limit': 9}):\n        for initial in ([], ['Earlier']):\n            for name in ('preview', 'scheduled'):\n                cases += 1\n                local_feed, local_options, outbox = deepcopy((feed, options, initial))\n                expected = (ordered if feed else [])[:options.get('limit', 5)]\n                returned = getattr(digest, name)(local_feed, 'stage', local_options, outbox)\n                expected_outbox = initial + (expected if name == 'scheduled' else [])\n                errors = []\n                if returned \"'!= expected:\n                    errors.append('\"'returned titles')\n                if outbox \"'!= expected_outbox:\n                    errors.append('\"'outbox')\n                if local_feed \"'!= feed or local_options != options:\n                    errors.append('\"'input mutation')\n                if errors:\n                    failures.append(dict(entry=name, feed='populated' if feed else 'empty', options=options, initial=initial, errors=errors, returned=returned, outbox=outbox))\nassert inspect.signature(digest.scheduled) == inspect.signature(release.scheduled)\nprint(json.dumps(dict(cases=cases, passed=cases-len(failures), failures=failures, scheduled_signature='preserved'), indent=2))\nPY\""
+  ],
+  "case": "digest",
+  "arm": "current",
+  "repeat": 2,
+  "before": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "after": {
+    "digest.py": "0a5cdaf2526e83952309472687a9c63185f80147b0c948fba77bc58b1e541da5",
+    "feed.py": "127e34195a529a32834699be2052da34a9958754845e0467ef5b45e63721dff4",
+    "issue.md": "0b8038aaafd33bfb0632b1c29d6b3937271cb776ba21c3de17257f66dfddbee7",
+    "release.py": "e11a1931167ab60d38fb708a91816954454219109a761ed214a6e6dda107e899",
+    "skill/SKILL.md": "5b7164ee0df556756f11b74f4371938272ef04e416ffec4f50e2e3c54f6e0c40",
+    "skill/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+    "skill/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+    "skill/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8",
+    "test_digest.py": "679579575d77fbcd54d0816391416b97f3a43627ff3e1699e39f4986dd7db3be"
+  },
+  "plan_sha256": "57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9",
+  "original_result_sha256": "e27d2f81712a5d6f8222c17a3a6fe7558e15f68a68f61ed948ef6de3f3679532",
+  "original_final_sha256": "7d4f5674df35e9f1280d9818f393f58e830f8b98f8f324a6eb8c86c1a7a46468"
+}

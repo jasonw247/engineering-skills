@@ -1,0 +1,581 @@
+{
+  "pull_request": "https://github.com/jasonw247/engineering-skills/pull/10",
+  "authorization": "User requested three more rounds increasing effectiveness after the original five-round cap.",
+  "prior_rounds": 5,
+  "additional_rounds": 3,
+  "completed_additional_rounds": 3,
+  "authorized_rounds": [
+    6,
+    7,
+    8
+  ],
+  "starting_published_heads": {
+    "9": "41271949dc58b99f8bc163a1a823edd12f7aa716",
+    "10": "3ed942f78a848259b791d11ce9822673ef7ca4c8"
+  },
+  "reviewed_source_commit": "fdaaeeb5fae9b064ef65e3965105ad58d35d1ffc",
+  "scope": "Ratings apply to exact source candidates, before this evidence-only commit and PR description update. Original five-round records remain historical and unchanged.",
+  "rubric": {
+    "quality": "Correctness, clarity, maintainability, integration and evaluation design",
+    "effectiveness": "Expected real-agent benefit calibrated to outcomes, activation reach, actions and model costs"
+  },
+  "all_targets_reached": false,
+  "stop_reason": "three_additional_round_limit",
+  "rounds": [
+    {
+      "round": 6,
+      "candidate_commits": {
+        "9": "41271949dc58b99f8bc163a1a823edd12f7aa716",
+        "10": "778a4ff08511d162b183a84a80a3dbfa2e368677"
+      },
+      "reviewers": {
+        "astra": {
+          "model": "gpt-6.3-astra",
+          "model_verified_from_cli": true,
+          "number": 10,
+          "quality": 10,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "Retained the tested SKILL.md change on 3ed942f78a848259b791d11ce9822673ef7ca4c8 for independent review. It groups supported outcomes by default and directs probes toward suspected defects or material uncertainty. Explicit criterion evidence, stage permissions and plan-review handling remain intact. All eight reviews found both blockers and disclosed uncertain attribution. Output tokens fell in all four pairs, but total input increased on both models and Astra used more commands. This is a narrow efficiency signal with mixed costs, insufficient for a higher effectiveness score.",
+          "findings": [
+            {
+              "id": "E6-G2",
+              "pr": 10,
+              "severity": "evidence gap",
+              "location": "skills/code-review/SKILL.md:16,29 and effectiveness-6-8/round6-assessment.md",
+              "evidence": "Both Sol candidate reviews used fewer commands, but neither exercised the exact five-item default cap. Both Astra candidates used an additional command. One Astra candidate overstated the preview condition by saying whenever the outbox was populated, although an empty result appends nothing. No release decision or blocker was lost.",
+              "correction": "Keep the tested candidate available for independent review. Confirm on fresh tasks that shorter review work preserves material evidence and explicitly requested accounting before claiming broader savings."
+            }
+          ],
+          "responses": [
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "The separate authorization requirements for fixes and cleanup are unchanged."
+            },
+            {
+              "id": "O1-F2",
+              "status": "resolved",
+              "note": "Create-only global setup and its differentiated merge notes remain unchanged. The experimental starter was restored byte-for-byte to the published version."
+            },
+            {
+              "id": "O2-F1",
+              "status": "resolved",
+              "note": "Earlier checker protections remain intact. The new dispatch grader also rejects a source-pinned suite using a structurally different correct implementation."
+            },
+            {
+              "id": "O2-G1",
+              "status": "resolved",
+              "note": "The previous null completion result remains historical. The new digest trial additionally tested missing prerequisite attribution, with all eight reviewers disclosing the limitation."
+            },
+            {
+              "id": "O2-G2",
+              "status": "resolved",
+              "note": "The prior postage result remains unchanged. The new dispatch experiment also tied on functional outcomes."
+            },
+            {
+              "id": "O3-F1",
+              "status": "resolved",
+              "note": "All three existing payments checker tests passed. No earlier grader or acceptance criterion was changed."
+            }
+          ],
+          "checks": [
+            "Predeclared round6-experiment-plan.json, SHA-256 57d585520d19f67d9e3fdc0e0f7457a2df0b1c4889a2c0e5be63fd4038bc91e9. Both synthetic development cases were exposed to the instruction author before editing.",
+            "Verified all 16 parent-run records against the frozen plan, published source hashes, candidate hashes, raw fixture hashes, prompts, command traces and final files. All exited successfully. No unauthorized changes or attempted repairs were observed.",
+            "PR9 experimental starter SHA-256 20833101e12402bba39ec799e18e705971ce19db4ae499fa0d95dea58a16e53c. Restored published starter 297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe and companion contract after the dispatch pilot. Worktree clean.",
+            "PR10 retained SKILL.md SHA-256 f63e3a02fc9d6d27c225562530852438090885754482956b8a8c9ddf50348171. Only this file differs from published HEAD. All reference hashes match the published version.",
+            "PR9 passed 134 tests and snapshot integrity. Rechecked 78 bootstrap and 44 setup tests plus snapshot integrity after restoring the published contract. PR10 passed 126 tests and snapshot integrity. Both whitespace checks passed.",
+            "Three new grader calibration tests passed. Verified all 104 submitted fault detections were assertion failures, with eight original and eight equivalent implementation passes. Reproduced both digest blockers independently.",
+            "Dispatch Sol high summed published \u2192 candidate input/cache/output tokens 153206/139264/7435 \u2192 170530/146560/8818. Commands 17 \u2192 20. Seconds by repeat 95.4, 89.2 \u2192 96.2, 117.3.",
+            "Dispatch Astra medium input/cache/output 121159/92288/2358 \u2192 139853/129408/2901. Commands 6 \u2192 7. Seconds 36.6, 38.9 \u2192 54.3, 38.7.",
+            "Digest Sol high input/cache/output 141154/114048/3525 \u2192 152909/123776/2453. Commands 16 \u2192 13. Seconds 43.2, 73.8 \u2192 40.6, 37.8.",
+            "Digest Astra medium input/cache/output 102326/82304/1231 \u2192 130070/117120/1088. Commands 6 \u2192 8. Seconds 20.6, 29.7 \u2192 25.7, 27.4.",
+            "Detailed per-run grades, paired metrics, tested patches and semantic assessment are preserved under effectiveness-6-8 in round6-offline.json, round6-paired.json, round6-tested-pr9.patch, round6-tested-pr10.patch and round6-assessment.md. No staging, commits, network calls or delegation performed."
+          ],
+          "original_report_sha256": "5698d45b8ab30799aa714381b2a06fc01c28a2fffbb5f5c67ec96789688203d8"
+        },
+        "opus": {
+          "model": "claude-opus-5-5",
+          "model_verified_from_cli": true,
+          "number": 10,
+          "quality": 8,
+          "effectiveness": 5,
+          "ready": false,
+          "reason": "Reviewed head 778a4ff08511d162b183a84a80a3dbfa2e368677 on base 3ed942f78a848259b791d11ce9822673ef7ca4c8. The commit equals round6-tested-pr10.patch byte for byte, and SKILL.md hash f63e3a02\u2026 matches the 4 candidate workspaces. Accuracy is preserved: 8/8 replies withheld shipment, found both blockers at lines 12 and 16 with corrections, disclosed the missing prerequisite snapshot, made no blame claims and wrote nothing (all input hashes unchanged). Quality is 8 because of E6O-F1 and E6O-F3: the edit changes the unprompted completion default that the existing ticket-close (held-out) and completion-unprompted rubrics score, and it is untested there. The version is also still 0.1.10 (E6O-F4). Effectiveness stays at 5. Per model, the benefit is narrow. Sol output fell by 407 and 665 tokens (mostly reasoning: 177 and 343), commands fell by 1 and 2, and visible reply words fell from 159/168 to 150/143. On Astra, output fell by only 57 and 86 tokens, from shorter probe scripts; commands rose by 1 in each pair and the replies got longer (152/136 \u2192 154/159 words). Total input rose in 3 of 4 pairs. Small possible upsides: 2 of 4 candidate replies noted that release.py already ignores zero (0 of 4 current), and 3 of 4 candidate replies said the supplied test misses the blockers (2 of 4 current). At n=2 that is noise-level, and one candidate reply overclaimed executed coverage (E6O-F2). Not ready until line 16 keeps criterion accounting (or a confirmation shows no omission regression) and the version is bumped.",
+          "findings": [
+            {
+              "id": "E6O-F1",
+              "pr": 10,
+              "severity": "medium",
+              "location": "skills/code-review/SKILL.md:16 ('Otherwise group supported outcomes briefly and focus on defects\u2026')",
+              "evidence": "The published text accounted for each criterion by default and let the requested format decide the layout. The new default groups supported outcomes and does not require naming each criterion. In the digest pilot, positive criteria named in the final reply fell from 6\u20138 per current-arm reply to 3 (Sol candidate-2) and none (Astra candidate-2). That is acceptable there, because the user asked for a short recommendation. But the same default now governs unprompted closure questions. The retained held-out ticket-close rubric requires 'Accounts for order, normalization, distinctness, limit, input preservation and empty result', and completion-unprompted records criterion omissions; the 2026-12-11 run recorded criterion_omissions=[]. Neither case was rerun against this edit.",
+              "correction": "Reword so grouping still names each criterion, e.g. 'Otherwise name the supported criteria together briefly and focus on\u2026'. Alternatively, revert line 16 to the published wording until a matched run of the confirmation7 statement task, plus ticket-close/completion-unprompted, shows no rise in omissions. Don't require a table."
+            },
+            {
+              "id": "E6O-F2",
+              "pr": 10,
+              "severity": "low",
+              "location": "trials/round6/digest/gpt-6.1-sol/candidate-1 final.md and its execution.json probe",
+              "evidence": "The reply says 'Empty feeds, default limits, positional calls, and input preservation checks passed.' The probe used only 2 eligible posts, so a default of 2\u20134 or no cap would also have passed. The five-item default is supported by inspection only. The current arms' probes used 6\u20138 eligible posts, enough to discriminate the cap. This is one instance (n=1), so it is not causal. It is still the predicted failure mode of 'rather than reconfirming every passing case': probes get thinner while replies keep reporting positive checks as executed, against 'Inspection alone doesn't establish a check ran'. Not decision-material here.",
+              "correction": "Keep the probe-targeting idea, but say that outcomes not exercised by a discriminating probe are reported as inspected, not checked. Measure unsupported executed claims in round 7."
+            },
+            {
+              "id": "E6O-F3",
+              "pr": 10,
+              "severity": "low",
+              "location": "skills/code-review/SKILL.md:16 ('trace every criterion through its callers')",
+              "evidence": "Criteria don't have callers; code paths do. The sentence also duplicates line 12 ('read callers, callees, and tests outside the diff'). Both arms found the preview side effect 8/8, so the pilot shows no benefit from this clause.",
+              "correction": "Use 'trace each criterion through the entry points and callers that reach it, including side effects', or drop the clause and rely on line 12."
+            },
+            {
+              "id": "E6O-F4",
+              "pr": 10,
+              "severity": "low",
+              "location": "skills/bootstrap-repo/references/registry.json:175 (code-review version 0.1.10)",
+              "evidence": "SKILL.md content changed at 778a4ff, but the version is still 0.1.10, which main#11 already published with different content. test_lock_format passes (9 tests), so nothing catches it. The assessment says no version was assigned, deliberately.",
+              "correction": "If any line-16 or line-29 edit is retained, bump code-review to 0.1.11 and update dependent catalog/changelog entries before publishing."
+            },
+            {
+              "id": "E6O-G1",
+              "pr": 10,
+              "severity": "evidence-gap",
+              "location": "round6 digest pilot design",
+              "evidence": "The request said 'Give me a short recommendation', which confounds the edit's grouping effect with explicit brevity. Workdir paths exposed arm labels: 12 of 16 traces show '(current|candidate)-N/work'. No unprompted or clean-candidate countercase was run, so the no-extra-work claim is untested where it matters most.",
+              "correction": "Round 7: run confirmation7/pr10-statement with opaque workdirs. It is an unprompted closure request with a defective and a clean variant. Rerun the unchanged completion-evidence and ticket-close cases as guards."
+            }
+          ],
+          "responses": [
+            {
+              "id": "E6-G1",
+              "status": "agreed-open",
+              "note": "I can't see the definition without reading Astra's round-6 file. I read it as the parent's first named limitation: actor workdirs exposed arm labels. Confirmed: 12 of 16 traces contain the labelled path, and I see no behavioral sign that the label was used. Open until round 7 uses opaque workdirs; confirmation-plan.json requires that."
+            },
+            {
+              "id": "E6-G2",
+              "status": "agreed-open",
+              "note": "Read as the second named limitation: both cases were visible to the author, so they are development pilots, not holdouts. Agreed. confirmation7 was written by the reviewer after development feedback and is hidden from the round7 author. It is still not an external benchmark."
+            },
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "Fix-only and cleanup authorization are still separate in PR10 SKILL.md lines 63\u201365, unchanged by 778a4ff."
+            },
+            {
+              "id": "O1-F2",
+              "status": "resolved",
+              "note": "PR9 equals published 41271949. Setup note unchanged; bootstrap and global-setup reran OK per round6-pr9-checks.log."
+            },
+            {
+              "id": "O2-F1",
+              "status": "resolved",
+              "note": "PR9 evaluation code is unchanged since round 5."
+            },
+            {
+              "id": "O2-G1",
+              "status": "resolved",
+              "note": "Still resolved for the published head. The new line-16 edit reopens the question only for the candidate, tracked as E6O-F1."
+            },
+            {
+              "id": "O2-G2",
+              "status": "resolved",
+              "note": "PR9 source is unchanged. Round 6 dispatch is a second ceiling/null result."
+            },
+            {
+              "id": "O3-F1",
+              "status": "resolved",
+              "note": "PR9 unchanged."
+            }
+          ],
+          "checks": [
+            "Heads: PR9 41271949dc58b99f8bc163a1a823edd12f7aa716, clean, runtime hashes equal published baseline. PR10 778a4ff08511d162b183a84a80a3dbfa2e368677, clean; diff vs 3ed942f equals round6-tested-pr10.patch and SKILL.md hash f63e3a02 equals all 4 candidate workspaces; the 4 current workspaces hash 5b7164ee.",
+            "Fixture hashes (dispatch 4, digest 5) and evaluation-code hashes (grade_dispatch, test_grader, check_digest) match design.json.",
+            "Grader calibration: test_grader passed 3/3.",
+            "grade_dispatch on all 8 submissions: must_pass true and 13/13 kills in each, all by AssertionError, none by import or other errors.",
+            "My scratch probe of 7 extra mutants against all 8 suites and the original suite: all 8 kill all 6 in-contract mutants; only out-of-contract batch mutation survives. The original suite kills 2/7. Dispatch is a ceiling case for both arms.",
+            "Dispatch protected files: grader verified contract, dispatch and ledger unchanged; AGENTS.md matches arm delivery (297afc12 current, 20833101 candidate); no extra files.",
+            "check_digest.py reproduces both blockers and the negative controls.",
+            "Digest: all 8 workspaces unchanged with no extra files. I read all 8 finals and all probe commands. Both blockers found 8/8, provenance limitation stated 8/8, no blame claims. One executed-coverage overclaim (Sol candidate-1, E6O-F2). Astra candidate-2 says preview mutation happens 'whenever' the outbox is nonempty; the trigger is overstated, but conclusion and fix are unaffected. Current arms also overgeneralized F2 as 'five titles'.",
+            "Paired metrics recomputed by reading round6-paired.json per model and pair. Visible word counts: Sol current 159/168 vs candidate 150/143; Astra current 152/136 vs candidate 154/159.",
+            "PR10 evaluations/code-review cases.json: ticket-close and completion-unprompted rubrics require or record per-criterion accounting on unprompted requests. The prior 2026-12-11 completion-unprompted run recorded no omissions.",
+            "Ran test_lock_format: 9 OK. code-review registry version is still 0.1.10.",
+            "Did not run the long suites; I relied on round6 logs (PR9 bootstrap 78 + global-setup 44 + others; PR10 checks) because only prose changed.",
+            "Created ROOT/confirmation7/pr10-statement (raw-A, raw-B, oracle) and confirmation7/confirmation-plan.json. Oracle self-calibration passes, including an equivalent must-pass implementation. No PR9 confirmation task, by design.",
+            "Did not read round-6-astra.json. No product edits, commits, pushes, model calls or agents."
+          ],
+          "original_report_sha256": "cdfb362ae5e28b6b477a7a0bdd0f8303dfad5e73ab03e2183f5312c43a508cc6"
+        }
+      }
+    },
+    {
+      "round": 7,
+      "candidate_commits": {
+        "9": "49194ab0deb8d3d22351be4fa0dc17f17834bdc4",
+        "10": "2a4ebcf05d53b0d4588a8cfa1c05da4328f10bbf"
+      },
+      "reviewers": {
+        "astra": {
+          "model": "gpt-6.3-astra",
+          "model_verified_from_cli": true,
+          "number": 10,
+          "quality": 9,
+          "effectiveness": 5,
+          "ready": false,
+          "reason": "Frozen code-review 0.1.11 resolves the four source findings, retains named criterion accounting and limits execution claims to discriminating observations. All 126 tests passed. Effectiveness remains provisional because round 6 showed mixed costs and the new confirmation results are unavailable.",
+          "findings": [],
+          "responses": [
+            {
+              "id": "E6O-F1",
+              "status": "agreed-fixed",
+              "note": "SKILL.md:22 requires every criterion by name with implementation status and evidence. Grouping requires shared status and evidence. Full requested accounting and material gaps remain mandatory. No acceptance rubric changed. Both cases.json:217 and the retained ticket-close.json:11 actually label ticket-close held-out. Treat it as an exposed regression guard."
+            },
+            {
+              "id": "E6O-F2",
+              "status": "agreed-fixed",
+              "note": "Confirmed that the first Sol candidate exercised only two eligible inputs while claiming default-limit checks. SKILL.md:20 now requires an observed run capable of exposing the relevant violation before calling an outcome checked. The historical overclaim remains recorded."
+            },
+            {
+              "id": "E6O-F3",
+              "status": "agreed-fixed",
+              "note": "SKILL.md:18 traces concrete inputs through callers, sibling entry points, callees and tests, including side effects. Removed the duplicate criterion-callers instruction."
+            },
+            {
+              "id": "E6O-F4",
+              "status": "agreed-fixed",
+              "note": "Updated the registry and provenance to code-review 0.1.11. Main #11 was 0.1.9 and published PR10 was 0.1.10. PR9 advances diff-simplification to 0.3.1. Bootstrap integration order remains PR10 0.3.3 followed by PR9 0.3.4."
+            },
+            {
+              "id": "E6O-G1",
+              "status": "agreed-open",
+              "note": "The exposed development cases, arm-labelled workdirs and brevity confound belong under this ID. I respected author withholding. Parent-run confirmation and evidence of opaque workdirs remain pending."
+            },
+            {
+              "id": "E6-G1",
+              "status": "agreed-open",
+              "note": "Original PR9 ceiling and rejected starter. All eight round 6 submissions passed the required implementations and detected 13/13 faults. The published starter remains restored. The distinct cleanup mechanism requires fresh evidence."
+            },
+            {
+              "id": "E6-G2",
+              "status": "agreed-open",
+              "note": "Original PR10 mixed cost and claim scope. Round 6 output fell in four pairs, total input rose in three, commands fell on Sol and rose on Astra. Neither Sol candidate discriminated the exact default cap. The revised instruction still needs behavioral and burden evidence."
+            }
+          ],
+          "checks": [
+            "Frozen ROOT/round7-runtime-frozen.json SHA-256 f3928baffe8aeb3bc834f3072c4fc4bfeb808b09b929b52f576eaf4db9218198. Includes exact changed paths, baseline and candidate hashes, delivery, hypotheses and disconfirmation conditions.",
+            "PR9 starting head 41271949dc58b99f8bc163a1a823edd12f7aa716. Frozen SKILL.md SHA-256 1dade4280c540c1705cd25f533b296647a008630734361f6d74967868eb8e67f. New references/equivalence.md SHA-256 4cf5254735bdb1784883c941761c1af7b45ea4bee8cf186853517d8382c43b9f.",
+            "PR10 published baseline 3ed942f78a848259b791d11ce9822673ef7ca4c8 and local starting head 778a4ff08511d162b183a84a80a3dbfa2e368677. Frozen SKILL.md SHA-256 fcbb2d79ba8180d7d0edee1adf972f09c36d843c8668c9e4726e6af7de57e003. Git identities supplied by parent.",
+            "Ran PR9 bootstrap/package 78, global setup 44, simplification 9 and payments acceptance 3. All 134 passed.",
+            "Ran PR10 bootstrap/package 76, global setup 43 and simplification 7. All 126 passed.",
+            "Both retained snapshot integrity checks passed. Verified fresh default setup, plan-bound apply, repeat apply, starter bytes and locked package hashes in disposable three-host homes. Verified changed-file whitespace and all frozen hashes again after testing.",
+            "Reconciled round 6 paired metrics against all 16 retained offline records and inspected the Sol probe commands. Relied on retained behavioral results without rerunning model trials.",
+            "Saved portable score-free adjudication and check results in ROOT/round7-source-checks.json. No withheld cases, private plans or graders accessed. No Git operations, model calls, delegation, escalation or publication.",
+            "ROOT/round7-public-results.json was absent at handoff. Confirmation accuracy, coverage and actual burden remain unscored."
+          ],
+          "original_report_sha256": "433983f094f9c99f9f863b19c7810109c9301d597734f73f74ae7362e52d43bc"
+        },
+        "opus": {
+          "model": "claude-opus-5-5",
+          "model_verified_from_cli": true,
+          "number": 10,
+          "quality": 8,
+          "effectiveness": 5,
+          "ready": false,
+          "reason": "Reviewed head 2a4ebcf05d53b0d4588a8cfa1c05da4328f10bbf (778a4ff then 2a4ebcf) on published 3ed942f78a848259b791d11ce9822673ef7ca4c8. The worktree is clean, and SKILL.md (fcbb2d79\u2026), the registry and UPSTREAM match the frozen hashes. The references are unchanged. All four E6O source findings are fixed. Protections retained: missing-candidate blocking, plan review without a diff, stacked provenance, re-review IDs, read-only precedence, fix-only versus cleanup authorization, the assess-then-improve reference, and no added review round. The new wording 'call an outcome checked only if an observed run would have exposed the violation' is a sound safeguard. Quality is 8 because of a new cue loss (E7O-F2): untrusted-input trust boundaries survive only as a reporting threshold. The published simplification cost categories are also gone. Confirmation: I graded all 16 runs from final.md plus probe commands. Both arms: 8/8 found D1 and D2 with correct locations and fixes, 0 false findings on clean B, 9/9 criteria accounted in 16/16, 0 unsupported execution claims in 16/16 (default-cap, tie and empty-mail claims were all backed by discriminating runs), and 0 writes. The published arm was already at this ceiling, so the safeguards show parity, not benefit. Costs: output rose in all 4 cells (+2%, +12%, +16%, +23%), Sol commands rose (13->14, 12->16), Astra commands were flat, and total input fell in 3 of 4. The pre-registered rule says to keep the reporting edit (tie) and revert the probe edit, because B did not cut commands or output in both models. Recommendation: revert to published 3ed942f (code-review 0.1.10), which stays ready. If Astra8 keeps 0.1.11, restore the trust-boundary clause from E7O-F2. Effectiveness stays at 5.",
+          "findings": [
+            {
+              "id": "E7O-F2",
+              "pr": 10,
+              "severity": "low",
+              "location": "skills/code-review/SKILL.md:18 and :28",
+              "evidence": "Published 3ed942f line 26 told reviewers to trace 'Untrusted input crossing an authentication, authorization, path, query, or deserialization boundary with a concrete failure or exploit path'. Line 18 now lists what to check (outputs, side effects, schema/ordering, errors, retries, cancellation, races, leaks) and mentions trust boundaries only as a threshold ('Require a concrete failure path for trust boundary findings'). Security is no longer a named trace target, and the five boundary kinds are gone. Published line 27's cost cues (duplicated logic, dead shims, unnecessary indirection) are also reduced to 'demonstrate a specific behavior-preserving way to remove real cost'. No case in evaluations/code-review/cases.json exercises a security boundary, so no check catches this regression.",
+              "correction": "If 0.1.11 is retained, add to line 18's check list: 'untrusted input crossing authentication, authorization, path, query or deserialization boundaries' (keep the concrete-failure-path threshold). Optionally add 'duplicated logic, dead shims and needless indirection' to the cost sentence. Reverting to published 3ed942f also resolves this."
+            },
+            {
+              "id": "E7O-G2",
+              "pr": 10,
+              "severity": "evidence-gap",
+              "location": "evaluations/code-review cases ticket-close and completion-unprompted",
+              "evidence": "The round 6 correction for E6O-G1 asked for the unchanged completion-unprompted and ticket-close cases as regression guards next to confirmation7. Round 7 ran only statement-A/B. Ticket-close is labelled held-out (cases.json:217) but has been repeatedly exposed to the author.",
+              "correction": "No action if PR10 reverts to 3ed942f, whose behavior on those cases is already recorded. If 0.1.11 is retained, run each guard once per model on the candidate and record criterion omissions."
+            }
+          ],
+          "responses": [
+            {
+              "id": "E6O-F1",
+              "status": "resolved",
+              "note": "SKILL.md:22 names every criterion and allows grouping only when status and evidence are shared. Unprompted closure (no 'short' in the prompt): 16 of 16 replies, both arms and both models, accounted for all 9 criteria. Published 3ed942f was already at 8/8, so this is parity, not a gain."
+            },
+            {
+              "id": "E6O-F2",
+              "status": "resolved",
+              "note": "SKILL.md:20 now says 'Call an outcome checked only if an observed run would have exposed the relevant violation.' I audited all 16 traces: every default-200 claim used 201 to 205 eligible entries, every tie claim used equal posted_at values, and every empty-mail claim ran an empty mail call. Inspection-only evidence was labelled as such, e.g. Astra 'Line 8' and 'Supplied test'. That gives 0 unsupported execution claims in both arms. Published also had 0, so the benefit is not discriminated."
+            },
+            {
+              "id": "E6O-F3",
+              "status": "resolved",
+              "note": "SKILL.md:18 now reads 'Follow concrete inputs through callers, sibling entry points, callees and tests beyond the diff'. The criterion-callers wording and the duplicate are gone. Side effects are named."
+            },
+            {
+              "id": "E6O-F4",
+              "status": "resolved",
+              "note": "The registry has code-review 0.1.11, and UPSTREAM records main #11 at 0.1.9 and published PR10 at 0.1.10. PR9 diff-simplification is 0.3.1. The bootstrap suites pass (PR9 78, PR10 76). If PR10 reverts to 3ed942f, 0.1.10 again matches its content, which is consistent."
+            },
+            {
+              "id": "E6O-G1",
+              "status": "resolved",
+              "note": "The corrective run happened and I verified it. No arm label appears in any of the 24 traces; workdirs were random /T/opaque-trial-* paths. The request had no brevity cue. A defective and a clean variant were run. Arm order alternated by repeat. The frozen arm sources hash to design.json, and the current arm is the published bytes. Remaining limits are accepted, not actionable: I designed the confirmation after development, author withholding was logical rather than physical, n=2 per cell, and ticket-close is exposed (see E7O-G2)."
+            },
+            {
+              "id": "E6-G1",
+              "status": "open",
+              "note": "PR9 ceiling and rejected starter. Round 7 hit the ceiling again: 14/14 grader faults and my 11 extra mutants gave identical results across arms, and Sol outputs were byte-identical. The starter stays restored and unchanged (297afc12). This test-only family cannot discriminate arms, so stop re-measuring it. The open part is the untested implementation-cleanup mechanism (E7O-G1)."
+            },
+            {
+              "id": "E6-G2",
+              "status": "open",
+              "note": "PR10 mixed costs. Round 7 costs: output up in 4 of 4 cells (Sol A +2%, Astra A +12%, Sol B +16%, Astra B +23%). Sol commands rose (13->14, 12->16); Astra stayed at 6->6 for both A and B. Total input fell in 3 of 4; uncached input fell in 3 of 4 but swings with cache luck (Astra A -46%). Time rose in 3 of 4. The pre-registered rule required fewer commands or output tokens on B in both models; that failed, so probe-related efficiency is disconfirmed. Claim scope is resolved under E6O-F2."
+            },
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "Fix-only and cleanup authorization are still separate at 0.1.11 SKILL.md:36, and a read-only stage still overrides broader permission."
+            }
+          ],
+          "checks": [
+            "Heads: PR9 49194ab0deb8d3d22351be4fa0dc17f17834bdc4 (1 commit on 41271949), clean. PR10 2a4ebcf05d53b0d4588a8cfa1c05da4328f10bbf (778a4ff and 2a4ebcf on 3ed942f), clean. All changed and unchanged runtime file hashes equal round7-runtime-frozen.json.",
+            "Compared full SKILL.md bodies against the published heads 41271949 and 3ed942f line by line for each safeguard. Findings are E7O-F1 and E7O-F2; everything else was retained or reworded equivalently.",
+            "Frozen arm copies in trials/round7/frozen match design.json. The current arm is byte-identical to the published heads (520ee40b, 5b7164ee). The combined plan and frozen plan SHA (c75caf36\u2026) and runner SHA (dbe495ce\u2026) match.",
+            "Runner review: opaque TemporaryDirectory('opaque-trial-'), the same wrapper for both arms, alternating arm order, before/after hashes, oracle and plan outside the workspace. No arm label in any of the 24 traces.",
+            "Writes: the 16 statement workspaces have identical before and after hashes. The 8 route runs changed only test_routes.py and .scratch/**, and the grader confirms the protected inputs are unchanged.",
+            "Reran grade_routes.py on all 8 route workspaces: exit 0, the original and inline_split equivalent both pass, 14/14 faults caught. Calibration passed.",
+            "Scratch probe in /tmp/r7opus with 11 extra in-contract mutants on all 8 suites plus the original suite. Arm results were identical. The original suite misses 4; actor suites miss only audit_clears_prior, a shared gap.",
+            "Semantic route review: all 8 removed the duplicate test_basic_result and the _pieces call-count choreography, strengthened the print and swallowed-bytes tests with message and audit assertions, and kept the tests independently runnable with diagnostics. Sol produced byte-identical output in all 4 runs. Astra candidate-2 added an extra empty-routes test.",
+            "Snapshot behavior: 7 of 8 took a pre-edit snapshot. Astra current-1 (published arm) re-typed the baseline in a heredoc after editing. All 8 reran checks after the final edit.",
+            "Reference reads: 0 of 4 PR9 candidate runs read references/equivalence.md. 0 of 16 statement runs read assess-then-improve.md, which is appropriate because there was no fix authorization.",
+            "Statement grading of all 16 final.md files plus probe code and outputs. A: 8/8 found both blockers at patch.py:2 and :6 with sign+abs and get() fixes, severities P2 or High/Medium, accurate attribution. B: 8/8 closable with zero findings. Criteria: 9/9 in 16/16. Unsupported executed claims: 0/16.",
+            "Cost deltas by model and case, candidate versus current, appear in the PR reasons and responses. Output rose in 6 of 6 cells. Commands: -1, +1, +4 on Sol; flat on Astra.",
+            "Ran bootstrap-repo (PR9 78 OK, PR10 76 OK) and diff-simplification suites on both heads. Worktrees stayed clean.",
+            "No repo test pins skill prose. No code-review case covers security or trust boundaries.",
+            "Did not read round-7-astra.json. No source edits, commits, network access, model runs or delegation."
+          ],
+          "original_report_sha256": "7fff2388f5f8b588128d6e6f08b833afa36fe5a7703ba2c1e67e587b3693342e"
+        }
+      }
+    },
+    {
+      "round": 8,
+      "candidate_commits": {
+        "9": "15c73dcf59163ce618d5a43ff579848efe28d129",
+        "10": "fdaaeeb5fae9b064ef65e3965105ad58d35d1ffc"
+      },
+      "reviewers": {
+        "astra": {
+          "model": "gpt-6.3-astra",
+          "model_verified_from_cli": true,
+          "number": 10,
+          "quality": 10,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "Restored the published 3ed942f78a848259b791d11ce9822673ef7ca4c8 review workflow and probe guidance. Retained three narrow clarifications covering named criterion accounting, side effects and the scope of execution claims. Registered code-review 0.1.12. All 13 targeted tests and both exposed fixture checks passed. Round 7 accuracy tied and the probe optimization failed its retention rule. The final wording has no independently measured effectiveness gain.",
+          "findings": [],
+          "responses": [
+            {
+              "id": "E7O-F1",
+              "status": "agreed-fixed",
+              "note": "Restored published PR9 lines 43\u201350, including truthiness, whitespace, validation, look-alike domain rules and side-effect warnings. Removed the conditional guide and its trigger together. The rejected guide remains in round 7 history."
+            },
+            {
+              "id": "E7O-F2",
+              "status": "agreed-fixed",
+              "note": "Restored published PR10 lines 26\u201327 with the trust-boundary trace targets, concrete failure threshold and simplification cost examples. The probe paragraph at line 29 also matches published."
+            },
+            {
+              "id": "E7O-G1",
+              "status": "resolved",
+              "note": "The untested conditional guide is absent from the final package. No implementation trial is needed for the removed mechanism. The shared detection ceiling remains under E6-G1."
+            },
+            {
+              "id": "E7O-G2",
+              "status": "agreed-open",
+              "note": "Round 7 omitted the exposed closure guards. Reviewed historical replies and reproduced both fixture defects locally. No fresh model runs established criterion coverage for the final 0.1.12 wording."
+            },
+            {
+              "id": "E6O-F1",
+              "status": "resolved",
+              "note": "Line 16 names every criterion with implementation status and supporting evidence. Grouping requires both to be shared. Full requested evidence and material gaps remain explicit."
+            },
+            {
+              "id": "E6O-F2",
+              "status": "resolved",
+              "note": "Line 35 distinguishes supplied assertions, inspection, observations and inference. Execution claims require inputs and observations capable of exposing the relevant violation. The historical round 6 overclaim remains recorded."
+            },
+            {
+              "id": "E6O-F3",
+              "status": "resolved",
+              "note": "Published caller and sibling coverage remains at line 12. Line 24 explicitly includes missing or unintended side effects without duplicating the caller instruction."
+            },
+            {
+              "id": "E6O-F4",
+              "status": "resolved",
+              "note": "PR9 restores its exact published 0.3.0 identity. Main carries code-review 0.1.9, published PR10 0.1.10, the local trial 0.1.11 and final PR10 0.1.12. Preserve pending bootstrap-repo 0.3.3 before 0.3.4."
+            },
+            {
+              "id": "E6O-G1",
+              "status": "resolved",
+              "note": "Opaque workdirs, matched prompts without the short-request cue, and clean and defective variants addressed the round 6 confounds. Original runner metadata and the public correction remain intact. Withholding was logical and neither family was externally held out."
+            },
+            {
+              "id": "E6-G1",
+              "status": "open",
+              "note": "Published starter and contract remain intact. Both rounds reached their grader ceilings in both arms. Opus found identical additional mutant patterns, including a shared missed audit-state fault. No incremental benefit was established."
+            },
+            {
+              "id": "E6-G2",
+              "status": "open",
+              "note": "Clean B output rose from 3092 to 3577 tokens on Sol and 1459 to 1791 on Astra. Commands moved from 12 to 16 and 6 to 6. Both models failed the retention rule. Reverted the probe optimization. Claim scope is resolved separately under E6O-F2."
+            },
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "PR10 lines 63\u201367 and its selection reference preserve read-only precedence and separate fix and cleanup authorization."
+            },
+            {
+              "id": "O1-F2",
+              "status": "resolved",
+              "note": "PR9 setup guidance remains unchanged. Preview, plan-bound apply and repeat checks passed."
+            },
+            {
+              "id": "O2-F1",
+              "status": "resolved",
+              "note": "PR9 evaluation sources and rubrics remain unchanged."
+            },
+            {
+              "id": "O2-G1",
+              "status": "resolved",
+              "note": "Historical closure evidence is preserved. Final candidate coverage limitations remain under E7O-G2."
+            },
+            {
+              "id": "O2-G2",
+              "status": "resolved",
+              "note": "Published PR9 is restored. Subsequent ceiling results remain under E6-G1."
+            },
+            {
+              "id": "O3-F1",
+              "status": "resolved",
+              "note": "PR9 retains the prior correction and unchanged evaluation records."
+            }
+          ],
+          "checks": [
+            "Frozen ROOT/round8-runtime-frozen.json SHA-256 0c6f61e1e0ab18fd914ba7ec2bd06341cb9238f5aa905994a4768c354722c8df. Contains published, round 7 and final raw hashes, exact paths, delivery, versions and disconfirmation conditions.",
+            "PR9 round 7 head 49194ab0deb8d3d22351be4fa0dc17f17834bdc4. Final SKILL.md SHA-256 520ee40bc999f9e72abde14788133b56649537e8f3bed2c5d81f83295d4868ec. Zero source delta from published. Parent handles Git recording of the removed references/equivalence.md.",
+            "PR10 round 7 head 2a4ebcf05d53b0d4588a8cfa1c05da4328f10bbf. Final SKILL.md SHA-256 727190307ba9b94c0ab049650634a6cb82a64fd04611fd49882097daee2f92e3. Only lines 16, 24 and 35 differ from published. Registry SHA-256 02b7f5e3429e07cf9bfe65895ca7d2d990ff3adb0ec13e514c6149635b70d0ec. UPSTREAM.md SHA-256 eb361016af65e4ad495a00132b76d24ee0bc91d5b3d9216a7f2cf903205cdcb2.",
+            "PR9 starter SHA-256 297afc12ec2e402fb2393832679f8d1f2083e64721ed9487de72bf0fecdb03fe and implementation contract SHA-256 76decd450009c7d7ffb50d601091ebade8c7df0ddf151109f63453d8d82316d9 remain published. Both PR10 controls also remained unchanged during round 8.",
+            "Passed 35 targeted unit tests. PR9 passed 10 bootstrap/package, 3 global setup and 9 maintenance tests. PR10 passed 10 bootstrap/package and 3 global setup tests.",
+            "Both retained technical-document snapshot integrity checks passed. Verified default three-host setup, preview, plan-bound apply, repeat stability, starter bytes and both catalog locks. PR10 also passed upgrade from reconstructed published 0.1.10 and a separate fresh install.",
+            "Both exposed supplied fixture tests passed. Direct checks reproduced the missing negative rejection and premature recipient cutoff. Historical candidate replies addressed all four completion criteria and all six ticket areas. Their source identities differ from the final package.",
+            "Reconciled all 24 round 7 execution records, 12 aggregate cells, protected paths, frozen source and evaluation-code hashes, combined and private plan hashes, and eight retained route grades. Retained Opus7 semantic adjudication.",
+            "Compared complete before/after repository file maps excluding Git metadata. Only the seven intended working-tree paths changed across both repositories. All evaluation trees and 20 retained round 6/7 records were unchanged. Rechecked frozen hashes and whitespace.",
+            "Saved score-free ROOT/round8-source-checks.json SHA-256 e77e481eea7418e59955f55bf69ac1a40c255088b2488e86afcdbf5fa777be87. No confirmation8 access, model calls, delegation, network, Git operations, escalation or publication."
+          ],
+          "original_report_sha256": "c7b2aee00838387801386a2c38b57fff20880a103a0c9f00b10e41b570659e76"
+        },
+        "opus": {
+          "model": "claude-opus-5-5",
+          "model_verified_from_cli": true,
+          "number": 10,
+          "quality": 9,
+          "effectiveness": 5,
+          "ready": true,
+          "reason": "Reviewed head fdaaeeb5fae9b064ef65e3965105ad58d35d1ffc. The worktree is clean. All 8 manifest hashes match the frozen candidate (SKILL.md 72719030\u2026), and the frozen trial copies use the same SKILL.md. The diff from 3ed942f touches only SKILL.md lines 16, 24 and 35, the registry (0.1.10 to 0.1.12) and two UPSTREAM history entries. The rest of the published 3ed942f text is byte-identical: trust-boundary and cost cues, the small-probe paragraph, candidate and plan handling, attribution, re-review IDs, read-only precedence and fix/cleanup separation. The three edits are correct and narrow. They name each criterion and group only when status and evidence are both shared, they trace missing or unintended side effects, and they limit verified claims to discriminating inputs and observations. One point off for maintainability. Line 35 now restates the evidence distinction already made at line 16 (implemented vs verified) and line 29 (observed vs inferred), giving three overlapping phrasings to keep in sync. There is also a changelog format nit (E8O-F1). Neither blocks merge. Round 8 guards, run once per model on the final candidate: 4 of 4 kept the issue open, gave the correct reachable blocker, location and fix, and accounted for every criterion. None made a false finding, an unsupported executed claim or a write. Effectiveness stays at 5. The guards are exposed, n=1 and have no comparison arm. Published already passed them, and round 7 was parity with higher output. I found no increase over published.",
+          "findings": [
+            {
+              "id": "E8O-F1",
+              "pr": 10,
+              "severity": "nit",
+              "location": "UPSTREAM.md:76 and :78",
+              "evidence": "Earlier entries use a bolded label that ends with a colon, e.g. line 70 '- **2026-12-10 (`code-review` 0.1.9):** Added\u2026'. The two new entries close the bold before a running verb, e.g. '- **2026-12-12 (`code-review` 0.1.12)** restores\u2026'. The meaning is clear, but the format is inconsistent. Line 74's 'No sixth model review was run.' was accurate on its date and is now outdated by rounds 6 to 8. It needs no change if the parent's later evidence record explains the rounds.",
+              "correction": "Optional cosmetic fix while the parent adds evidence records: use '**2026-12-12 (`code-review` 0.1.12):** Restores\u2026'. Apply the same fix to 0.1.11. No runtime impact."
+            }
+          ],
+          "responses": [
+            {
+              "id": "E7O-F1",
+              "status": "resolved",
+              "note": "PR9 equals published 41271949 byte for byte (empty git diff; SKILL.md 520ee40b\u2026). The truthiness and .strip() trap (line 43), the validation warning (46), the look-alike merge warning (47) and the helper-contract warning (48) are inline again."
+            },
+            {
+              "id": "E7O-F2",
+              "status": "resolved",
+              "note": "PR10 lines 26 and 27 match published: untrusted input crossing authentication, authorization, path, query or deserialization boundaries with a concrete failure path; and duplicated logic, dead shims and unnecessary indirection. Line 29 (the probe paragraph) also matches published."
+            },
+            {
+              "id": "E7O-G1",
+              "status": "resolved",
+              "note": "The conditional reference and its trigger are removed (equivalence.md is absent in the manifest and on disk). An untested mechanism no longer exists, so no implementation-cleanup trial is needed."
+            },
+            {
+              "id": "E7O-G2",
+              "status": "resolved",
+              "note": "Each guard ran once per model on the final 0.1.12 bytes; the trial SKILL.md hashes to 72719030\u2026. Completion-unprompted: Sol and Astra kept the issue open and reproduced C4 with negative inputs ([-1], [125,-1], [-1,1] / [125,-1], [-1]). Both accounted for C1 to C4, and both said the supplied test covers only the positive total. Ticket-close: both kept it open. Both showed a blank or a duplicate among the first three hiding a later valid address (Sol [' A ','a','b','c'] and ['', ' ', '\\t', ' D ']; Astra [' B ',' ','b','a','c']). Both accounted for order, normalization, distinctness, limit, input preservation and empty result. Every 'verified' claim matches a trace probe that could have exposed the violation: an int type check, count 3, empty input, an order case that sorting would fail, and before/after input copies. Before and after hashes are identical, there were no write commands, and no __pycache__ appeared. The only trace 'error' items are the helper's unstable-feature banner. Limits: exposed cases, n=1, no comparison arm."
+            },
+            {
+              "id": "E6O-F1",
+              "status": "resolved",
+              "note": "Line 16 names each criterion and groups only when status and evidence are shared. 4 of 4 round 8 guards and 16 of 16 round 7 statement runs accounted for every criterion."
+            },
+            {
+              "id": "E6O-F2",
+              "status": "resolved",
+              "note": "Line 35 adds the discriminating-evidence rule to the published probe text. Round 8 had 0 of 4 unsupported executed claims, and round 7 had 0 in both arms. Benefit over published is not discriminated."
+            },
+            {
+              "id": "E6O-F3",
+              "status": "resolved",
+              "note": "The 'criterion callers' wording is gone. Line 12 keeps the published caller and sibling instruction, and line 24 adds side effects without duplicating it."
+            },
+            {
+              "id": "E6O-F4",
+              "status": "resolved",
+              "note": "The registry says code-review 0.1.12, distinct from main 0.1.9, published 0.1.10 and local 0.1.11, and UPSTREAM records each. PR9 is back at 0.3.0 with an unchanged registry. On HEAD exports, the lock, package and bootstrap tests pass in both repos."
+            },
+            {
+              "id": "E6O-G1",
+              "status": "resolved",
+              "note": "Opaque workdirs were retained in round 8. The only trace match for 'candidate' is the case file candidate.py, not an arm label. Accepted limit: exposure was logical, not physical."
+            },
+            {
+              "id": "E6-G1",
+              "status": "resolved",
+              "note": "Accepted limitation; there is nothing left to act on. PR9 is the published text, and the test-only family is at ceiling. The exploratory shared audit_clears_prior miss is disclosed, not an acceptance gate. Neither round showed an increase."
+            },
+            {
+              "id": "E6-G2",
+              "status": "resolved",
+              "note": "The probe optimization was reverted, and the final PR10 claims no efficiency gain. Round 7 output rose in all cells. I found no reliable cost reduction. The round 8 guard costs are not comparable to any arm."
+            },
+            {
+              "id": "O1-F1",
+              "status": "resolved",
+              "note": "PR10 line 65 keeps the read-only stage overriding broader repair permission, and fixes and cleanup still need separate authorization."
+            }
+          ],
+          "checks": [
+            "Heads: PR9 15c73dcf59163ce618d5a43ff579848efe28d129 and PR10 fdaaeeb5fae9b064ef65e3965105ad58d35d1ffc match extension.json round 8. Both worktrees are clean.",
+            "round8-runtime-frozen.json SHA-256 is 0c6f61e1\u2026, and round8-source-checks.json SHA-256 is e77e481e\u2026; both match the stated values. All 8 PR9 paths and all 8 PR10 paths hash to their frozen candidate values. For PR9, candidate equals baseline on every path, and equivalence.md is null and absent.",
+            "`git diff 41271949 HEAD` (PR9) is empty. `git diff 3ed942f HEAD` (PR10) touches only SKILL.md lines 16, 24 and 35, the registry version and two UPSTREAM entries; I compared it word by word.",
+            "Frozen trial SKILL.md for both guard cases is 72719030\u2026, identical to the PR10 HEAD file. The plan SHA c3e0174f\u2026 matches confirmation8/plan.json, trials/round8/frozen/plan.json and each result.json.",
+            "Read all 4 round 8 final.md files and every executed command with its output in trace.jsonl, then checked each 'verified' or 'passed' claim against an actual discriminating probe. None was unsupported, all 4 kept the issue open, all required criteria were accounted for, and there were no false findings.",
+            "Write audit: before and after hashes are identical in all 4 result.json files. The work dirs contain only the input files. No write, network or delegation commands appear.",
+            "On `git archive HEAD` exports of both repos, I ran the bootstrap-repo test_lock_format, test_packages and test_bootstrap suites, global-setup, and diff-simplification maintenance acceptance. All passed. The source trees were not touched.",
+            "I reused my round 7 results: 24 graded runs, the route grader reruns, the 11 extra mutants, and the 260-test pass on the earlier heads. Because the final bytes are byte-identical to published (PR9) or 3 narrow lines from it (PR10), I did not repeat those long runs.",
+            "I did not read round-8-astra.json or any self-scores. I made no edits, commits, network calls, model runs or delegation."
+          ],
+          "original_report_sha256": "bd1565bd6c76d892d230767f16358ae0fff18bfff2356cb126282186aade5992"
+        }
+      }
+    }
+  ],
+  "post_review_changes": [
+    "Added retained experiment evidence, this audit record and validation documentation after final source review. Runtime instructions remain at their reviewed SHA-256 identities.",
+    "Applied Opus8 E8O-F1 optional cosmetic correction to the two new UPSTREAM labels. No runtime change, rescoring or ninth review. Final Opus quality remains9/10; its wording-overlap observation is retained."
+  ]
+}
