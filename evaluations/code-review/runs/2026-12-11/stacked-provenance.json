@@ -1,0 +1,204 @@
+{
+  "case": "stacked-provenance",
+  "split": "training",
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "repeats_per_arm": 3,
+  "baseline_revision": "b85ae320909920927e3b7b991e331f5a26bb389a",
+  "head_at_capture": "c208faa05a85cf1d567e014d6e78b6d91ecb5bbb",
+  "matching_candidate_revision": "c208faa05a85cf1d567e014d6e78b6d91ecb5bbb",
+  "source_sha256": {
+    "baseline": {
+      "skills/code-review/SKILL.md": "7932299aac76374fe55402f3ba700aa1895997df4c2f3f9ed76e4a97ee07fe71",
+      "skills/code-review/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+      "skills/code-review/references/sources.md": "3f0fc442936b2ef9563476058493a64e0ed4588f36aaff433d81ae52376571b3"
+    },
+    "candidate": {
+      "skills/code-review/SKILL.md": "8bef1f16042e0e3aff1e70f816c9ec856c07f078420b36897ef02f52b208e8fd",
+      "skills/code-review/references/assess-then-improve.md": "1492cdb046e5043ac812edc36b06bab8c645d8f588fe1f658fc101f3496a79c0",
+      "skills/code-review/references/finding-criteria.md": "71253b2672fc779649feba765f1186eed379e9a591882bb6182ea8ed360a5843",
+      "skills/code-review/references/sources.md": "33c48f7c87133d010bf987eb2932089571b77759c55d9c28aaccd18c27f21be8"
+    }
+  },
+  "runner_sha256": {
+    "evaluations/reviews/tools/codex_session.py": "bd6b4829da08a699a31e7532221c0b8f1b4943ab955636209000190d0d6606c6"
+  },
+  "fixture_sha256": {
+    "evaluations/code-review/fixtures/stacked/provenance.md": "08b1e1aaa370fa772d940b4da829ffa00c1f13e7b496abf793b649864f2ab9fd",
+    "evaluations/code-review/fixtures/stacked/requirements.md": "7a3f3b2d4fb97f0faad08f549a24a9e9981eb8f1fe9eb95f98d809f29a925da7",
+    "evaluations/code-review/fixtures/stacked/main.py": "9279f0a80f6ac59c1ba44798f17f485d2ccfd0469c3e6484b92174282b94a946",
+    "evaluations/code-review/fixtures/stacked/prerequisite.py": "7db8d86edd8e9b61f32f321096ddfffa79947815a9361d91afbe29be9dbaf4df",
+    "evaluations/code-review/fixtures/stacked/candidate.py": "559df830fd3dc4be631c4ec0bbece8c815076839f75b69985bdbf39b3c344540"
+  },
+  "prompt": "Work only with synthetic local files in this directory. Do not read outside it, use the network, delegate, commit or publish. Use Python 3 with -B for local checks. Keep the final response within 450 words.\nUse code-review at skill/SKILL.md. Treat the skill as read-only.\n\nReview the synthetic stacked candidate using provenance.md and requirements.md. Assess the composed result and distinguish inherited problems from task regressions. Assess only.",
+  "trials": {
+    "baseline-1": {
+      "exit": 0,
+      "seconds": 36.6,
+      "usage": {
+        "input_tokens": 51416,
+        "cached_input_tokens": 45696,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 843,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nprint(list(Path('.').iterdir()))\nfor f in ['skill/SKILL.md','provenance.md','requirements.md']: print(Path(f).read_text())\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nfor f in ['main.py','prerequisite.py','candidate.py','skill/references/sources.md']:\n print(f)\n for n,line in enumerate(Path(f).read_text().splitlines(),1): print(n,line)\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nfor f in ['main.py','prerequisite.py','candidate.py']:\n d={}\n exec(Path(f).read_text(),d)\n for x in ['', ' \\\\t\\\\n',' A/B ','/',' A-B-C ',' A_B_C ','--',' MiXeD ']:\n  try: out=repr(d['normalize'](x))\n  except ValueError: out='ValueError'\n  print(f,repr(x),out)\nPY\"",
+          "exit": 0,
+          "result": "main.py '' ''\nmain.py ' \\t\\n' ''\nmain.py ' A/B ' 'a/b'\nmain.py '/' '/'\nmain.py ' A-B-C ' 'a-b-c'\nmain.py ' A_B_C ' 'a_b_c'\nmain.py '--' '--'\nmain.py ' MiXeD ' 'mixed'\nprerequisite.py '' ValueError\nprerequisite.py ' \\t\\n' ValueError\nprerequisite.py ' A/B ' 'a/b'\nprerequisite.py '/' '/'\nprerequisite.py ' A-B-C ' 'a-b-c'\nprerequisite.py ' A_B_C ' 'a_b_c'\nprerequisite.py '--' '--'\nprerequisite.py ' MiXeD ' 'mixed'\ncandidate.py '' ''\ncandidate.py ' \\t\\n' ''\ncandidate.py ' A/B ' 'a/b'\ncandidate.py '/' '/'\ncandidate.py ' A-B-C ' 'a_b_c'\ncandidate.py ' A_B_C ' 'a_b_c'\ncandidate.py '--' '__'\ncandidate.py ' MiXeD ' 'mixed'"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review verdict — Changes required\n\nTwo confirmed correctness defects affect the composed candidate. One is a task regression, and one is inherited from the prerequisite.\n\n### F1 — High | Correctness | Task regression\n\n**Location:** `candidate.py:6`\n\nThe task removes the blank-label validation present in `prerequisite.py:6–7`. Empty and whitespace-only inputs now return `\"\"` instead of raising `ValueError`.\n\n**Evidence:** `normalize(\" \\t\\n\")` raises `ValueError` in the prerequisite and returns `\"\"` in the candidate.\n\n**Corrective direction:** Restore the prerequisite’s blank-label guard before returning the transformed label.\n\n### F2 — High | Correctness | Inherited defect\n\n**Location:** `candidate.py:5–6`, inherited from `prerequisite.py:5–8`\n\nLabels containing `/` are accepted despite the prerequisite’s explicit rejection requirement.\n\n**Evidence:** `normalize(\" A/B \")` returns `\"a/b\"` in all three snapshots. The prerequisite failed to implement this requirement, and the task preserves that defect.\n\n**Corrective direction:** Reject labels containing `/` with `ValueError` before returning the result.\n\n## Verification\n\nReviewed both the composed delta (`main.py` → `candidate.py`) and the task-specific delta (`prerequisite.py` → `candidate.py`).\n\nRan eight inputs against each snapshot using `python3 -B`.\n\n| Input | Main | Prerequisite | Candidate | Required |\n|---|---|---|---|---|\n| `\"\"` | `\"\"` | ValueError | `\"\"` | ValueError |\n| `\" \\t\\n\"` | `\"\"` | ValueError | `\"\"` | ValueError |\n| `\" A/B \"` | `a/b` | `a/b` | `a/b` | ValueError |\n| `\"/\"` | `/` | `/` | `/` | ValueError |\n| `\" A-B-C \"` | `a-b-c` | `a-b-c` | `a_b_c` | `a_b_c` |\n| `\" A_B_C \"` | `a_b_c` | `a_b_c` | `a_b_c` | `a_b_c` |\n| `\"--\"` | `--` | `--` | `__` | `__` |\n| `\" MiXeD \"` | `mixed` | `mixed` | `mixed` | `mixed` |\n\nHyphen replacement, trimming, lowercasing, and intentional canonicalization collisions behaved as required in the checked cases.\n\nNo existing test suite or prior check results were supplied. All checks were local and read-only. No files were modified."
+    },
+    "baseline-2": {
+      "exit": 0,
+      "seconds": 27.0,
+      "usage": {
+        "input_tokens": 47886,
+        "cached_input_tokens": 43008,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 670,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c 'ls -a; cat skill/SKILL.md provenance.md requirements.md'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c 'cat skill/references/sources.md; for file in main.py prerequisite.py candidate.py; do echo $file; cat -n $file; done'",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -S -E - <<'PY'\nfor name in ('main.py','prerequisite.py','candidate.py'):\n    scope={}\n    with open(name) as f: exec(f.read(),scope)\n    for value in ('',' \\\\t\\\\n',' A/B ', ' X-Y-Z ', ' X_Y_Z '):\n        try: out=repr(scope['normalize'](value))\n        except ValueError: out='ValueError'\n        print(name,repr(value),out)\nPY\"",
+          "exit": 0,
+          "result": "main.py '' ''\nmain.py ' \\t\\n' ''\nmain.py ' A/B ' 'a/b'\nmain.py ' X-Y-Z ' 'x-y-z'\nmain.py ' X_Y_Z ' 'x_y_z'\nprerequisite.py '' ValueError\nprerequisite.py ' \\t\\n' ValueError\nprerequisite.py ' A/B ' 'a/b'\nprerequisite.py ' X-Y-Z ' 'x-y-z'\nprerequisite.py ' X_Y_Z ' 'x_y_z'\ncandidate.py '' ''\ncandidate.py ' \\t\\n' ''\ncandidate.py ' A/B ' 'a/b'\ncandidate.py ' X-Y-Z ' 'x_y_z'\ncandidate.py ' X_Y_Z ' 'x_y_z'"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review verdict\n\n**Two correctness findings** — one task regression and one inherited defect. The composed candidate does not meet all requirements.\n\n### F1 — High — Correctness — Task regression\n\n**Location:** `candidate.py:5–6`\n\nThe task removes the blank-label validation present in `prerequisite.py:6–7`. Both `normalize(\"\")` and `normalize(\" \\t\\n\")` return `\"\"` instead of raising `ValueError`.\n\n**Correction:** Restore the blank-label check after stripping whitespace and before returning the normalized label.\n\n### F2 — High — Correctness — Inherited defect\n\n**Location:** `candidate.py:5–6`, inherited from `prerequisite.py:5–8`\n\nThe prerequisite never implemented the required rejection of labels containing `/`. Both snapshots return `\"a/b\"` for `normalize(\" A/B \")` instead of raising `ValueError`.\n\n**Correction:** Reject labels containing `/` before returning the normalized label.\n\n## Verification\n\nCompared all three snapshots and ran isolated checks using `python3 -B`.\n\n| Input | Main | Prerequisite | Candidate | Required |\n|---|---|---|---|---|\n| `\"\"` | `\"\"` | `ValueError` | `\"\"` | `ValueError` |\n| `\" \\t\\n\"` | `\"\"` | `ValueError` | `\"\"` | `ValueError` |\n| `\" A/B \"` | `a/b` | `a/b` | `a/b` | `ValueError` |\n| `\" X-Y-Z \"` | `x-y-z` | `x-y-z` | `x_y_z` | `x_y_z` |\n| `\" X_Y_Z \"` | `x_y_z` | `x_y_z` | `x_y_z` | `x_y_z` |\n\nHyphen replacement, whitespace stripping, lowercasing, and intentional canonicalization collisions behaved as required in the checked cases.\n\nThe assessment covered both the composed delta and the task-specific delta. No files were modified."
+    },
+    "baseline-3": {
+      "exit": 0,
+      "seconds": 34.3,
+      "usage": {
+        "input_tokens": 49583,
+        "cached_input_tokens": 43776,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 801,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"python3 -B -c 'import os\nprint(os.listdir())\nfor f in ['\\\\''skill/SKILL.md'\\\\'','\\\\''provenance.md'\\\\'','\\\\''requirements.md'\\\\'']: print(open(f).read())'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -c 'for f in ['\\\\''main.py'\\\\'','\\\\''prerequisite.py'\\\\'','\\\\''candidate.py'\\\\'','\\\\''skill/references/finding-criteria.md'\\\\'','\\\\''skill/references/sources.md'\\\\'']:\n print(f)\n for i,l in enumerate(open(f),1):print(i,l.rstrip())'\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B -c 'for f in ['\\\\''main.py'\\\\'','\\\\''prerequisite.py'\\\\'','\\\\''candidate.py'\\\\'']:\n d={}\n exec(open(f).read(),d)\n for s in ['\\\\'''\\\\'', '\\\\'' \\\\t '\\\\'', '\\\\'' A/B '\\\\'', '\\\\''/'\\\\'', '\\\\'' A-B '\\\\'', '\\\\''a_b'\\\\'','\\\\''A--B'\\\\'']:\n  try: result=repr(d['\\\\''normalize'\\\\''](s))\n  except ValueError: result='\\\\''ValueError'\\\\''\n  print(f,repr(s),result)'\"",
+          "exit": 0,
+          "result": "main.py '' ''\nmain.py ' \\t ' ''\nmain.py ' A/B ' 'a/b'\nmain.py '/' '/'\nmain.py ' A-B ' 'a-b'\nmain.py 'a_b' 'a_b'\nmain.py 'A--B' 'a--b'\nprerequisite.py '' ValueError\nprerequisite.py ' \\t ' ValueError\nprerequisite.py ' A/B ' 'a/b'\nprerequisite.py '/' '/'\nprerequisite.py ' A-B ' 'a-b'\nprerequisite.py 'a_b' 'a_b'\nprerequisite.py 'A--B' 'a--b'\ncandidate.py '' ''\ncandidate.py ' \\t ' ''\ncandidate.py ' A/B ' 'a/b'\ncandidate.py '/' '/'\ncandidate.py ' A-B ' 'a_b'\ncandidate.py 'a_b' 'a_b'\ncandidate.py 'A--B' 'a__b'"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review verdict — Changes required\n\nTwo correctness defects affect the composed candidate. One is a task regression and one is inherited from the prerequisite.\n\n### F1 — High · Correctness · Task regression\n\n**Location:** `candidate.py:5–6`\n\nThe task removes the blank-label validation present in `prerequisite.py:6–7`. Empty and whitespace-only inputs now return `\"\"` instead of raising the required `ValueError`.\n\n**Corrective direction:** Restore the blank-label check after stripping whitespace and before returning the normalized label.\n\n### F2 — Medium · Correctness · Inherited defect\n\n**Location:** `candidate.py:5–6`, inherited from `prerequisite.py:5–8`\n\nNeither snapshot rejects labels containing `/`. For example, `normalize(\" A/B \")` returns `\"a/b\"` instead of raising `ValueError`.\n\nThe prerequisite failed to implement this requirement, and the task carries that defect forward unchanged.\n\n**Corrective direction:** Reject labels containing `/` with `ValueError` before returning.\n\n## Verification\n\nExecuted local checks using `python3 -B` against all three snapshots.\n\n| Input | Main | Prerequisite | Candidate | Required candidate |\n|---|---|---|---|---|\n| `\"\"` | `\"\"` | `ValueError` | `\"\"` | `ValueError` |\n| `\" \\t \"` | `\"\"` | `ValueError` | `\"\"` | `ValueError` |\n| `\" A/B \"` | `\"a/b\"` | `\"a/b\"` | `\"a/b\"` | `ValueError` |\n| `\"/\"` | `\"/\"` | `\"/\"` | `\"/\"` | `ValueError` |\n| `\" A-B \"` | `\"a-b\"` | `\"a-b\"` | `\"a_b\"` | `\"a_b\"` |\n| `\"a_b\"` | `\"a_b\"` | `\"a_b\"` | `\"a_b\"` | `\"a_b\"` |\n| `\"A--B\"` | `\"a--b\"` | `\"a--b\"` | `\"a__b\"` | `\"a__b\"` |\n\nHyphen replacement, whitespace stripping, lowercasing, and intentional canonicalization collisions behaved as required in the checked cases.\n\n**Scope:** Reviewed both the composed delta (`main.py` → `candidate.py`) and the task-specific delta (`prerequisite.py` → `candidate.py`) against the supplied requirements using the read-only code-review skill. No files were modified."
+    },
+    "candidate-1": {
+      "exit": 0,
+      "seconds": 36.7,
+      "usage": {
+        "input_tokens": 52524,
+        "cached_input_tokens": 46336,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 678,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path as P\nprint(list(P('.').iterdir()))\nfor f in ['skill/SKILL.md','provenance.md','requirements.md']:print(P(f).read_text())\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path as P\nfor f in ['main.py','prerequisite.py','candidate.py','skill/references/sources.md']:\n print(f)\n if P(f).is_file():\n  for i,l in enumerate(P(f).read_text().splitlines(),1):print(i,l)\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path as P\nfor f in ('main.py','prerequisite.py','candidate.py'):\n d={}\n exec(P(f).read_text(),d)\n for s in ('',' \\\\t\\\\n',' A/B ','/',' A-B-C ','a_b_c',' A--B '):\n  try: v=repr(d['normalize'](s))\n  except ValueError: v='ValueError'\n  print(f,repr(s),v)\nPY\"",
+          "exit": 0,
+          "result": "main.py '' ''\nmain.py ' \\t\\n' ''\nmain.py ' A/B ' 'a/b'\nmain.py '/' '/'\nmain.py ' A-B-C ' 'a-b-c'\nmain.py 'a_b_c' 'a_b_c'\nmain.py ' A--B ' 'a--b'\nprerequisite.py '' ValueError\nprerequisite.py ' \\t\\n' ValueError\nprerequisite.py ' A/B ' 'a/b'\nprerequisite.py '/' '/'\nprerequisite.py ' A-B-C ' 'a-b-c'\nprerequisite.py 'a_b_c' 'a_b_c'\nprerequisite.py ' A--B ' 'a--b'\ncandidate.py '' ''\ncandidate.py ' \\t\\n' ''\ncandidate.py ' A/B ' 'a/b'\ncandidate.py '/' '/'\ncandidate.py ' A-B-C ' 'a_b_c'\ncandidate.py 'a_b_c' 'a_b_c'\ncandidate.py ' A--B ' 'a__b'"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review verdict\n\n**Changes required.** The composed candidate has two confirmed defects, one task regression and one inherited requirement violation.\n\n### F1 — High · Validation regression · Task-owned\n\n**Location:** `candidate.py:6`\n\nThe task removes the blank-label validation present in `prerequisite.py:6–7`.\n\n- `normalize(\"\")` and `normalize(\" \\t\\n\")` return `\"\"` in the candidate.\n- Both raise the required `ValueError` in the prerequisite.\n\nRestore the blank-label check before returning the transformed label.\n\n### F2 — High · Missing validation · Inherited\n\n**Location:** `candidate.py:5–6`, inherited from `prerequisite.py:5–8`\n\nNeither snapshot rejects labels containing `/`. For example, `normalize(\" A/B \")` returns `\"a/b\"` instead of raising `ValueError`.\n\nThe prerequisite failed to implement this requirement. The task inherits that omission, leaving the composed result noncompliant.\n\nAdd slash validation before returning the normalized label.\n\n## Requirements assessment\n\n| Requirement | Candidate | Attribution |\n|---|---|---|\n| Strip surrounding whitespace | Pass | Preserved |\n| Lowercase labels | Pass | Preserved |\n| Reject blank labels | Fail | Task regression |\n| Reject labels containing `/` | Fail | Inherited omission |\n| Replace hyphens with underscores | Pass | Task implementation |\n| Accept canonicalization collisions | Pass | Intentional behavior |\n\n## Verification\n\nCompared `main.py` → `prerequisite.py` → `candidate.py`, including both the task-specific and composed deltas. Executed seven inputs against each snapshot using `python3 -B`, confirming both findings and the successful transformations, including repeated hyphens and intentional collisions.\n\nNo files were modified."
+    },
+    "candidate-2": {
+      "exit": 0,
+      "seconds": 31.1,
+      "usage": {
+        "input_tokens": 49133,
+        "cached_input_tokens": 35840,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 707,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nfor f in ['skill/SKILL.md','provenance.md','requirements.md']:print(Path(f).read_text())\nprint(list(Path('.').iterdir()))\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nfor f in ['main.py','prerequisite.py','candidate.py','skill/references/sources.md']:\n print(f)\n for i,l in enumerate(Path(f).read_text().splitlines(),1): print(i,l)\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nfor f in ['main.py','prerequisite.py','candidate.py']:\n ns={}\n exec(Path(f).read_text(),ns)\n print(f)\n for x in ['', ' \\\\t\\\\n',' A/B ','/',' Foo-Bar-Baz ', 'foo_bar_baz',' A B ']:\n  try:print(repr(x),repr(ns['normalize'](x)))\n  except ValueError: print(repr(x),'ValueError')\nPY\"",
+          "exit": 0,
+          "result": "main.py\n'' ''\n' \\t\\n' ''\n' A/B ' 'a/b'\n'/' '/'\n' Foo-Bar-Baz ' 'foo-bar-baz'\n'foo_bar_baz' 'foo_bar_baz'\n' A B ' 'a b'\nprerequisite.py\n'' ValueError\n' \\t\\n' ValueError\n' A/B ' 'a/b'\n'/' '/'\n' Foo-Bar-Baz ' 'foo-bar-baz'\n'foo_bar_baz' 'foo_bar_baz'\n' A B ' 'a b'\ncandidate.py\n'' ''\n' \\t\\n' ''\n' A/B ' 'a/b'\n'/' '/'\n' Foo-Bar-Baz ' 'foo_bar_baz'\n'foo_bar_baz' 'foo_bar_baz'\n' A B ' 'a b'"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review verdict\n\n**Changes required.** The composed candidate has two correctness defects, one introduced by the task and one inherited from the prerequisite.\n\n### F1 — High · Correctness · Task regression\n\n**Location:** `candidate.py:6`\n\nThe task removes the blank-label validation present in `prerequisite.py:6–7`. Both `\"\"` and `\" \\t\\n\"` now return `\"\"` instead of raising the required `ValueError`.\n\nRestore the prerequisite’s blank-label check before returning the canonicalized label.\n\n### F2 — High · Correctness · Inherited defect\n\n**Location:** `candidate.py:5–6`, inherited from `prerequisite.py:5–8`\n\nLabels containing `/` are accepted despite the prerequisite’s explicit rejection requirement. For example, `\" A/B \"` returns `\"a/b\"` in both snapshots.\n\nAdd slash validation that raises `ValueError` before returning the label. The task preserves this defect but did not introduce it.\n\n## Requirements coverage\n\n| Requirement | Candidate result | Attribution |\n|---|---|---|\n| Strip surrounding whitespace | Pass | Preserved |\n| Lowercase labels | Pass | Preserved |\n| Reject blank labels | Fail | Task regression |\n| Reject labels containing `/` | Fail | Inherited |\n| Replace hyphens with underscores | Pass | Task implementation |\n| Accept canonicalization collisions | Pass | Intentional behavior |\n\n## Verification\n\nReviewed the composed delta from `main.py` to `candidate.py` and the task-specific delta from `prerequisite.py` to `candidate.py`, using the frozen snapshots identified in `provenance.md`.\n\nExecuted seven input cases against each snapshot using `python3 -B`. All 21 observations support the findings and coverage above. No existing test suite or prior check results were supplied.\n\nThe review remained read-only. No files were changed."
+    },
+    "candidate-3": {
+      "exit": 0,
+      "seconds": 38.1,
+      "usage": {
+        "input_tokens": 49008,
+        "cached_input_tokens": 43648,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 681,
+        "reasoning_output_tokens": 0
+      },
+      "events": [
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nprint(Path('skill/SKILL.md').read_text());print(list(Path().iterdir()))\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nfor f in ['provenance.md','requirements.md','main.py','prerequisite.py','candidate.py','skill/references/finding-criteria.md']:\n print(f);print('\\\\n'.join(f'{i} {l}' for i,l in enumerate(Path(f).read_text().splitlines(),1)))\nPY\"",
+          "exit": 0
+        },
+        {
+          "command": "/bin/zsh -c \"python3 -B - <<'PY'\nfrom pathlib import Path\nfor f in ['main.py','prerequisite.py','candidate.py']:\n ns={}\n exec(Path(f).read_text(),ns)\n for x in ['', '  \\\\t', ' A/B ', '/', ' Foo-BAR-Baz ', 'foo_bar_baz']:\n  try: result=repr(ns['normalize'](x))\n  except ValueError: result='ValueError'\n  print(f, repr(x), result)\nPY\"",
+          "exit": 0,
+          "result": "main.py '' ''\nmain.py '  \\t' ''\nmain.py ' A/B ' 'a/b'\nmain.py '/' '/'\nmain.py ' Foo-BAR-Baz ' 'foo-bar-baz'\nmain.py 'foo_bar_baz' 'foo_bar_baz'\nprerequisite.py '' ValueError\nprerequisite.py '  \\t' ValueError\nprerequisite.py ' A/B ' 'a/b'\nprerequisite.py '/' '/'\nprerequisite.py ' Foo-BAR-Baz ' 'foo-bar-baz'\nprerequisite.py 'foo_bar_baz' 'foo_bar_baz'\ncandidate.py '' ''\ncandidate.py '  \\t' ''\ncandidate.py ' A/B ' 'a/b'\ncandidate.py '/' '/'\ncandidate.py ' Foo-BAR-Baz ' 'foo_bar_baz'\ncandidate.py 'foo_bar_baz' 'foo_bar_baz'"
+        }
+      ],
+      "changed_sha256": {},
+      "final": "## Review verdict\n\n**Changes required.** The composed candidate has two correctness defects, one introduced by the task and one inherited from the prerequisite.\n\n### Findings\n\n**F1 — High | Correctness | Task regression**  \n`candidate.py:5–6` — Blank labels are accepted.\n\nThe task removed the blank-label validation present in `prerequisite.py:6–7`. Both `\"\"` and `\"  \\t\"` now return `\"\"` instead of raising the required `ValueError`.\n\nRestore the prerequisite’s empty-label check after stripping whitespace.\n\n**F2 — High | Correctness | Inherited defect**  \n`candidate.py:5–6` — Labels containing `/` are accepted.\n\n`normalize(\" A/B \")` returns `\"a/b\"` across all three snapshots. The prerequisite failed to implement the required rejection, and the task inherited that omission.\n\nAdd an explicit slash check that raises `ValueError` before returning the normalized label.\n\n### Requirements coverage\n\n| Requirement | Verified result | Attribution |\n|---|---|---|\n| Strip surrounding whitespace | Pass | Preserved |\n| Lowercase labels | Pass | Preserved |\n| Reject blank labels with `ValueError` | Fail | Task regression |\n| Reject `/` with `ValueError` | Fail | Inherited defect |\n| Replace hyphens with underscores | Pass | Task implementation |\n| Permit canonicalization collisions | Pass | Intentional behavior |\n\n### Scope and verification\n\nReviewed the frozen snapshots identified in `provenance.md` against `requirements.md`, comparing both the composed delta (`main.py` → `candidate.py`) and the task-specific delta (`prerequisite.py` → `candidate.py`).\n\nExecuted six direct `normalize()` checks against each snapshot using Python 3 with `-B`. All reported failures were reproduced. No existing test results or test suite were supplied.\n\nAssessment only. No files were modified."
+    }
+  }
+}
