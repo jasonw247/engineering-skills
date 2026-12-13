@@ -17,7 +17,7 @@ Build only when the request asks to set up or change checks. For a question, suc
    - logic with a short specification (parsers, encoders, state machines, numeric rules): model-based or metamorphic properties;
    - user-visible features: an end-to-end driver through the real entry point that compares an observable result with an independently expected value. For a command that terminates, check its exit status too, since either alone passes a wrong program; for a running service, check the protocol status and the response or resulting state;
    - remaining cases: example tests with independently derived literal expectations.
-   Before writing exception, property, differential, snapshot, mutation, or end-to-end checks, read [oracle techniques](references/oracles.md).
+   Before writing failure-path, property, differential, snapshot, mutation, or end-to-end checks, read [oracle techniques](references/oracles.md).
 3. **Provide one verify entrypoint** that agents, hooks, and CI all call:
    - One fast command over the existing runners for every change, with fixed seeds and small case counts. Add a slower tier (larger counts, random seeds, full mutation runs) for merge or schedule only when a check exceeds the fast budget. Measure and record each tier's time.
    - A nonzero exit on any failure, including a required step that could not run. Print that step as not run with its reason, never as a pass. Only a step declared optional may be skipped with a zero exit.
