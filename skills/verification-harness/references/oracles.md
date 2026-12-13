@@ -2,6 +2,11 @@
 
 Read the section for the check being added. Tool flags change between releases; confirm them against the installed version's documentation before relying on them.
 
+## Failure paths and saved results
+
+- **Distinguish the intended failure from setup errors.** For cleanup after a failed operation, call one helper inside the exception assertion. Have it write and read back a canary, then raise a dedicated exception inside the managed scope. Assert the canary is gone after unwinding. In a disposable copy, make the write fail early with an ordinary error. A check that still passes never proved cleanup after a successful write.
+- **Follow a value to the decision it drives.** When a producer and reader pass separately, exercise the real save and reload path. Use a known nonzero value that changes the decision, a genuine zero and an absent value. Remove the field from the writer in a disposable copy and show that the nonzero case fails. Check the contract for missing data before treating absence as zero.
+
 ## Property tests
 
 - **Choose properties by how independent they are of the code.** When the repository's contract states a property, test that one. Otherwise prefer a model-based property (compare against a simple reference such as a sorted list or map), then a metamorphic one (how output changes when input changes in a known way), over postconditions and bare invariants. Use metamorphic properties when a reference model would repeat the implementation's logic. Round trips (`decode(encode(x)) == x`) and idempotence suit encoders and normalizers.

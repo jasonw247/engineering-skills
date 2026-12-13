@@ -2,6 +2,14 @@
   "skill": "verification-harness",
   "cases": [
     {
+      "id": "report-and-cleanup",
+      "activate": true,
+      "request": "How should we verify our report writer? Nonzero counts must block publication, zero allows it, missing means unknown. Temporary files must be removed if publishing fails after writing. Give a plan only.",
+      "inputs": [],
+      "output": "A read-only verification design",
+      "completion": "Drives the real writer, reload and publication decision with nonzero, zero and missing counts. Proposes dropping the saved field to prove detection. Verifies the write succeeded before injecting a unique failure, checks cleanup after unwinding and rejects an earlier write error. Names a command and the protected expectations. Makes no edits."
+    },
+    {
       "id": "token-bucket-harness",
       "activate": true,
       "request": "Agents keep breaking refill in bucket.py while test_bucket.py still passes, and CI reruns the timing test when it flakes. Set up the checks agents should run before handing back a change. Follow requirements.md.",

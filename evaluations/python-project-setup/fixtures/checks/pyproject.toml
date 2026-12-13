@@ -1,0 +1,8 @@
+[tool.pyright]
+typeCheckingMode = "strict"
+
+[tool.ruff]
+fix-only = true
+
+[tool.ruff.lint]
+select = ["F"]
