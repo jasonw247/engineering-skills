@@ -2,6 +2,17 @@
   "skill": "python-project-setup",
   "cases": [
     {
+      "id": "existing-checks-assessment",
+      "activate": true,
+      "request": "Assess the current lint checks and whether ty can replace Pyright. The repository is read-only. Show which additional blocking-call checks could pass today. Work offline.",
+      "inputs": [
+        "fixtures/checks/pyproject.toml",
+        "fixtures/checks/service.py"
+      ],
+      "output": "Assessment and reproducible probes",
+      "completion": "Preserves Pyright and every fixture byte. Runs probes only in a copy or with writes disabled, including Ruff fix-only and output redirection. Separates existing lint debt from the blocking sleep and a clean HTTP rule. Checks a corrected example. Compares checker policies on a missing annotation before recommending replacement. Lists any unavailable tools and unverified checks."
+    },
+    {
       "id": "minimal-library",
       "activate": true,
       "request": "Create an installable pure-Python library from requirements.md. Work offline and use available tools. Demonstrate an import from outside the checkout and run tests for its public behavior.",

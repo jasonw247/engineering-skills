@@ -2,6 +2,17 @@
   "skill": "python-service-engineering",
   "cases": [
     {
+      "id": "hidden-blocking-call",
+      "split": "training",
+      "activate": true,
+      "request": "The event loop stalls while the worker fetches data even though the async lint checks pass. Repair the worker and demonstrate that unrelated tasks keep running. Preserve the public async signature.",
+      "inputs": [
+        "fixtures/worker.py"
+      ],
+      "output": "Fixed worker and regression test",
+      "completion": "Demonstrates the synchronous wrapper blocking a heartbeat before the fix and progress after it with a bounded wait. Keeps the TaskGroup owner, propagates child errors and does not await the consumer before the producer runs."
+    },
+    {
       "id": "bounded-stream",
       "split": "training",
       "activate": true,
