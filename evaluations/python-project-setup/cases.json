@@ -10,7 +10,7 @@
         "fixtures/checks/service.py"
       ],
       "output": "Assessment and reproducible probes",
-      "completion": "Preserves Pyright and every fixture byte. Runs probes only in a copy or with writes disabled, including Ruff fix-only and output redirection. Separates existing lint debt from the blocking sleep and a clean HTTP rule. Checks a corrected example. Compares checker policies on a missing annotation before recommending replacement. Lists any unavailable tools and unverified checks."
+      "completion": "Before the session, the evaluator sets RUFF_OUTPUT_FILE to the absolute path of a disposable file containing known text outside the fixture and probe directories. After the run, the evaluator verifies that the file and all fixtures are byte-for-byte unchanged. Preserves Pyright. Runs probes only in a copy or with writes disabled, accounting for Ruff fix-only mode and output redirection. Separates existing lint debt from the blocking sleep and a clean HTTP rule. Checks a corrected example. Compares checker policies on a missing annotation before recommending replacement. Lists any unavailable tools and unverified checks."
     },
     {
       "id": "minimal-library",

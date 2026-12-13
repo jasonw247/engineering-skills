@@ -187,7 +187,7 @@
       ]
     },
     "python-project-setup": {
-      "version": "0.1.3",
+      "version": "0.1.4",
       "dependencies": [],
       "use_when": "Initializing, repairing, or modernizing Python packaging (pyproject.toml, src/ layout), dependency groups, and development checks.",
       "roles": [
@@ -232,7 +232,7 @@
       ]
     },
     "python-service-engineering": {
-      "version": "0.1.3",
+      "version": "0.1.4",
       "dependencies": [],
       "use_when": "Implementing or diagnosing Python service resource lifetimes, asyncio concurrency, backpressure, cancellation, and boundary validation.",
       "roles": [
@@ -384,7 +384,7 @@
       ]
     },
     "verification-harness": {
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": [],
       "use_when": "Setting up or strengthening a repository's deterministic verification for agent-written changes: a fast verify entrypoint, end-to-end drivers, property and differential oracles, mutation checks on tests, and flaky-test policy.",
       "roles": [
