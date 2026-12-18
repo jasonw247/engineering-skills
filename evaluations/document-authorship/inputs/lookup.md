@@ -1,0 +1,1 @@
+When the cursor expires it yields E82. Restart the scan. E04 is an invalid field and you should correct it before resending. E20 means quota reached. Wait for reset. Never retry E04 unchanged. An expired cursor cannot resume.

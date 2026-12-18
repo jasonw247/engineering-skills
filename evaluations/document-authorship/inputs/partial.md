@@ -1,0 +1,1 @@
+Approved scope is staging only. Batch team will add trace IDs after the collector accepts the new field. Verify by locating a test batch by trace ID. No collector owner, date or rollback procedure supplied.

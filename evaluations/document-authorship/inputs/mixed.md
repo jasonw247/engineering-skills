@@ -1,0 +1,1 @@
+Request VP authorization for a two-week shadow trial only. Query team proposes mirroring 1% of reads to test index freshness without serving results. Stop if primary p95 rises by more than 5 ms. Doubled storage for sampled data is an estimate. Privacy review pending and required before trial. No cutover requested.

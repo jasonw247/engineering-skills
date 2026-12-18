@@ -22,7 +22,7 @@
   },
   "skills": {
     "bootstrap-repo": {
-      "version": "0.3.4",
+      "version": "0.3.5",
       "dependencies": [],
       "use_when": "Selecting, installing, or updating curated skills in a target repository or host catalog.",
       "roles": [
@@ -275,6 +275,23 @@
         "evaluation"
       ]
     },
+    "document-authorship": {
+      "version": "0.1.0",
+      "dependencies": [],
+      "use_when": "Drafting, restructuring, editing or reviewing technical and strategic documents for decision readiness, integration and retrieval.",
+      "roles": [
+        "actor",
+        "reviewer"
+      ],
+      "cues": [
+        "RFC",
+        "architecture proposal",
+        "decision memo",
+        "roadmap",
+        "runbook",
+        "executive summary"
+      ]
+    },
     "technical-document-review": {
       "version": "0.1.4",
       "dependencies": [],
@@ -467,6 +484,7 @@
         "verification-harness",
         "code-review",
         "agent-workflow-engineering",
+        "document-authorship",
         "technical-document-review",
         "diff-simplification",
         "change-sequencing",

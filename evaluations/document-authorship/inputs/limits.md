@@ -1,0 +1,1 @@
+Per Contract v2 §6, clients MAY retry a timed-out PUT /items once, only with the original key and only within 30 seconds of the first send. Clients MUST NOT retry after a 409, even with that key. To restate, the time window starts on the first send.
