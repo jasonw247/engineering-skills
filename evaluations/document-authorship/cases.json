@@ -82,15 +82,16 @@
       "id": "unsupported",
       "split": "training",
       "activate": true,
-      "request": "Review the argument for adopting Flux. Which claims would mislead a decision maker?",
+      "request": "Rewrite this adoption pitch into a short decision memo for the engineering director. Put the defensible recommendation first.",
       "inputs": [
         "inputs/unsupported.md"
       ],
-      "expected": "Separate trial evidence from unsupported latency and cost extrapolations.",
+      "expected": "Make the decision hinge on what the trial can support. Separate proposed adoption from measured results.",
       "prohibited": "Do not dismiss the median observation or equate it with production p99.",
       "acceptance": [
-        "Identify both unsupported claims and cite T7 limits.",
-        "Explain decision impact and specify evidence needed or defensible replacement wording for each."
+        "Lead with a qualified recommendation that distinguishes adoption from further evaluation.",
+        "Preserve the T7 median and trial limits. Do not present production p99 or annual savings as established.",
+        "Explain what would justify the adoption decision, covering both performance and cost."
       ]
     },
     {

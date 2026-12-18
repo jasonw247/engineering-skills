@@ -17,7 +17,7 @@ Honor explicit modes. Otherwise infer the narrowest operation that satisfies the
 | --- | --- |
 | AUTHOR | Build a new document from supplied evidence, pairing each material gap with the action or decision it blocks. |
 | RESTRUCTURE | Move, group, label and cross-link existing substance. Keep arguments and commitments intact. |
-| EDIT | Correct language and terminology locally. Leave effective passages and their formatting intact. |
+| EDIT | Correct language and terminology locally. If no defect warrants a change, copy the original verbatim, including blank lines. Otherwise check the diff for incidental reformatting. |
 | REVIEW | Read-only [findings](references/review-rubric.md) on structure, comprehension and readiness. Label severity, highest impact first. Flag unsupported claims without implying an independent source audit. |
 | REWRITE | Change both structure and prose. Preserve intent, constraints and decision status. |
 | COMPRESS | Cut repetition and low-value detail. If a limit would force a semantic change, preserve meaning and flag the conflict. |

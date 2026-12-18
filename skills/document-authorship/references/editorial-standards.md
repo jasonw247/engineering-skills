@@ -1,8 +1,8 @@
 # Edit at the point of ambiguity
 
 - Replace a generic introduction, inflated claim or passive promise with the actor and concrete action. If the actor is unknown, mark the gap. Passive voice can serve a lookup keyed by the affected object.
-- Give each paragraph one controlling idea. Combine fragments around that idea, keeping conditions with consequences. Define unfamiliar terms once and repeat domain terms even where synonyms sound more elegant.
-- Use parallel phrasing and shallow hierarchy for comparable choices. Cut staged contrasts, formulaic transitions, excessive emphasis, unnecessary bullets and prose that merely narrates a table. Repeat a warning if readers can enter at different steps.
+- Split a paragraph when a second claim hides the first claim’s exception. Keep a rule and its qualification together. Define unfamiliar terms where readers first encounter them, including direct entry to a reference. Repeat domain terms even where synonyms sound more elegant.
+- Use parallel labels for peers. A prerequisite buried among options needs a separate heading, even in a shallow outline. Cut staged contrasts, formulaic transitions, excessive emphasis, unnecessary bullets and prose that merely narrates a table. Repeat a warning if readers can enter at different steps.
 - Prefer supported measurements. State unit, denominator, time window, environment and comparison basis as relevant. Recheck arithmetic and whether the evidence actually supports the inference. Mark an estimate with its assumptions. Do not turn “unmeasured” into zero.
 - Use an example to settle ambiguity. Trace it against the declared interface, including identifiers, types, units, defaults, null versus absent, side effects, response and error path. Label hypothetical data. Distinguish inspection from execution.
 
