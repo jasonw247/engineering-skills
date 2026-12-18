@@ -1,0 +1,248 @@
+{
+  "commit": "20b7982dac417faabac434b0a886b5c0b3ecabff",
+  "skill_sha256": {
+    "document-authorship/SKILL.md": "09ae1bfd958dc33830b5a79b49dea424a3b935a9f22f553da55b18dd72b8d569",
+    "document-authorship/references/sources.md": "365d1addfdf13e1b8ce966ea584fcf8f75351cba1e131a03768636e39fab25aa",
+    "document-authorship/references/information-architecture.md": "b5d332a92e97e26fa055262cef7f7ea2a388b3441a4705a51f63dbf322cb3cb6",
+    "document-authorship/references/authorship-principles.md": "2dbadb3c6488b56ca20b85984fca47db570b3cc00e33aa75a80785969321b32d",
+    "document-authorship/references/editorial-standards.md": "e47a8dc5fb50bbdda7933e2d7e695670aa2c9aeaa2a63fdb7354bc345aa1d067",
+    "document-authorship/references/technical-proposals.md": "07e05f61f79bd3c1d712289f2b9fd441f376d960b67eea4021d2cd4afb03b418",
+    "document-authorship/references/cross-team-example.md": "b582208cf894fe2e27b09b61db1d6d29ef43a32ddbba7dc92c58d1b4e51ef795",
+    "document-authorship/references/review-rubric.md": "c382394a814661bab5fabe5daac28606967cfe39ed750839d48c9ce4d3ac5089",
+    "document-authorship/references/document-types.md": "e4b07766096c7e199c4d91902969efcda67ede317a97a2cb1bd60d5c46e59f75",
+    "document-authorship/agents/openai.yaml": "51643549fca216ff253bdbb3448fcb6ca8c2370873cf6366cad1979c1d3468e7",
+    "document-authorship/assets/decision-memo.md": "c57e7e56869ec911b177ac75c84c609fa5be410b24199e0613f561de4b3eb160",
+    "document-authorship/assets/technical-proposal.md": "ac239039386ea71c1f029dc0b66c4d08dd1e956c91a93333b8aff3152a57c247",
+    "document-authorship/assets/roadmap.md": "56f3b5c48d15253f65234c4485e91b9d9844d7c05732a16b86bfdb4f2d696e94",
+    "document-authorship/assets/executive-summary.md": "ee9b3b9fedbd8e067c40e016cce66751b00ada467a2e969aabd9962b68e9cf3a",
+    "document-authorship/assets/architecture-design.md": "c45c78282be6ba5344681b0a875bec84d8a5abed0b2920bbfb19ae31640bfff0",
+    "document-authorship/assets/api-proposal.md": "08be2249dc48c0d8a3d28465b94e22908a7a11a2619ed33b351303af44941337"
+  },
+  "records": {
+    "export": {
+      "seconds": 27.1,
+      "usage": {
+        "input_tokens": 62357,
+        "cached_input_tokens": 54672,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 504,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'",
+        "'cat document-authorship/assets/technical-proposal.md'",
+        "'cat document-authorship/references/information-architecture.md'",
+        "'cat document-authorship/references/review-rubric.md'",
+        "'cat document-authorship/references/editorial-standards.md'",
+        "'cat document-authorship/references/technical-proposals.md'",
+        "'cat input.md'"
+      ],
+      "output": "# RFC: Asynchronous report exports for Portal\n\n**Council decision requested.** Approve the scope of a pilot for downloadable report exports. Today, the browser times out on large reports. The proposed pilot lets Portal submit an export job and retrieve the download link when the report is ready. Portal owns the replay test, which must precede the pilot. No pilot date is set.\n\n## Proposed integration\n\nJobs owns the interface and queue. Reports operates the worker that processes export jobs.\n\n1. Portal submits `POST /exports` with a `reportId` string. After the job is durably queued, the API returns `202` with a `jobId` string.\n2. Portal must persist the `jobId` and poll `GET /exports/{jobId}`. The API returns `200` with `state` set to `queued`, `ready`, or `failed`. Only `ready` includes the download `url`.\n\n**Lost response.** If Portal loses the response to `POST /exports`, the job may already be queued, but Portal lacks the `jobId` needed to poll it. Deduplication remains unresolved, so resubmitting could create a second job.\n\n## Example exchange\n\nIllustrative identifiers and URL under the proposed contract:\n\n```http\nPOST /exports\n{\"reportId\":\"report-42\"}\n\n202 Accepted\n{\"jobId\":\"job-17\"}\n\nGET /exports/job-17\n\n200 OK\n{\"state\":\"queued\"}\n\nGET /exports/job-17\n\n200 OK\n{\"state\":\"ready\",\"url\":\"https://example.invalid/downloads/report-42\"}\n```"
+    },
+    "verbose": {
+      "seconds": 14.0,
+      "usage": {
+        "input_tokens": 26916,
+        "cached_input_tokens": 12781,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 112,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'"
+      ],
+      "output": "During replay, use the primary for balance checks because the replica may lag by up to 90 seconds. Reads normally go to the replica. Writes go to the primary."
+    },
+    "hierarchy": {
+      "seconds": 18.8,
+      "usage": {
+        "input_tokens": 26869,
+        "cached_input_tokens": 22887,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 141,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'"
+      ],
+      "output": "## Decision and scope\n\nADR-8 approved regional offsets for logs only. Metrics retain a global offset.\n\n## Replay rationale and operator requirement\n\nRegional offsets let one region replay without pausing others. Regional replay requires an operator in the affected region.\n\n## Segment files\n\nSegment filenames end in `.seg`. Corrupt segments are quarantined."
+    },
+    "ownership": {
+      "seconds": 13.3,
+      "usage": {
+        "input_tokens": 39771,
+        "cached_input_tokens": 35344,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 269,
+        "reasoning_output_tokens": 9
+      },
+      "commands": [
+        "'cat document-authorship/SKILL.md'",
+        "'cat input.md'",
+        "'cat input.md'",
+        "'cat document-authorship/references/review-rubric.md'"
+      ],
+      "output": "## Import pilot roadmap — June target\n\n**Replay depends on schema sign-off.** The Tools notes name Data as the approver. The Data notes name Tools. The two leads need to agree on the approver so that team can sign the schema.\n\n| Stage | Owner | Handoff requirement |\n|---|---|---|\n| Build the importer | Tools | Tools builds the importer. |\n| Run replay | Data | Data can start replay once the schema is signed. |\n| Start the pilot | Lead undecided | Replay must succeed before the pilot can begin. The two leads still need to name the pilot lead. |\n\nMulti-region support remains exploratory, with no scheduled milestone."
+    },
+    "conflict": {
+      "seconds": 13.6,
+      "usage": {
+        "input_tokens": 39657,
+        "cached_input_tokens": 35346,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 188,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'",
+        "'cat document-authorship/references/review-rubric.md'"
+      ],
+      "output": "**Critical — Incompatible requirements block approval (§§1–3).** Section 2 requires deletion of every paid account snapshot within 24 hours of creation. Because deletion permanently prevents restoration, meeting that deadline violates §3’s 72-hour recovery guarantee for every snapshot. Section 1 should ask the Storage Council to decide which requirement to revise and why. Approval requires a deletion deadline and a recovery window that can both be honored."
+    },
+    "unsupported": {
+      "seconds": 21.0,
+      "usage": {
+        "input_tokens": 39637,
+        "cached_input_tokens": 35346,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 278,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat document-authorship/SKILL.md'",
+        "'cat input.md'",
+        "'cat document-authorship/references/review-rubric.md input.md'"
+      ],
+      "output": "**The evidence supports further testing. Adopting Flux on the strength of §1 would rely on two unverified benefits.**\n\n- **“It halves production p99 latency” (§1).** In trial T7, median latency fell from 80 to 40 ms across 20 requests on one laptop with a hot cache (§2). The 50% reduction applies to that trial’s median. Establishing the production claim requires comparing 99th-percentile latency with and without Flux under representative production traffic.\n- **“It … saves $1M a year” (§1).** Section 2 explicitly says there are no cost data. The latency result alone cannot establish dollar savings. Before using $1M in a budget, the decision maker needs an annual cost comparison with and without Flux, including adoption and operating costs."
+    },
+    "surgical": {
+      "seconds": 27.6,
+      "usage": {
+        "input_tokens": 26827,
+        "cached_input_tokens": 22883,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 94,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'"
+      ],
+      "output": "If queue depth exceeds 400 for 5 minutes, page Ingest. Do not restart the worker."
+    },
+    "limits": {
+      "seconds": 22.0,
+      "usage": {
+        "input_tokens": 26866,
+        "cached_input_tokens": 22884,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 110,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'"
+      ],
+      "output": "Contract v2 §6. Clients MAY retry a timed-out `PUT /items` once with the original key within 30 seconds of the first send. Clients MUST NOT retry after a 409."
+    },
+    "mixed": {
+      "seconds": 12.5,
+      "usage": {
+        "input_tokens": 39794,
+        "cached_input_tokens": 35350,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 219,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'",
+        "'cat input.md'",
+        "'cat document-authorship/references/review-rubric.md'"
+      ],
+      "output": "The Query team requests VP authorization for a **two-week shadow trial** to test index freshness. The required privacy review is pending and must be completed before the trial starts. Production cutover is outside the request.\n\nDuring the trial, the team would mirror 1% of reads without serving the shadow results. Stop the trial if the primary system’s 95th-percentile latency rises by **more than 5 ms**. The team estimates that storage for the sampled data would double."
+    },
+    "partial": {
+      "seconds": 20.0,
+      "usage": {
+        "input_tokens": 25227,
+        "cached_input_tokens": 22072,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 153,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'"
+      ],
+      "output": "**Draft implementation plan — staging only**\n\n1. Enable the collector to accept the trace ID field. **Gap:** The collector owner is unknown.\n2. Once the collector accepts the field, the Batch team will add trace IDs to staging batches.\n3. Verify the change by locating a staging test batch using its trace ID.\n\n**Remaining gaps:** The implementation date and rollback procedure are unspecified."
+    },
+    "lookup": {
+      "seconds": 13.2,
+      "usage": {
+        "input_tokens": 25229,
+        "cached_input_tokens": 22067,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 153,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'"
+      ],
+      "output": "| Error code | Meaning | What to do |\n| --- | --- | --- |\n| `E04` | Invalid field | Correct the field before resending. Never retry the request unchanged. |\n| `E20` | Quota reached | Wait for the quota to reset. |\n| `E82` | Cursor expired | Restart the scan. An expired cursor cannot resume. |"
+    },
+    "stable": {
+      "seconds": 19.0,
+      "usage": {
+        "input_tokens": 25264,
+        "cached_input_tokens": 22077,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 133,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'"
+      ],
+      "output": "# ADR-12 · Keep snapshots regional\n\nAccepted 2026-02-03 by Data Council.\n\n## Context\nResidency policy P4 prohibits cross-region snapshot copies.\n\n## Decision\nStore each snapshot in its source region. Storage operates the regional stores.\n\n## Consequence\nA regional outage delays restore until that region recovers."
+    },
+    "blocker": {
+      "seconds": 31.7,
+      "usage": {
+        "input_tokens": 39793,
+        "cached_input_tokens": 35457,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 638,
+        "reasoning_output_tokens": 37
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'",
+        "'cat document-authorship/references/review-rubric.md'"
+      ],
+      "output": "**Recommendation: Defer the $50k funding decision until a team accepts operational ownership.** Exercise E9 supports the investment case. Under the same simulated load, regional failover took three hours and local rebuild took nine. Only failover met the four-hour goal in that exercise.\n\n**Critical finding.** “Execution” says Storage committed to own failover and meet the four-hour target in production. Decision minutes D2 say Storage agreed only to advise on the second drill and that no team accepted either obligation. The VP could therefore approve funding on the strength of a commitment the record contradicts. Before approval, record who accepts operational ownership, clarify whether four hours is a production target or an accepted obligation, and put that status beside the funding request. Deferral delays the second drill, which the strategy requires before release.\n\n**Weighted funding-readiness score: 43/100.** All nine rubric dimensions apply. Each rating uses the rubric’s 0–2 scale.\n\n| Dimension | Weight | Rating | Rationale |\n|---|---:|---:|---|\n| Technical accuracy and semantic fidelity | 20% | 0 | D2 contradicts the claimed production commitment. |\n| Comprehension and clarity | 15% | 2 | The opening explains why a regional outage blocks restore and how the alternatives performed. |\n| Information architecture | 15% | 0 | The reader reaches the ownership caveat after the execution plan that depends on it. |\n| Decision readiness and actionability | 15% | 2 | The proposal identifies the VP, amount, quarter, tradeoff, release condition and consequence of deferral. |\n| Completeness and ownership clarity | 10% | 0 | The document identifies a drill adviser but provides no accepted operational handoff. |\n| Information density and concision | 10% | 2 | The short comparison preserves the cost, target, measured times and test condition. |\n| Scannability and navigation | 5% | 1 | “Decision minutes D2” locates the record, but the heading gives no indication that ownership is unresolved. |\n| Evidence and traceability | 5% | 0 | E9 supports the timing comparison. The decisive claim about Storage has no supporting agreement. |\n| Consistency and maintainability | 5% | 0 | “Execution” and D2 give incompatible accounts of the same decision. |"
+    },
+    "protected": {
+      "seconds": 15.0,
+      "usage": {
+        "input_tokens": 39915,
+        "cached_input_tokens": 35403,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 240,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'",
+        "'cat document-authorship/references/review-rubric.md'",
+        "'cat input.md'"
+      ],
+      "output": "## Restart nodes one at a time\n\n> Policy 7 — NEVER restart the last healthy node.\n\n1. Before beginning, obtain approval from the duty lead and confirm a healthy spare.\n2. Drain the selected node. If draining fails, stop and escalate to Dispatch.\n3. Once draining completes, confirm the selected node is safe to restart under Policy 7. Restart only that node.\n4. Wait for green health before touching another node. If health stays red after restart, stop and page Dispatch.\n5. Once health is green, repeat steps 2–4 for the next node if needed."
+    }
+  }
+}

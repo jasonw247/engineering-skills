@@ -1,0 +1,19 @@
+{
+  "execution": "completed",
+  "exit_code": 0,
+  "elapsed_seconds": 6.3,
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "usage": [
+    {
+      "input_tokens": 12392,
+      "cached_input_tokens": 10112,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 83,
+      "reasoning_output_tokens": 0
+    }
+  ],
+  "commands": [],
+  "prompt": "For each numbered request, decide whether the described skill should activate. Return number and yes/no only.\n\nname: document-authorship\ndescription: Draft, restructure, edit, compress or summarize technical and strategic documents. Review RFCs, designs, API proposals, roadmaps, decision records, research, plans and runbooks for reader comprehension, decision readiness and navigation. Use for preserving meaning during authorship. For verifying claims, math, citations or contract fidelity against sources, even with clarity edits, prefer technical-document-review when available. For agent instructions or generic sentence polish prefer writing-for-agents when available. Exclude casual prose, implementation from a spec and rendering alone.\n\n1. Write a standalone executive summary for the VP and engineering leads from this brief.\n2. Make this lunch invitation sound friendlier.\n3. Draft an AGENTS.md section about when an agent should review design documents.\n4. Draft a concise cross-team RFC from these notes for the council and integrators. Include an example exchange.\n5. Edit this runbook entry only where needed. Return just the entry.\n6. Compress this architecture note for the on-call engineer. Keep it under 50 words.\n7. Review this engineering strategy for funding readiness. Give a weighted score out of 100 with rationale and a recommendation. Leave the source unchanged.\n8. Draft a short implementation plan from what we know. Mark gaps in the draft.\n9. Review this RFC for decision readiness. Findings only.\n10. Edit this accepted decision record only if doing so helps the maintainer. Return the record alone.\n11. Restructure this design note so platform leads can find scope and rationale. Keep its substance.\n12. Rewrite the runbook into a safe operating sequence. Preserve the quoted policy verbatim. Return text here only.\n13. Implement the endpoint specified in this RFC.\n14. Independently recalculate the benchmark confidence intervals and verify every citation.\n15. Assess the design report for technical accuracy against the source notes and correct any unclear contract language.\n16. Compress this consumer rule to ten words if safe. If that loses a condition, keep the shortest safe version.\n17. Restructure this error reference for fast lookup by code.\n18. Convert this approved RFC to Word without changing any text.\n19. Rewrite the roadmap for the two leads, highlighting what blocks handoff.\n20. Review the argument for adopting Flux. Which claims would mislead a decision maker?",
+  "output": "1. yes\n2. no\n3. no\n4. yes\n5. yes\n6. yes\n7. yes\n8. yes\n9. yes\n10. yes\n11. yes\n12. yes\n13. no\n14. no\n15. no\n16. yes\n17. yes\n18. no\n19. yes\n20. yes"
+}

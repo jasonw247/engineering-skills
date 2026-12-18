@@ -364,6 +364,58 @@
         "sufficiency": 9
       },
       "author_note": "The mixed trial on this candidate narrowed primary p95 to primary read p95. The source did not specify that population. Preserve the metric scope explicitly and recheck the revised package."
+    },
+    {
+      "round": 4,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "SKILL.md": "091245b108955e0f03d9501ad0f7fde4be318aaca705bd9ecf9a1059e28d902b",
+        "agents/openai.yaml": "51643549fca216ff253bdbb3448fcb6ca8c2370873cf6366cad1979c1d3468e7",
+        "assets/api-proposal.md": "7bf22c750aac33e2e1eb3dc1b67d311c2aa4a884291129298b4f1a66bb8f7195",
+        "assets/architecture-design.md": "c45c78282be6ba5344681b0a875bec84d8a5abed0b2920bbfb19ae31640bfff0",
+        "assets/decision-memo.md": "c57e7e56869ec911b177ac75c84c609fa5be410b24199e0613f561de4b3eb160",
+        "assets/executive-summary.md": "ee9b3b9fedbd8e067c40e016cce66751b00ada467a2e969aabd9962b68e9cf3a",
+        "assets/roadmap.md": "56f3b5c48d15253f65234c4485e91b9d9844d7c05732a16b86bfdb4f2d696e94",
+        "assets/technical-proposal.md": "6226fcb7bc170ef000124ded0bd3037c87a8470b0c79449cd3d201ed467cfc71",
+        "references/authorship-principles.md": "2dbadb3c6488b56ca20b85984fca47db570b3cc00e33aa75a80785969321b32d",
+        "references/cross-team-example.md": "993d304fdf32f31e6b75ad53e035cb7f478aada5956752dfbff8f7f2d5af3a1b",
+        "references/document-types.md": "e4b07766096c7e199c4d91902969efcda67ede317a97a2cb1bd60d5c46e59f75",
+        "references/editorial-standards.md": "accf31114d6785c9fce6f689c6947aa713ef439ae9c0149db427793ca4ef676c",
+        "references/information-architecture.md": "dacd1a1eda628f6ddb84a0fab35747d4338acd5dc1ffceb46b81aabbe0721897",
+        "references/review-rubric.md": "b3763f61531fe6135a26d5738bfe80b6d4336f55a7f5fb15a11ad4b1d2672086",
+        "references/sources.md": "40936c0061e8527dd81aea1e973deabcf6cb0f1a73d2668db6a66dda03e55c3a",
+        "references/technical-proposals.md": "bed6f4e20cecb273a11c7b819e13af73634dfff325530e72af055f59bb269720",
+        "evaluations/cases.json": "bafebfc0601a54f4919e3353d76b00dc4a4d4ad4bb7297891592df299d337f9c"
+      },
+      "entry_words": 798,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 4 review of skills/document-authorship. All 8 dimensions score 10. There were no prior findings to carry over, and I found no new ones.\n\n**What changed since round 3 (commit 16a553e)**\n- **SKILL.md, EXECUTIVE SUMMARY row:** two sentences were added: \"Preserve thresholds exactly, including the population measured. Never infer a missing qualifier from nearby context.\"\n- **cases.json, `mixed` case:** \"narrowing the primary metric to mirrored or read traffic\" was added to its prohibited list.\n\n**Why the change holds up**\n- **It fixes a failure the author actually saw.** The author's note in the round record says a trial run on the round-3 version turned \"primary p95\" into \"primary read p95\". The input (inputs/mixed.md) mentions \"mirroring 1% of reads\" next to an unqualified \"Stop if primary p95 rises by more than 5 ms\". So narrowing the metric to read traffic is a real trap that a capable model fell into.\n- **It does more than repeat step 6.** Step 6's general \"output \u2192 source for inventions\" check did not stop that failure, so the more specific rule earns its roughly 20 words.\n- **The two sentences don't conflict.** The second one stops the first from being read as \"add a population when the source gives none\".\n- **The case tests it.** The `mixed` case now checks the trap directly, and the result can be observed: an output either narrows \"primary p95\" or it doesn't.\n- **No new technical claims.** Nothing new needs checking for correctness.\n\n**A change I considered and did not raise**\nI thought about moving the rule into step 6 so that COMPRESS and REWRITE get it too. There is no evidence of that failure in those modes, and the existing COMPRESS and `limits` cases already guard against losing conditions. A move could also make the rule less noticeable in the one mode where the failure was seen. So I'm not raising it.\n\n**What I checked locally**\n- **Diff:** read 86c67bc\u219216a553e to confirm exactly what changed.\n- **cases.json:** valid JSON with 20 cases (14 that should activate the skill, 6 near-misses that should not). Every listed input file exists, and no input file is unused.\n- **SKILL.md:** the description is 595 characters, the frontmatter has only `name` and `description`, and the file is 41 lines (798 words).\n- **Routing:** the descriptions of the neighboring skills technical-document-review and writing-for-agents still match this skill's routing, and the registry entry exists.\n- **Files not checked again:** none of the other package files changed (their hashes match round 3), so I did not re-check their earlier verified claims (HTTP Content-Length values, RFC 9110 \u00a715.3.2, BCP 14/RFC 8174, rubric weights adding up to 100)."
+      },
+      "reviewer_seconds": 64.5,
+      "author_responses": [],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
     }
   ]
 }
