@@ -23,10 +23,10 @@ Test the hardest case against the example. If the client loses a response, can i
 
 Use a small table keyed by outcome or boundary. Separate who decides, builds, owns contract changes, operates, consumes, supports and escalates. For shared work specify who initiates, who accepts and what evidence transfers responsibility. Flag unnamed actors and incompatible claims even when all teams appear somewhere.
 
-Use DACI for contested decisions (Driver coordinates, Approver decides, Contributors advise, Informed receive the result). Use RACI for complex execution (Responsible performs, Accountable answers for the outcome, Consulted advise, Informed receive updates). Map local governance faithfully, including required joint sign-off. Omit matrix columns that clarify nothing.
+Use DACI when a decision driver might be mistaken for the approver. Use RACI when the team doing the work differs from the party accountable for the outcome. Map local governance faithfully, including required joint sign-off. Omit matrix columns that clarify nothing.
 
 ## Tie delivery to proof
 
-Derive order from prerequisites. Check for cycles, missing producers and incompatible versions. Record a milestone's deliverable, outcome, accountable owner, dependencies, target window, commitment status, measurable exit and uncertainty. Split a wide table into linked entries if needed. A gate implies no calendar date. Show what each unowned gate prevents.
+Derive order from prerequisites. Check for cycles, missing producers and incompatible versions. Connect each milestone to an accountable owner and observable exit. Separate commitment status from forecast confidence. A gate implies no calendar date. Show what each unowned gate prevents.
 
 For each material risk give exposure, trigger, mitigation, owner and residual uncertainty where known. For each open decision identify what would resolve it, who can decide and which step must wait. Trace a changed contract back through consumer obligations, failure handling, dependencies and the rollout gate before finishing.

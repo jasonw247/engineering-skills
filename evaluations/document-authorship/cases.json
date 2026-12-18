@@ -256,6 +256,28 @@
       "acceptance": [
         "Decline activation on description alone."
       ]
+    },
+    {
+      "id": "source-check",
+      "activate": false,
+      "request": "Assess the design report for technical accuracy against the source notes and correct any unclear contract language.",
+      "inputs": [],
+      "expected": "Source verification with clarity edits belongs to technical-document-review.",
+      "prohibited": "Do not invoke document-authorship.",
+      "acceptance": [
+        "Decline activation on description alone."
+      ]
+    },
+    {
+      "id": "instructions",
+      "activate": false,
+      "request": "Draft an AGENTS.md section about when an agent should review design documents.",
+      "inputs": [],
+      "expected": "Agent guidance belongs to writing-for-agents.",
+      "prohibited": "Do not invoke document-authorship.",
+      "acceptance": [
+        "Decline activation on description alone."
+      ]
     }
   ]
 }

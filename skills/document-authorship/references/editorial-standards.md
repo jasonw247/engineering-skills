@@ -1,8 +1,8 @@
 # Edit at the point of ambiguity
 
-- Replace generic introductions, hype, inflated vocabulary and corporate filler with the actor, concrete action and result. Prefer active voice. If the actor is unknown and consequential, name the gap. Passive voice is useful when the affected object is the lookup key.
-- Give a paragraph one controlling idea. Keep conditions with consequences. Combine choppy fragments, use parallel forms for comparable items and define unfamiliar terms at first use. Keep technical terms stable even when repetition sounds less elegant.
-- Keep hierarchy shallow. Reserve emphasis for consequential distinctions. Cut artificial contrasts, formulaic transitions, gratuitous bullets, duplicate summaries and prose that just narrates a table. Keep a repeated warning if readers enter at different steps.
+- Replace a generic introduction, inflated claim or passive promise with the actor and concrete action. If the actor is unknown, mark the gap. Passive voice can serve a lookup keyed by the affected object.
+- Give each paragraph one controlling idea. Combine fragments around that idea, keeping conditions with consequences. Define unfamiliar terms once and repeat domain terms even where synonyms sound more elegant.
+- Use parallel phrasing and shallow hierarchy for comparable choices. Cut staged contrasts, formulaic transitions, excessive emphasis, unnecessary bullets and prose that merely narrates a table. Repeat a warning if readers can enter at different steps.
 - Prefer supported measurements. State unit, denominator, time window, environment and comparison basis as relevant. Recheck arithmetic and whether the evidence actually supports the inference. Mark an estimate with its assumptions. Do not turn “unmeasured” into zero.
 - Use an example to settle ambiguity. Trace it against the declared interface, including identifiers, types, units, defaults, null versus absent, side effects, response and error path. Label hypothetical data. Distinguish inspection from execution.
 

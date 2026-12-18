@@ -1,16 +1,20 @@
-# [Operation, version and status]
+# [Operation, version and proposal status]
 
-[Consumer goal, producer, contract owner, decision needed and current availability. Label unapproved exchanges illustrative.]
+[Consumer task and requested decision]
 
 ## [Method and path or message name]
-[Caller identity, permission, prerequisites, representative input and matching output.]
+[Illustrative exchange and conditions for use]
 
 | Field | Direction and type | Required or default | Validation and units |
 | --- | --- | --- | --- |
 | [name] | [in/out, type] | [omission/null] | [bounds] |
 
 ## Outcomes
-[Successful effects and what the response establishes. For each failure specify observable signal, possible side effects and caller recovery. Cover timeout, replay scope, retention and conflicts.]
+[What the caller can infer at return]
+
+| Observable failure | Possible effects | Safe recovery |
+| --- | --- | --- |
+| [signal] | [state] | [caller action] |
 
 ## Integration
-[Dependencies, version coexistence, migration, deprecation, telemetry, support, readiness test and unanswered questions.]
+[Migration, monitoring and unresolved gates]

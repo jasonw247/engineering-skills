@@ -1,12 +1,8 @@
 # Build a path through a complex document
 
-For each audience, write down the question they must answer, the minimum supporting evidence and the next place they will look. Assign each question a home. Drop sections without a distinct job. A proposed design might serve three approximate passes.
+For each audience, write down the question they must answer, the minimum supporting evidence and the next place they will look. Assign each question a home. Drop sections without a distinct job. Keep indispensable facts inline if the target reader lacks access to a linked source.
 
-- **30 seconds** · State what changes for whom, why now, the decision and what could defeat it. For an approved change, lead with impact and action instead of reopening approval.
-- **Five minutes** · Move from system context through one representative workflow to the rationale, affected teams, prerequisites, risks and next milestone. Link directly to the contract or decision behind each handoff.
-- **Deep review** · Expose exact semantics, failure paths, migration, detailed alternatives and reproducible evidence. Keep indispensable facts inline when the target reader lacks access to a linked source.
-
-Use visual hierarchy to mark levels of importance. Apply Gestalt proximity by keeping units, labels and caveats with the values they qualify. Use similarity for equivalent roles and a distinct label for exceptions. Reduce split attention by putting a condition next to the branch it changes. Avoid a glossary round trip for the first use of an unfamiliar concept.
+Check the visual hierarchy for accidental associations. By Gestalt proximity a caveat below an entire table may look global. Place it beside the affected value. Use similar labels for equivalent roles, reserving distinct treatment for exceptions. This also reduces the need to combine distant fragments.
 
 ## Pick a representation only when it answers a question faster
 

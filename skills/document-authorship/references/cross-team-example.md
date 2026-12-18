@@ -30,6 +30,7 @@ Content-Length: 26
 
 ```http
 HTTP/1.1 201 Created
+Location: /v1/merchants/m7/holds/h8
 Request-Id: r92
 Content-Type: application/json
 Content-Length: 50

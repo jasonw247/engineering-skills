@@ -17,7 +17,7 @@ Read the whole relevant source and output, including captions, examples and refe
 
 ## Report evidence before scores
 
-Lead with readiness for the requested purpose and any blocker. Report each distinct cause once, ordered by severity. Give location, specific issue, supporting passage or missing evidence, reader or implementation impact, recommended correction and example wording when useful. If none, say so and state material verification limits. Keep review read-only.
+Lead with readiness for the requested purpose and any blocker. Label each distinct cause once with its severity and put the most serious first. Give location, specific issue, supporting passage or missing evidence, reader or implementation impact, recommended correction and example wording when useful. If none, say so and state material verification limits.
 
 - **Critical** · Wrong meaning, unsupported commitment or consequential misinformation, including false ownership.
 - **Major** · Material impediment to comprehension, decision or implementation, including missing accountability for a required action.
@@ -26,7 +26,7 @@ Lead with readiness for the requested purpose and any blocker. Report each disti
 
 A critical defect blocks reliance. Any material factual, contractual or ownership gap blocks the affected decision or implementation regardless of total. Name the blocked use and evidence needed to clear it. A draft can be ready for discussion while implementation is blocked.
 
-## Score only when useful or requested
+## Score only when requested
 
 Use 0, 1 or 2 per applicable dimension. Cite evidence for the anchor. Exclude genuinely inapplicable dimensions, never missing required content. Redistribute proportionally by computing `100 × sum(weight × score) / (2 × sum(applicable weights))`. Round to a whole number and disclose exclusions. These weights and anchors are editorial heuristics. The score cannot overrule the blockers above.
 

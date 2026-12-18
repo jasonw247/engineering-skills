@@ -21,7 +21,7 @@ Adapt the sequence to the review. Replace prompts with content, merge overlappin
 [Trace one request across teams through acceptance and completion. Branch at the most consequential failure.]
 
 ## Proposed APIs and contracts
-[Capability, producer, consumer, status and contract location. Show a labeled exchange and relevant failure, compatibility and retry rules.]
+[Index affected capabilities. Walk the most consequential exchange and link each definitive contract.]
 
 ## Ownership and responsibilities
 [For each boundary identify decision authority, builder, contract owner, operator, consumer obligations and escalation. State handoff evidence.]
@@ -33,7 +33,7 @@ Adapt the sequence to the review. Replace prompts with content, merge overlappin
 [Provider → consumer, prerequisite, readiness signal, compatibility requirement and effect of delay.]
 
 ## Roadmap and milestones
-[Deliverable, outcome, accountable owner, gates, window, commitment level, exit test and uncertainty.]
+[Show how teams reach a measurable outcome. Distinguish prerequisite order from calendar commitments.]
 
 ## Risks and mitigations
 [Trigger, consequence, mitigation, owner, residual risk and rollback limits.]

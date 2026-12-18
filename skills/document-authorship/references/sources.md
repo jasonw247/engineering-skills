@@ -5,6 +5,7 @@ Locally authored guidance. These sources inform choices, without adding runtime 
 ## Standards with a defined scope
 
 - [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119.html) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174.html) define BCP 14 requirement language and clarify capitalization. Check adoption and local definitions before interpreting an obligation.
+- [RFC 9110 §15.3.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.2) defines how a 201 response identifies the created resource. The trial uses Location because the target is a collection.
 
 ## Research and its limits
 
