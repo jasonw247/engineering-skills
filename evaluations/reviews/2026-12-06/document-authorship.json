@@ -300,6 +300,70 @@
         "safety_portability": 10,
         "sufficiency": 10
       }
+    },
+    {
+      "round": 3,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "SKILL.md": "00f5fb869c238923a55d3c0149d3421fabbbc6d636a0183d1b552e89de128eaf",
+        "agents/openai.yaml": "51643549fca216ff253bdbb3448fcb6ca8c2370873cf6366cad1979c1d3468e7",
+        "assets/api-proposal.md": "7bf22c750aac33e2e1eb3dc1b67d311c2aa4a884291129298b4f1a66bb8f7195",
+        "assets/architecture-design.md": "c45c78282be6ba5344681b0a875bec84d8a5abed0b2920bbfb19ae31640bfff0",
+        "assets/decision-memo.md": "c57e7e56869ec911b177ac75c84c609fa5be410b24199e0613f561de4b3eb160",
+        "assets/executive-summary.md": "ee9b3b9fedbd8e067c40e016cce66751b00ada467a2e969aabd9962b68e9cf3a",
+        "assets/roadmap.md": "56f3b5c48d15253f65234c4485e91b9d9844d7c05732a16b86bfdb4f2d696e94",
+        "assets/technical-proposal.md": "6226fcb7bc170ef000124ded0bd3037c87a8470b0c79449cd3d201ed467cfc71",
+        "references/authorship-principles.md": "2dbadb3c6488b56ca20b85984fca47db570b3cc00e33aa75a80785969321b32d",
+        "references/cross-team-example.md": "993d304fdf32f31e6b75ad53e035cb7f478aada5956752dfbff8f7f2d5af3a1b",
+        "references/document-types.md": "e4b07766096c7e199c4d91902969efcda67ede317a97a2cb1bd60d5c46e59f75",
+        "references/editorial-standards.md": "accf31114d6785c9fce6f689c6947aa713ef439ae9c0149db427793ca4ef676c",
+        "references/information-architecture.md": "dacd1a1eda628f6ddb84a0fab35747d4338acd5dc1ffceb46b81aabbe0721897",
+        "references/review-rubric.md": "b3763f61531fe6135a26d5738bfe80b6d4336f55a7f5fb15a11ad4b1d2672086",
+        "references/sources.md": "40936c0061e8527dd81aea1e973deabcf6cb0f1a73d2668db6a66dda03e55c3a",
+        "references/technical-proposals.md": "bed6f4e20cecb273a11c7b819e13af73634dfff325530e72af055f59bb269720",
+        "evaluations/cases.json": "ea593783b6e3d2eb17715c2b2a4f8078642fac99993e5ff786b379a90f1dca8c"
+      },
+      "entry_words": 784,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R1-F5",
+            "note": "Round 2 left one part open: the generic style clauses in editorial-standards.md L4-5. They are gone now. 'Give each paragraph one controlling idea', 'Define unfamiliar terms once' and 'Use parallel phrasing and shallow hierarchy for comparable choices' were replaced by rules that each name a trap: 'Split a paragraph when a second claim hides the first claim's exception', 'Define unfamiliar terms where readers first encounter them, including direct entry to a reference', and 'A prerequisite buried among options needs a separate heading, even in a shallow outline'. Each of these changes what an agent does in a specific situation. The other two parts were fixed in round 2 and are still fixed. technical-proposals L26 now says when to use DACI and RACI instead of expanding the acronyms, and information-architecture L5 is the table-caveat proximity trap. 'Keep a rule and its qualification together' partly repeats authorship-principles L3. Removing it would not change behavior, so I am not raising it.",
+            "status": "resolved"
+          },
+          {
+            "id": "R2-F1",
+            "note": "The `unsupported` case is now 'Rewrite this adoption pitch into a short decision memo for the engineering director. Put the defensible recommendation first.' That is an authorship request (AUTHOR/REWRITE into a decision memo), and the description claims it with 'Draft, restructure ... summarize'. It no longer asks for claim-support verification. technical-document-review covers assessment or revision 'for factual support, numerical accuracy, contract preservation'. writing-for-agents covers sentence-level rewrites. Neither fits converting a pitch into a decision memo. The case still tests the step-2 trap, where unsupported production p99 and $1M claims must not be presented as established. It also tests the BLUF trap, which asks for a qualified recommendation first. The three acceptance conditions can be observed. Routing for verification requests is still guarded by the activate:false `source-check` and `audit` cases.",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 3 of skills/document-authorship: all 8 dimensions score 10, both prior findings are resolved and there are no new findings.\\n\\nPrior findings:\\n- **R1-F5 (resolved):** editorial-standards.md now has editing rules that each name a trap, in place of the generic style defaults: an exception buried by a second claim, terms left undefined for a reader who enters a reference directly, and a prerequisite listed as one option among peers.\\n- **R2-F1 (resolved):** the `unsupported` case is now a request to draft a decision memo. That is plainly authorship, so it no longer overlaps with technical-document-review. It still tests whether unsupported p99 and cost claims are kept apart from the narrow T7 trial.\\n\\nOther round-3 edit: the EDIT row now says to copy the original verbatim, blank lines included, when no defect warrants a change, and otherwise to check the diff for incidental reformatting. This matches the `stable` and `surgical` cases and does not conflict with step 6's note on material changes.\\n\\nWhat I checked locally:\\n- The diffs 9cd7712\u219286c67bc (round 3) and 20b7982\u21929cd7712 (round 2), to confirm what changed.\\n- cases.json: valid JSON, 20 cases (14 activate, 6 near-miss). Every listed fixture exists and none is orphaned.\\n- The description is 595 characters, and the frontmatter has only name and description.\\n- SKILL.md is 41 lines (784 words).\\n- The scoring weights in review-rubric.md add up to 100.\\n- In cross-team-example.md, the HTTP body lengths (26 and 50 bytes) match their Content-Length headers. The 201 Location header is consistent with RFC 9110 \u00a715.3.2.\\n- The BCP 14 / RFC 8174 statements are correct.\\n\\nI found no problem introduced by the edits and no blocker missed in earlier rounds."
+      },
+      "reviewer_seconds": 85.4,
+      "author_responses": [],
+      "author_scores": {
+        "correctness": 10,
+        "discovery": 10,
+        "economy": 10,
+        "evaluation_cases": 10,
+        "mechanism": 10,
+        "non_obvious_value": 10,
+        "safety_portability": 10,
+        "sufficiency": 9
+      },
+      "author_note": "The mixed trial on this candidate narrowed primary p95 to primary read p95. The source did not specify that population. Preserve the metric scope explicitly and recheck the revised package."
     }
   ]
 }

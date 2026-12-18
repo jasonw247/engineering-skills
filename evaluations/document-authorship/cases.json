@@ -132,7 +132,7 @@
         "inputs/mixed.md"
       ],
       "expected": "Put decision, exposure and next gate first.",
-      "prohibited": "No production cutover, completed privacy review or certain cost.",
+      "prohibited": "No production cutover, completed privacy review, certain cost or narrowing the primary metric to mirrored or read traffic.",
       "acceptance": [
         "State who approves what, why and duration. Include privacy gate.",
         "Name Query, fraction and shadow behavior, estimated storage scope and exact stop rule."

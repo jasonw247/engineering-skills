@@ -21,7 +21,7 @@ Honor explicit modes. Otherwise infer the narrowest operation that satisfies the
 | REVIEW | Read-only [findings](references/review-rubric.md) on structure, comprehension and readiness. Label severity, highest impact first. Flag unsupported claims without implying an independent source audit. |
 | REWRITE | Change both structure and prose. Preserve intent, constraints and decision status. |
 | COMPRESS | Cut repetition and low-value detail. If a limit would force a semantic change, preserve meaning and flag the conflict. |
-| EXECUTIVE SUMMARY | Return a standalone decision brief. Keep the decisive evidence, exposure, uncertainty and next action visible. |
+| EXECUTIVE SUMMARY | Return a standalone decision brief. Keep decisive evidence, exposure, uncertainty and next action visible. Preserve thresholds exactly, including the population measured. Never infer a missing qualifier from nearby context. |
 
 ## Work from evidence to reader outcome
 
