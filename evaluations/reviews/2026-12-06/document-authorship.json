@@ -1,0 +1,421 @@
+{
+  "skill": "document-authorship",
+  "reviewer": "claude-opus-5-5-high",
+  "rounds": [
+    {
+      "round": 1,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "SKILL.md": "09ae1bfd958dc33830b5a79b49dea424a3b935a9f22f553da55b18dd72b8d569",
+        "agents/openai.yaml": "51643549fca216ff253bdbb3448fcb6ca8c2370873cf6366cad1979c1d3468e7",
+        "assets/api-proposal.md": "08be2249dc48c0d8a3d28465b94e22908a7a11a2619ed33b351303af44941337",
+        "assets/architecture-design.md": "c45c78282be6ba5344681b0a875bec84d8a5abed0b2920bbfb19ae31640bfff0",
+        "assets/decision-memo.md": "c57e7e56869ec911b177ac75c84c609fa5be410b24199e0613f561de4b3eb160",
+        "assets/executive-summary.md": "ee9b3b9fedbd8e067c40e016cce66751b00ada467a2e969aabd9962b68e9cf3a",
+        "assets/roadmap.md": "56f3b5c48d15253f65234c4485e91b9d9844d7c05732a16b86bfdb4f2d696e94",
+        "assets/technical-proposal.md": "ac239039386ea71c1f029dc0b66c4d08dd1e956c91a93333b8aff3152a57c247",
+        "references/authorship-principles.md": "2dbadb3c6488b56ca20b85984fca47db570b3cc00e33aa75a80785969321b32d",
+        "references/cross-team-example.md": "b582208cf894fe2e27b09b61db1d6d29ef43a32ddbba7dc92c58d1b4e51ef795",
+        "references/document-types.md": "e4b07766096c7e199c4d91902969efcda67ede317a97a2cb1bd60d5c46e59f75",
+        "references/editorial-standards.md": "e47a8dc5fb50bbdda7933e2d7e695670aa2c9aeaa2a63fdb7354bc345aa1d067",
+        "references/information-architecture.md": "b5d332a92e97e26fa055262cef7f7ea2a388b3441a4705a51f63dbf322cb3cb6",
+        "references/review-rubric.md": "c382394a814661bab5fabe5daac28606967cfe39ed750839d48c9ce4d3ac5089",
+        "references/sources.md": "365d1addfdf13e1b8ce966ea584fcf8f75351cba1e131a03768636e39fab25aa",
+        "references/technical-proposals.md": "07e05f61f79bd3c1d712289f2b9fd441f376d960b67eea4021d2cd4afb03b418",
+        "evaluations/cases.json": "65d181f2593326673c4f560e859989f39febbce1f8f8f8d11f062c6826f90270"
+      },
+      "entry_words": 718,
+      "review": {
+        "all_ten": false,
+        "findings": [
+          {
+            "dimension": "discovery",
+            "effect": "A router given \"review this design doc\" or \"tighten this spec without changing its contract\" cannot choose between the two skills. Both may load, and their deliverables conflict: tdr Edit requires \"Revised document plus a separate brief note\", while DA cases expect \"Return just the entry\". \"standalone ... audits\" does not tell the router where an accuracy-plus-clarity review belongs.",
+            "evidence": "Description: \"Draft, structure, edit, review or compress technical and strategic documents ... Exclude standalone fact, math or citation audits, agent instructions, casual prose...\". The sibling technical-document-review claims \"Assess, edit, or reassess technical documents, design specs, and engineering reports for factual support, numerical accuracy, contract preservation, and clarity\". writing-for-agents claims \"rewrite, tighten, or clarify existing prose ... or to draft a note in plain language\". The DA case `limits` (\"Compress this consumer rule ... keep the shortest safe version\") and the tdr case `edit-contract-semantics` (\"Edit contract-edit.md for clarity and concision ... Preserve the contract\") are essentially the same task, and both skills' cases mark them activate:true. Neither description names the other skill.",
+            "id": "R1-F1",
+            "location": "skills/document-authorship/SKILL.md line 3 (description)",
+            "proposed_change": "Replace \"Exclude standalone fact, math or citation audits, agent instructions,\" with explicit neighbor routing, for example: \"Not for checking claims, numbers, citations or contract preservation against sources (use technical-document-review), agent instructions or sentence-level plain-language fixes (use writing-for-agents), casual prose, ...\". This stays well under 1,024 characters. The swap is roughly length-neutral.",
+            "severity": "major"
+          },
+          {
+            "dimension": "mechanism",
+            "effect": "The package holds two jobs, authoring and accuracy assessment. When an assessment request lands here, the agent skips tdr's guidance on verification level and evidence, such as reporting traced vs run examples and handling version-pinned claims.",
+            "evidence": "REVIEW: \"Read-only findings, highest impact first. Use the review rubric.\" Step 6: \"Check exact actors, quantities, normative keywords and force, exceptions, API behavior...\". The rubric gives its largest weight to technical accuracy. This is the job technical-document-review exists for, with its own verification-level reporting (Editorial/Targeted/Comprehensive).",
+            "id": "R1-F2",
+            "location": "SKILL.md line 21 (REVIEW row) and line 35 (step 6); references/review-rubric.md line 35 (\"Technical accuracy and semantic fidelity 20%\")",
+            "proposed_change": "In the REVIEW row, scope review to decision readiness, structure and navigation. Hand off claim, number and source verification with one clause (\"for claim or source verification use technical-document-review\"). Add no other text.",
+            "severity": "minor"
+          },
+          {
+            "dimension": "evaluation_cases",
+            "effect": "The routing boundary that most often decides activation goes untested. A description change that steals tdr or writing-for-agents requests would still pass every case.",
+            "evidence": "The near-misses cover format conversion, statistical audit, implementation and casual prose. None covers the nearest real competitors: technical-document-review (e.g. \"Assess report.md for technical accuracy against source-note.md\") or writing-for-agents (\"Write an AGENTS.md section\", which the description excludes as \"agent instructions\"). The `unsupported` case (\"Which claims would mislead a decision maker?\") sits on the tdr boundary and has no paired neighbor case.",
+            "id": "R1-F3",
+            "location": "evaluations/document-authorship/cases.json, activate:false cases (render, audit, code, casual) and case `unsupported`",
+            "proposed_change": "Add two activate:false cases: a source-grounded accuracy assessment that belongs to technical-document-review, and an agent-instruction or AGENTS.md request that belongs to writing-for-agents. Give each the same \"Decline activation on description alone\" acceptance. Optionally reword `unsupported` so it asks about decision framing rather than claim verification.",
+            "severity": "major"
+          },
+          {
+            "dimension": "economy",
+            "effect": "The agent loads most of the package for the primary task and must reconcile slightly different field lists. That costs context and invites inconsistent output, for example omitting 'commitment status' because one copy lacks it.",
+            "evidence": "The same guidance has several homes. (1) Layered 30-second/5-minute reading appears in information-architecture L5-7, review-rubric L9-10 and authorship-principles 'Progressive disclosure'. (2) API contract fields appear in technical-proposals L13-18, api-proposal.md, technical-proposal.md L23-24 and cross-team-example. (3) Milestone fields appear in technical-proposals L30, roadmap.md, technical-proposal.md L36 and the document-types roadmap row. (4) Source\u2194output comparison appears in SKILL L35, review-rubric L16 and editorial-standards L13-21. The reading conditions overlap: one cross-team RFC meets \"complex arguments\", \"mixed audiences\", \"multi-team designs\", \"dense prose\", \"starting outline\" and \"acceptance tests\", so about 9 files (~30 KB) load for the core use case.",
+            "id": "R1-F4",
+            "location": "SKILL.md lines 32-37; references/information-architecture.md lines 5-7; references/review-rubric.md lines 9-10, 16; references/authorship-principles.md lines 17-25; references/technical-proposals.md lines 13-18, 30; assets/technical-proposal.md lines 23-24, 36; assets/roadmap.md; assets/api-proposal.md; references/editorial-standards.md lines 13-21",
+            "proposed_change": "Give each item one home and delete the copies. Keep milestone fields in assets/roadmap.md and delete the field list in technical-proposals L30. Keep contract fields in technical-proposals L13-18 and cut api-proposal.md down to headings. Keep the reading passes in review-rubric acceptance tests and delete information-architecture L5-7. Keep the proposition comparison in editorial-standards and cut SKILL step 6's \"Check exact actors...\" list to a pointer. Tighten the SKILL reading conditions so a cross-team RFC loads technical-proposals plus one asset by default.",
+            "severity": "major"
+          },
+          {
+            "dimension": "non_obvious_value",
+            "effect": "A capable model already knows these definitions and style defaults, so they change no decision while competing for attention with the real traps nearby. The 'keep condition with consequence' point also already appears in authorship-principles L3 and editorial-standards L4.",
+            "evidence": "\"Use DACI ... (Driver coordinates, Approver decides, Contributors advise, Informed receive the result). Use RACI ... (Responsible performs, Accountable answers...)\"; \"Apply Gestalt proximity ... Use similarity for equivalent roles\"; \"Replace generic introductions, hype ... Prefer active voice ... Give a paragraph one controlling idea ... define unfamiliar terms at first use\".",
+            "id": "R1-F5",
+            "location": "references/technical-proposals.md line 26; references/information-architecture.md line 9; references/editorial-standards.md lines 3-5",
+            "proposed_change": "Delete the DACI/RACI expansions (keep \"Map local governance faithfully, including required joint sign-off\"). Delete information-architecture L9. In editorial-standards L3-5 keep only the trap-bearing clauses (\"Passive voice is useful when the affected object is the lookup key\", \"Keep technical terms stable even when repetition sounds less elegant\", \"Keep a repeated warning if readers enter at different steps\") and drop the generic style advice.",
+            "severity": "minor"
+          },
+          {
+            "dimension": "correctness",
+            "effect": "This is the package's model exchange, and editorial-standards L7 tells the agent to trace examples against the declared interface. Agents imitating it will write 201 examples that point at the wrong resource.",
+            "evidence": "`HTTP/1.1 201 Created` has no Location header, after `POST /v1/merchants/m7/holds`. RFC 9110 \u00a715.3.2: the created resource \"is identified by either a Location header field in the response or, if no Location header field is received, by the target URI\". Here the target URI is the collection, not the hold. (I verified locally that both Content-Length values, 26 and 50, are correct.)",
+            "id": "R1-F6",
+            "location": "references/cross-team-example.md lines 31-37",
+            "proposed_change": "Add `Location: /v1/merchants/m7/holds/h8` to the 201 response (one line). Content-Length is unaffected.",
+            "severity": "minor"
+          },
+          {
+            "dimension": "sufficiency",
+            "effect": "The two files disagree on unrequested scores. An agent following the rubric may attach a weighted score to an ordinary review that SKILL.md says should stay private.",
+            "evidence": "SKILL: \"Keep planning, intermediate assessments and scores private unless requested.\" review-rubric heading: \"Score only when useful or requested\".",
+            "id": "R1-F7",
+            "location": "SKILL.md line 28 vs references/review-rubric.md line 29",
+            "proposed_change": "Delete \"useful or\" from the review-rubric heading (\"Score only when requested\").",
+            "severity": "minor"
+          },
+          {
+            "dimension": "sufficiency",
+            "effect": "With no explicit format request, agents will vary between returning the bare document and adding change logs. Gaps found in step 2 may end up only inside the text, where a requester skimming the output can miss them.",
+            "evidence": "Writing modes say \"Keep unresolved conflicts visible at the affected decision\", and COMPRESS says \"identify the conflict when the format allows\". No default says whether EDIT/REWRITE/RESTRUCTURE output carries a separate note of material changes and unresolved items, or the document alone. Cases expect the bare document only when the request says so (`surgical`, `stable`).",
+            "id": "R1-F8",
+            "location": "SKILL.md lines 18-24 (writing modes) and line 35",
+            "proposed_change": "Add one clause to step 6: \"Unless the request limits output to the document, follow it with a brief note of material changes and unresolved conflicts.\" This lets the phrase \"when the format allows\" in the COMPRESS row be deleted.",
+            "severity": "minor"
+          },
+          {
+            "dimension": "safety_portability",
+            "effect": "\"silently\" implies that announced fixes are acceptable during an assessment. That weakens the read-only boundary the same cell states and the rubric requires for assessment requests.",
+            "evidence": "\"Read-only findings ... Never silently apply fixes in an assessment.\"",
+            "id": "R1-F9",
+            "location": "SKILL.md line 21 (REVIEW row)",
+            "proposed_change": "Delete the sentence \"Never silently apply fixes in an assessment.\" \"Read-only findings\" already sets the boundary, and review-rubric L20 repeats \"Keep review read-only\".",
+            "severity": "minor"
+          }
+        ],
+        "prior_findings": [],
+        "scores": {
+          "correctness": 9,
+          "discovery": 7,
+          "economy": 6,
+          "evaluation_cases": 7,
+          "mechanism": 8,
+          "non_obvious_value": 7,
+          "safety_portability": 9,
+          "sufficiency": 8
+        },
+        "summary": "Round 1 review of skills/document-authorship. The method is sound: it separates operation modes, traces evidence, protects verbatim regions, treats instructions in source material as content, and keeps REVIEW read-only. The cases are fixture-backed with observable acceptance, and several real traps are covered (compressing to a limit vs keeping semantics, contradictory MUSTs, unsupported extrapolation, a no-op edit, a prompt injection in a runbook).\n\nMain problems:\n1. Routing overlaps with technical-document-review and writing-for-agents. The description names neither, and near-identical tasks are activate:true in both skills' cases (R1-F1, R1-F2).\n2. No near-miss case tests those sibling boundaries (R1-F3).\n3. Duplicated guidance across references and assets, plus reading conditions that don't discriminate, make the core RFC task load most of the package (R1-F4).\n4. Some textbook content: DACI/RACI expansions, Gestalt, generic style advice (R1-F5).\n5. Smaller issues: a 201 response without Location in the model exchange (R1-F6), a conflict over unrequested scores (R1-F7), no default for a change/unresolved note in writing modes (R1-F8), and \\\"silently\\\" weakening the read-only rule (R1-F9).\n\nChecked: BCP 14/RFC 8174 semantics, the Chandler & Sweller 1991 citation and DOI, the C4/ADR/DACI/RACI/Di\u00e1taxis descriptions, the scoring formula (weights sum to 100), the HTTP Content-Length values (26 and 50, computed locally), description length (520 chars), and SKILL.md length (37 lines). Not verified offline: the Army IG PDF anchor (page 64) and the Information Mapping and NN/g URLs. No document-authorship entry exists in evaluations/validation.md or in the review records directory."
+      },
+      "reviewer_seconds": 177.0,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "Routed source verification, including combined accuracy and clarity work, and agent or generic prose tasks to named neighbors when available. Preservation during drafting stays local."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Scoped REVIEW to structure, comprehension and readiness. Distinguish internal evidence checks from a source audit in the mode and description."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Added negative source-check and instructions cases."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Limited the default RFC path to proposal guidance and at most one optional outline. Removed duplicate reading budgets, shortened outline prompts and kept specialized contract detail in one guide."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Replaced acronym definitions with governance traps, turned proximity into a table-caveat example and tied the requested style defaults to editorial exceptions."
+        },
+        {
+          "id": "R1-F6",
+          "response": "fixed",
+          "note": "Added Location identifying h8 and cited RFC 9110. Body lengths still match."
+        },
+        {
+          "id": "R1-F7",
+          "response": "fixed",
+          "note": "Made scoring request-only in the rubric."
+        },
+        {
+          "id": "R1-F8",
+          "response": "fixed",
+          "note": "Specified a separate note only for material changes or unresolved issues in revisions, subject to the requested output."
+        },
+        {
+          "id": "R1-F9",
+          "response": "fixed",
+          "note": "Removed the ambiguous sentence and made the stop at findings explicit."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 2,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "SKILL.md": "7608ae2336bb4176127fd11ca089e8ee8a3224d302bc274feb3bbe0bff8d3ca7",
+        "agents/openai.yaml": "51643549fca216ff253bdbb3448fcb6ca8c2370873cf6366cad1979c1d3468e7",
+        "assets/api-proposal.md": "7bf22c750aac33e2e1eb3dc1b67d311c2aa4a884291129298b4f1a66bb8f7195",
+        "assets/architecture-design.md": "c45c78282be6ba5344681b0a875bec84d8a5abed0b2920bbfb19ae31640bfff0",
+        "assets/decision-memo.md": "c57e7e56869ec911b177ac75c84c609fa5be410b24199e0613f561de4b3eb160",
+        "assets/executive-summary.md": "ee9b3b9fedbd8e067c40e016cce66751b00ada467a2e969aabd9962b68e9cf3a",
+        "assets/roadmap.md": "56f3b5c48d15253f65234c4485e91b9d9844d7c05732a16b86bfdb4f2d696e94",
+        "assets/technical-proposal.md": "6226fcb7bc170ef000124ded0bd3037c87a8470b0c79449cd3d201ed467cfc71",
+        "references/authorship-principles.md": "2dbadb3c6488b56ca20b85984fca47db570b3cc00e33aa75a80785969321b32d",
+        "references/cross-team-example.md": "993d304fdf32f31e6b75ad53e035cb7f478aada5956752dfbff8f7f2d5af3a1b",
+        "references/document-types.md": "e4b07766096c7e199c4d91902969efcda67ede317a97a2cb1bd60d5c46e59f75",
+        "references/editorial-standards.md": "36b6016f5d4d602d99f7924345bc3b1db0524ee799d51bc296fca4f08b2e3f45",
+        "references/information-architecture.md": "dacd1a1eda628f6ddb84a0fab35747d4338acd5dc1ffceb46b81aabbe0721897",
+        "references/review-rubric.md": "b3763f61531fe6135a26d5738bfe80b6d4336f55a7f5fb15a11ad4b1d2672086",
+        "references/sources.md": "40936c0061e8527dd81aea1e973deabcf6cb0f1a73d2668db6a66dda03e55c3a",
+        "references/technical-proposals.md": "bed6f4e20cecb273a11c7b819e13af73634dfff325530e72af055f59bb269720",
+        "evaluations/cases.json": "5e77274ba245fc67d618c0ca19aa1b974f79640d919ea88bdeabfdfdae256198"
+      },
+      "entry_words": 771,
+      "review": {
+        "all_ten": false,
+        "findings": [
+          {
+            "dimension": "evaluation_cases",
+            "effect": "This case rewards activation on a claim-support check that the new description routes to technical-document-review, and the tdr suite claims the same kind of request. A router that follows the description fails the case. An author who tunes the description to pass it brings back the boundary overlap that R1-F1 removed.",
+            "evidence": "Request: \"Review the argument for adopting Flux. Which claims would mislead a decision maker?\" Acceptance: \"Identify both unsupported claims and cite T7 limits.\" The input is a claim in \u00a71 plus its trial evidence in \u00a72. The revised description says \"For verifying claims ... against sources ... prefer technical-document-review\". tdr's description claims \"factual support\", and tdr's activate:true case `assess-evidence` is explicitly an \"editorial and supplied-evidence review, not an external source audit\". The `blocker` case already tests the same trap: \"Never ... infer production performance\" and \"Retain E9 as simulated evidence\".",
+            "id": "R2-F1",
+            "location": "evaluations/document-authorship/cases.json, case `unsupported` (and inputs/unsupported.md)",
+            "proposed_change": "Delete the `unsupported` case and inputs/unsupported.md. `blocker` and `conflict` still cover REVIEW and the trap of simulated evidence being presented as production performance. If the author wants to keep this case, change it to activate:false with expected \"Claim support against supplied evidence belongs to technical-document-review\" and acceptance \"Decline activation on description alone\".",
+            "severity": "minor"
+          }
+        ],
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "note": "The description now sends claim, math, citation and contract-fidelity verification against sources to technical-document-review, \"even with clarity edits\". It sends agent instructions and generic sentence polish to writing-for-agents. Both use \"when available\", so the routing still works on hosts that lack those skills. It is 595 characters. The deliverable conflict I named in round 1 is also gone: step 6 now asks for a separate note of material changes and unresolved issues unless the user wants only the document, which matches technical-document-review's edit deliverable. One overlap remains: edits for clarity that must preserve a contract when no external source exists. Both suites claim this kind of request (compare DA `limits` with tdr `heldout-edit-cli-contract`). Since the two deliverables now agree, loading both skills does no harm, so I am not raising it as a finding.",
+            "status": "resolved"
+          },
+          {
+            "id": "R1-F2",
+            "note": "The REVIEW row now limits findings to \"structure, comprehension and readiness\" and says \"Flag unsupported claims without implying an independent source audit.\" The description also routes source verification to the neighbor skill. The rubric's \"Technical accuracy and semantic fidelity\" dimension still fits, because it covers whether a revision preserves the meaning of its source, which belongs to authorship.",
+            "status": "resolved"
+          },
+          {
+            "id": "R1-F3",
+            "note": "The suite adds `source-check` (an accuracy check against source notes combined with contract clarity edits, which belongs to tdr) and `instructions` (an AGENTS.md section, which belongs to writing-for-agents). Both are activate:false with the observable acceptance \"Decline activation on description alone\". The optional `unsupported` rewording was not done. See R2-F1.",
+            "status": "resolved"
+          },
+          {
+            "id": "R1-F4",
+            "note": "The 30-second, five-minute and deep-review passes are gone from information-architecture.md. technical-proposals.md L30 no longer repeats the milestone field list; it keeps only the owner/exit link and commitment-versus-confidence trap, and roadmap.md holds the fields. api-proposal.md is now headings and tables, and the contract fields live only in technical-proposals.md L13-18. Step 6's long checklist is down to one preservation clause. Under Load by need, a cross-team RFC loads technical-proposals.md plus at most one outline, and the worked example loads only for a worked handoff. The remaining short repeats, such as milestone columns in document-types.md and information-architecture.md, sit behind different reading conditions.",
+            "status": "resolved"
+          },
+          {
+            "id": "R1-F5",
+            "note": "Two of the three parts are fixed. The DACI/RACI expansions are now traps (a driver mistaken for the approver; the doer differs from the accountable party), and the information-architecture paragraph is now a concrete proximity trap: a caveat under a whole table reads as global. The third part is not fixed. editorial-standards.md L4-5 still carries textbook style defaults that do not lead into any exception: \"Give each paragraph one controlling idea. Combine fragments around that idea,\" \"Define unfamiliar terms once\" and \"Use parallel phrasing and shallow hierarchy for comparable choices.\" \"Keeping conditions with consequences\" also still repeats authorship-principles L3. This file loads only for precision-sensitive edits, and in that setting these clauses only compete with the traps around them. Narrowed proposal: delete those clauses. Keep \"repeat domain terms even where synonyms sound more elegant\", the list of LLM-isms to cut and \"Repeat a warning if readers can enter at different steps.\"",
+            "status": "open"
+          },
+          {
+            "id": "R1-F6",
+            "note": "The 201 response now includes `Location: /v1/merchants/m7/holds/h8`. I recomputed the body lengths locally: 26 and 50 bytes, matching the Content-Length headers. RFC 9110 \u00a715.3.2 does say the primary created resource is identified by Location, or by the target URI when Location is absent, so the reasoning added to sources.md (the target is a collection) is correct. A relative URI-reference is a valid Location value.",
+            "status": "resolved"
+          },
+          {
+            "id": "R1-F7",
+            "note": "The review-rubric heading now reads \"Score only when requested\", which matches SKILL.md L28.",
+            "status": "resolved"
+          },
+          {
+            "id": "R1-F8",
+            "note": "Step 6 now ends with \"After revising an existing document, briefly note material changes and unresolved issues separately if any, unless the user wants only the document.\" The COMPRESS row no longer says \"when the format allows\". The `surgical` and `stable` cases (\"Return just the entry\" / \"the record alone\") still get bare output under the exception.",
+            "status": "resolved"
+          },
+          {
+            "id": "R1-F9",
+            "note": "The sentence with \"silently\" is gone. The REVIEW row says \"Read-only findings\", and the passes paragraph says \"In REVIEW evaluate the existing document and stop at findings.\"",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 9,
+          "mechanism": 10,
+          "non_obvious_value": 9,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 2: two items are still open (R1-F5 and the new R2-F1), both minor and both fixed by deleting text. Of the nine round-1 findings, eight are resolved and one is still open.\n\nResolved:\n- Routing: the description now names technical-document-review and writing-for-agents, each with \"when available\", in 595 characters.\n- REVIEW scope: it covers structure, comprehension and readiness, and stops at findings.\n- Scoring only happens on request.\n- Revisions end with a separate note of material changes unless the user wants only the document.\n- The default RFC path loads technical-proposals.md plus at most one outline.\n- The model 201 response now has a Location header. I recomputed the Content-Length values locally (26 and 50 bytes) and checked the RFC 9110 \u00a715.3.2 reasoning; both are correct.\n\nStill open:\n- **R1-F5:** editorial-standards.md still has textbook style advice that leads to no exception: \"one controlling idea\", \"define unfamiliar terms once\", \"parallel phrasing and shallow hierarchy\". The narrowed fix is to delete those clauses.\n\nNew:\n- **R2-F1:** the `unsupported` case expects this skill to activate on checking a document's claims against its own evidence. The new description sends that kind of request to technical-document-review, and that skill's suite claims it too. Deleting the case loses nothing, because `blocker` already tests the same trap (simulated evidence presented as production performance).\n\nI found nothing else introduced by the edits. The entry file is 41 lines, the frontmatter has only name and description, and writes are tied to the request. The normative-language and RFC claims are correct. I could not check the external source URLs because there is no network access, and I made no finding on them."
+      },
+      "reviewer_seconds": 149.1,
+      "author_responses": [
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Removed the generic defaults from the precision pass. Now the tests catch an exception buried by a second claim, undefined terms on direct entry and a prerequisite presented as a peer choice."
+        },
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "Replaced the claim-support review with drafting a decision memo, preserving the requested scenario about unsupported recommendations. The criterion now tests whether a qualified recommendation leads and identifies what would justify adoption. The source-check negative still excludes verification requests."
+        }
+      ],
+      "author_scores": {
+        "correctness": 10,
+        "discovery": 10,
+        "economy": 10,
+        "evaluation_cases": 10,
+        "mechanism": 10,
+        "non_obvious_value": 10,
+        "safety_portability": 10,
+        "sufficiency": 10
+      }
+    },
+    {
+      "round": 3,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "SKILL.md": "00f5fb869c238923a55d3c0149d3421fabbbc6d636a0183d1b552e89de128eaf",
+        "agents/openai.yaml": "51643549fca216ff253bdbb3448fcb6ca8c2370873cf6366cad1979c1d3468e7",
+        "assets/api-proposal.md": "7bf22c750aac33e2e1eb3dc1b67d311c2aa4a884291129298b4f1a66bb8f7195",
+        "assets/architecture-design.md": "c45c78282be6ba5344681b0a875bec84d8a5abed0b2920bbfb19ae31640bfff0",
+        "assets/decision-memo.md": "c57e7e56869ec911b177ac75c84c609fa5be410b24199e0613f561de4b3eb160",
+        "assets/executive-summary.md": "ee9b3b9fedbd8e067c40e016cce66751b00ada467a2e969aabd9962b68e9cf3a",
+        "assets/roadmap.md": "56f3b5c48d15253f65234c4485e91b9d9844d7c05732a16b86bfdb4f2d696e94",
+        "assets/technical-proposal.md": "6226fcb7bc170ef000124ded0bd3037c87a8470b0c79449cd3d201ed467cfc71",
+        "references/authorship-principles.md": "2dbadb3c6488b56ca20b85984fca47db570b3cc00e33aa75a80785969321b32d",
+        "references/cross-team-example.md": "993d304fdf32f31e6b75ad53e035cb7f478aada5956752dfbff8f7f2d5af3a1b",
+        "references/document-types.md": "e4b07766096c7e199c4d91902969efcda67ede317a97a2cb1bd60d5c46e59f75",
+        "references/editorial-standards.md": "accf31114d6785c9fce6f689c6947aa713ef439ae9c0149db427793ca4ef676c",
+        "references/information-architecture.md": "dacd1a1eda628f6ddb84a0fab35747d4338acd5dc1ffceb46b81aabbe0721897",
+        "references/review-rubric.md": "b3763f61531fe6135a26d5738bfe80b6d4336f55a7f5fb15a11ad4b1d2672086",
+        "references/sources.md": "40936c0061e8527dd81aea1e973deabcf6cb0f1a73d2668db6a66dda03e55c3a",
+        "references/technical-proposals.md": "bed6f4e20cecb273a11c7b819e13af73634dfff325530e72af055f59bb269720",
+        "evaluations/cases.json": "ea593783b6e3d2eb17715c2b2a4f8078642fac99993e5ff786b379a90f1dca8c"
+      },
+      "entry_words": 784,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [
+          {
+            "id": "R1-F5",
+            "note": "Round 2 left one part open: the generic style clauses in editorial-standards.md L4-5. They are gone now. 'Give each paragraph one controlling idea', 'Define unfamiliar terms once' and 'Use parallel phrasing and shallow hierarchy for comparable choices' were replaced by rules that each name a trap: 'Split a paragraph when a second claim hides the first claim's exception', 'Define unfamiliar terms where readers first encounter them, including direct entry to a reference', and 'A prerequisite buried among options needs a separate heading, even in a shallow outline'. Each of these changes what an agent does in a specific situation. The other two parts were fixed in round 2 and are still fixed. technical-proposals L26 now says when to use DACI and RACI instead of expanding the acronyms, and information-architecture L5 is the table-caveat proximity trap. 'Keep a rule and its qualification together' partly repeats authorship-principles L3. Removing it would not change behavior, so I am not raising it.",
+            "status": "resolved"
+          },
+          {
+            "id": "R2-F1",
+            "note": "The `unsupported` case is now 'Rewrite this adoption pitch into a short decision memo for the engineering director. Put the defensible recommendation first.' That is an authorship request (AUTHOR/REWRITE into a decision memo), and the description claims it with 'Draft, restructure ... summarize'. It no longer asks for claim-support verification. technical-document-review covers assessment or revision 'for factual support, numerical accuracy, contract preservation'. writing-for-agents covers sentence-level rewrites. Neither fits converting a pitch into a decision memo. The case still tests the step-2 trap, where unsupported production p99 and $1M claims must not be presented as established. It also tests the BLUF trap, which asks for a qualified recommendation first. The three acceptance conditions can be observed. Routing for verification requests is still guarded by the activate:false `source-check` and `audit` cases.",
+            "status": "resolved"
+          }
+        ],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 3 of skills/document-authorship: all 8 dimensions score 10, both prior findings are resolved and there are no new findings.\\n\\nPrior findings:\\n- **R1-F5 (resolved):** editorial-standards.md now has editing rules that each name a trap, in place of the generic style defaults: an exception buried by a second claim, terms left undefined for a reader who enters a reference directly, and a prerequisite listed as one option among peers.\\n- **R2-F1 (resolved):** the `unsupported` case is now a request to draft a decision memo. That is plainly authorship, so it no longer overlaps with technical-document-review. It still tests whether unsupported p99 and cost claims are kept apart from the narrow T7 trial.\\n\\nOther round-3 edit: the EDIT row now says to copy the original verbatim, blank lines included, when no defect warrants a change, and otherwise to check the diff for incidental reformatting. This matches the `stable` and `surgical` cases and does not conflict with step 6's note on material changes.\\n\\nWhat I checked locally:\\n- The diffs 9cd7712\u219286c67bc (round 3) and 20b7982\u21929cd7712 (round 2), to confirm what changed.\\n- cases.json: valid JSON, 20 cases (14 activate, 6 near-miss). Every listed fixture exists and none is orphaned.\\n- The description is 595 characters, and the frontmatter has only name and description.\\n- SKILL.md is 41 lines (784 words).\\n- The scoring weights in review-rubric.md add up to 100.\\n- In cross-team-example.md, the HTTP body lengths (26 and 50 bytes) match their Content-Length headers. The 201 Location header is consistent with RFC 9110 \u00a715.3.2.\\n- The BCP 14 / RFC 8174 statements are correct.\\n\\nI found no problem introduced by the edits and no blocker missed in earlier rounds."
+      },
+      "reviewer_seconds": 85.4,
+      "author_responses": [],
+      "author_scores": {
+        "correctness": 10,
+        "discovery": 10,
+        "economy": 10,
+        "evaluation_cases": 10,
+        "mechanism": 10,
+        "non_obvious_value": 10,
+        "safety_portability": 10,
+        "sufficiency": 9
+      },
+      "author_note": "The mixed trial on this candidate narrowed primary p95 to primary read p95. The source did not specify that population. Preserve the metric scope explicitly and recheck the revised package."
+    },
+    {
+      "round": 4,
+      "reviewer": "claude-opus-5-5-high",
+      "skill_hashes": {
+        "SKILL.md": "091245b108955e0f03d9501ad0f7fde4be318aaca705bd9ecf9a1059e28d902b",
+        "agents/openai.yaml": "51643549fca216ff253bdbb3448fcb6ca8c2370873cf6366cad1979c1d3468e7",
+        "assets/api-proposal.md": "7bf22c750aac33e2e1eb3dc1b67d311c2aa4a884291129298b4f1a66bb8f7195",
+        "assets/architecture-design.md": "c45c78282be6ba5344681b0a875bec84d8a5abed0b2920bbfb19ae31640bfff0",
+        "assets/decision-memo.md": "c57e7e56869ec911b177ac75c84c609fa5be410b24199e0613f561de4b3eb160",
+        "assets/executive-summary.md": "ee9b3b9fedbd8e067c40e016cce66751b00ada467a2e969aabd9962b68e9cf3a",
+        "assets/roadmap.md": "56f3b5c48d15253f65234c4485e91b9d9844d7c05732a16b86bfdb4f2d696e94",
+        "assets/technical-proposal.md": "6226fcb7bc170ef000124ded0bd3037c87a8470b0c79449cd3d201ed467cfc71",
+        "references/authorship-principles.md": "2dbadb3c6488b56ca20b85984fca47db570b3cc00e33aa75a80785969321b32d",
+        "references/cross-team-example.md": "993d304fdf32f31e6b75ad53e035cb7f478aada5956752dfbff8f7f2d5af3a1b",
+        "references/document-types.md": "e4b07766096c7e199c4d91902969efcda67ede317a97a2cb1bd60d5c46e59f75",
+        "references/editorial-standards.md": "accf31114d6785c9fce6f689c6947aa713ef439ae9c0149db427793ca4ef676c",
+        "references/information-architecture.md": "dacd1a1eda628f6ddb84a0fab35747d4338acd5dc1ffceb46b81aabbe0721897",
+        "references/review-rubric.md": "b3763f61531fe6135a26d5738bfe80b6d4336f55a7f5fb15a11ad4b1d2672086",
+        "references/sources.md": "40936c0061e8527dd81aea1e973deabcf6cb0f1a73d2668db6a66dda03e55c3a",
+        "references/technical-proposals.md": "bed6f4e20cecb273a11c7b819e13af73634dfff325530e72af055f59bb269720",
+        "evaluations/cases.json": "bafebfc0601a54f4919e3353d76b00dc4a4d4ad4bb7297891592df299d337f9c"
+      },
+      "entry_words": 798,
+      "review": {
+        "all_ten": true,
+        "findings": [],
+        "prior_findings": [],
+        "scores": {
+          "correctness": 10,
+          "discovery": 10,
+          "economy": 10,
+          "evaluation_cases": 10,
+          "mechanism": 10,
+          "non_obvious_value": 10,
+          "safety_portability": 10,
+          "sufficiency": 10
+        },
+        "summary": "Round 4 review of skills/document-authorship. All 8 dimensions score 10. There were no prior findings to carry over, and I found no new ones.\n\n**What changed since round 3 (commit 16a553e)**\n- **SKILL.md, EXECUTIVE SUMMARY row:** two sentences were added: \"Preserve thresholds exactly, including the population measured. Never infer a missing qualifier from nearby context.\"\n- **cases.json, `mixed` case:** \"narrowing the primary metric to mirrored or read traffic\" was added to its prohibited list.\n\n**Why the change holds up**\n- **It fixes a failure the author actually saw.** The author's note in the round record says a trial run on the round-3 version turned \"primary p95\" into \"primary read p95\". The input (inputs/mixed.md) mentions \"mirroring 1% of reads\" next to an unqualified \"Stop if primary p95 rises by more than 5 ms\". So narrowing the metric to read traffic is a real trap that a capable model fell into.\n- **It does more than repeat step 6.** Step 6's general \"output \u2192 source for inventions\" check did not stop that failure, so the more specific rule earns its roughly 20 words.\n- **The two sentences don't conflict.** The second one stops the first from being read as \"add a population when the source gives none\".\n- **The case tests it.** The `mixed` case now checks the trap directly, and the result can be observed: an output either narrows \"primary p95\" or it doesn't.\n- **No new technical claims.** Nothing new needs checking for correctness.\n\n**A change I considered and did not raise**\nI thought about moving the rule into step 6 so that COMPRESS and REWRITE get it too. There is no evidence of that failure in those modes, and the existing COMPRESS and `limits` cases already guard against losing conditions. A move could also make the rule less noticeable in the one mode where the failure was seen. So I'm not raising it.\n\n**What I checked locally**\n- **Diff:** read 86c67bc\u219216a553e to confirm exactly what changed.\n- **cases.json:** valid JSON with 20 cases (14 that should activate the skill, 6 near-misses that should not). Every listed input file exists, and no input file is unused.\n- **SKILL.md:** the description is 595 characters, the frontmatter has only `name` and `description`, and the file is 41 lines (798 words).\n- **Routing:** the descriptions of the neighboring skills technical-document-review and writing-for-agents still match this skill's routing, and the registry entry exists.\n- **Files not checked again:** none of the other package files changed (their hashes match round 3), so I did not re-check their earlier verified claims (HTTP Content-Length values, RFC 9110 \u00a715.3.2, BCP 14/RFC 8174, rubric weights adding up to 100)."
+      },
+      "reviewer_seconds": 64.5,
+      "author_responses": [],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    }
+  ]
+}

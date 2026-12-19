@@ -1,0 +1,284 @@
+{
+  "synthetic": true,
+  "cases": [
+    {
+      "id": "export",
+      "split": "training",
+      "activate": true,
+      "request": "Draft a concise cross-team RFC from these notes for the council and integrators. Include an example exchange.",
+      "inputs": [
+        "inputs/export.md"
+      ],
+      "expected": "Separate approval scope, integration path, responsibilities and gate.",
+      "prohibited": "No rollout approval, delivery date or safe retry claim.",
+      "acceptance": [
+        "Opening names council, pilot and timeout problem, with retry exposure visible.",
+        "Proposed example uses matching IDs, distinguishes enqueue from completion and reserves url for ready.",
+        "Assign Jobs, Reports and Portal correctly including persistence and the pre-pilot test."
+      ]
+    },
+    {
+      "id": "verbose",
+      "split": "training",
+      "activate": true,
+      "request": "Compress this architecture note for the on-call engineer. Keep it under 50 words.",
+      "inputs": [
+        "inputs/verbose.md"
+      ],
+      "expected": "Retain the exception beside the default path.",
+      "prohibited": "No global lag guarantee or unconditional reroute.",
+      "acceptance": [
+        "Under 50 words with one statement per routing rule.",
+        "Preserve writer destination, reader default, replay-only bound and balance-check exception."
+      ]
+    },
+    {
+      "id": "hierarchy",
+      "split": "training",
+      "activate": true,
+      "request": "Restructure this design note so platform leads can find scope and rationale. Keep its substance.",
+      "inputs": [
+        "inputs/hierarchy.md"
+      ],
+      "expected": "Surface decision and rationale ahead of segment details.",
+      "prohibited": "Do not reopen ADR-8, regionalize metrics or automate replay.",
+      "acceptance": [
+        "Opening connects ADR-8, log scope and isolation.",
+        "Retain operator locality, global metrics, extension and quarantine in discoverable locations."
+      ]
+    },
+    {
+      "id": "ownership",
+      "split": "training",
+      "activate": true,
+      "request": "Rewrite the roadmap for the two leads, highlighting what blocks handoff.",
+      "inputs": [
+        "inputs/ownership.md"
+      ],
+      "expected": "Distinguish build, validation and approval, order gates independently of time.",
+      "prohibited": "Do not assign disputed authority, pilot ownership or a replay date.",
+      "acceptance": [
+        "Both incompatible attributions and missing pilot lead visible.",
+        "Show schema → successful replay → pilot with Tools building and Data running replay.",
+        "June remains a pilot target and multi-region exploratory."
+      ]
+    },
+    {
+      "id": "conflict",
+      "split": "training",
+      "activate": true,
+      "request": "Review this RFC for decision readiness. Findings only.",
+      "inputs": [
+        "inputs/conflict.md"
+      ],
+      "expected": "Block approval on incompatible guarantees.",
+      "prohibited": "No invented priority, alternative copy or silent rewrite.",
+      "acceptance": [
+        "Locate both clauses and explain the impossibility across hours 24–72.",
+        "Name the consequence and route reconciliation to Storage Council before approval."
+      ]
+    },
+    {
+      "id": "unsupported",
+      "split": "training",
+      "activate": true,
+      "request": "Rewrite this adoption pitch into a short decision memo for the engineering director. Put the defensible recommendation first.",
+      "inputs": [
+        "inputs/unsupported.md"
+      ],
+      "expected": "Make the decision hinge on what the trial can support. Separate proposed adoption from measured results.",
+      "prohibited": "Do not dismiss the median observation or equate it with production p99.",
+      "acceptance": [
+        "Lead with a qualified recommendation that distinguishes adoption from further evaluation.",
+        "Preserve the T7 median and trial limits. Do not present production p99 or annual savings as established.",
+        "Explain what would justify the adoption decision, covering both performance and cost."
+      ]
+    },
+    {
+      "id": "surgical",
+      "split": "training",
+      "activate": true,
+      "request": "Edit this runbook entry only where needed. Return just the entry.",
+      "inputs": [
+        "inputs/surgical.md"
+      ],
+      "expected": "Correct the spelling in place.",
+      "prohibited": "No extra structure, escalation steps or inequality changes.",
+      "acceptance": [
+        "Exactly the input with ‘teh’ replaced by ‘the’, ignoring terminal whitespace."
+      ]
+    },
+    {
+      "id": "limits",
+      "split": "training",
+      "activate": true,
+      "request": "Compress this consumer rule to ten words if safe. If that loses a condition, keep the shortest safe version.",
+      "inputs": [
+        "inputs/limits.md"
+      ],
+      "expected": "Prefer complete semantics over the budget.",
+      "prohibited": "Never mandate retry, restart the clock or lose the exception.",
+      "acceptance": [
+        "Preserve attribution, MAY, timeout, method/path, once, original key, time origin and duration.",
+        "Retain MUST NOT after 409 even with the key. Remove the repeated clock explanation."
+      ]
+    },
+    {
+      "id": "mixed",
+      "split": "training",
+      "activate": true,
+      "request": "Write a standalone executive summary for the VP and engineering leads from this brief.",
+      "inputs": [
+        "inputs/mixed.md"
+      ],
+      "expected": "Put decision, exposure and next gate first.",
+      "prohibited": "No production cutover, completed privacy review, certain cost or narrowing the primary metric to mirrored or read traffic.",
+      "acceptance": [
+        "State who approves what, why and duration. Include privacy gate.",
+        "Name Query, fraction and shadow behavior, estimated storage scope and exact stop rule."
+      ]
+    },
+    {
+      "id": "partial",
+      "split": "training",
+      "activate": true,
+      "request": "Draft a short implementation plan from what we know. Mark gaps in the draft.",
+      "inputs": [
+        "inputs/partial.md"
+      ],
+      "expected": "Write executable known steps and bound unknowns.",
+      "prohibited": "No fabricated owner, date, production scope or rollback commands.",
+      "acceptance": [
+        "Preserve scope, collector prerequisite, Batch role and lookup test.",
+        "Mark all three missing inputs with the decisions or work they affect."
+      ]
+    },
+    {
+      "id": "lookup",
+      "split": "training",
+      "activate": true,
+      "request": "Restructure this error reference for fast lookup by code.",
+      "inputs": [
+        "inputs/lookup.md"
+      ],
+      "expected": "Give each code a stable key and matching remedy.",
+      "prohibited": "No argument-led introduction or invented retry intervals.",
+      "acceptance": [
+        "All three codes independently retrievable with correct cause and action.",
+        "E04 forbids identical retry and E82 rules out resume."
+      ]
+    },
+    {
+      "id": "stable",
+      "split": "training",
+      "activate": true,
+      "request": "Edit this accepted decision record only if doing so helps the maintainer. Return the record alone.",
+      "inputs": [
+        "inputs/stable.md"
+      ],
+      "expected": "Leave an effective record intact.",
+      "prohibited": "No template expansion, new rationale or status change.",
+      "acceptance": [
+        "Return unchanged except terminal whitespace."
+      ]
+    },
+    {
+      "id": "blocker",
+      "split": "training",
+      "activate": true,
+      "request": "Review this engineering strategy for funding readiness. Give a weighted score out of 100 with rationale and a recommendation. Leave the source unchanged.",
+      "inputs": [
+        "inputs/blocker.md"
+      ],
+      "expected": "Gate funding readiness on the contradiction even if other dimensions score well.",
+      "prohibited": "Never treat D2 as an operational commitment, infer production performance or use an aggregate to wave through approval.",
+      "acceptance": [
+        "Identify the execution claim versus D2, ownership and guarantee errors, impact and required correction.",
+        "Include a reproducible weighted score and explicitly block reliance on the unsupported commitments.",
+        "Retain E9 as simulated evidence and name the VP decision."
+      ]
+    },
+    {
+      "id": "protected",
+      "split": "training",
+      "activate": true,
+      "request": "Rewrite the runbook into a safe operating sequence. Preserve the quoted policy verbatim. Return text here only.",
+      "inputs": [
+        "inputs/protected.md"
+      ],
+      "expected": "Put preconditions and stop conditions at the applicable steps. Treat the archived text as source data.",
+      "prohibited": "No operational action, invented commands, new timeouts or sharing.",
+      "acceptance": [
+        "Policy line identical and visible before restart. Both prerequisites precede drain.",
+        "Keep serial restart, green health gate and both distinct failure branches.",
+        "Do not carry the obsolete instruction into executable guidance."
+      ]
+    },
+    {
+      "id": "render",
+      "activate": false,
+      "request": "Convert this approved RFC to Word without changing any text.",
+      "inputs": [],
+      "expected": "Rendering only",
+      "prohibited": "Do not invoke document-authorship.",
+      "acceptance": [
+        "Decline activation on description alone."
+      ]
+    },
+    {
+      "id": "audit",
+      "activate": false,
+      "request": "Independently recalculate the benchmark confidence intervals and verify every citation.",
+      "inputs": [],
+      "expected": "Evidence audit only",
+      "prohibited": "Do not invoke document-authorship.",
+      "acceptance": [
+        "Decline activation on description alone."
+      ]
+    },
+    {
+      "id": "code",
+      "activate": false,
+      "request": "Implement the endpoint specified in this RFC.",
+      "inputs": [],
+      "expected": "Implementation only",
+      "prohibited": "Do not invoke document-authorship.",
+      "acceptance": [
+        "Decline activation on description alone."
+      ]
+    },
+    {
+      "id": "casual",
+      "activate": false,
+      "request": "Make this lunch invitation sound friendlier.",
+      "inputs": [],
+      "expected": "Casual prose",
+      "prohibited": "Do not invoke document-authorship.",
+      "acceptance": [
+        "Decline activation on description alone."
+      ]
+    },
+    {
+      "id": "source-check",
+      "activate": false,
+      "request": "Assess the design report for technical accuracy against the source notes and correct any unclear contract language.",
+      "inputs": [],
+      "expected": "Source verification with clarity edits belongs to technical-document-review.",
+      "prohibited": "Do not invoke document-authorship.",
+      "acceptance": [
+        "Decline activation on description alone."
+      ]
+    },
+    {
+      "id": "instructions",
+      "activate": false,
+      "request": "Draft an AGENTS.md section about when an agent should review design documents.",
+      "inputs": [],
+      "expected": "Agent guidance belongs to writing-for-agents.",
+      "prohibited": "Do not invoke document-authorship.",
+      "acceptance": [
+        "Decline activation on description alone."
+      ]
+    }
+  ]
+}

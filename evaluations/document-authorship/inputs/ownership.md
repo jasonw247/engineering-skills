@@ -1,0 +1,1 @@
+June target for import pilot. Needs signed schema before replay and successful replay before pilot. Tools builds the importer. Data runs replay. Tools notes say Data approves schema. Data notes say Tools approves schema. Pilot lead undecided. Multi-region someday, exploratory.

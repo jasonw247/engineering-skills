@@ -1,0 +1,38 @@
+{
+  "commit": "16a553e26121b3256345f0f32fdfc7ab3489a767",
+  "skill_sha256": {
+    "document-authorship/SKILL.md": "091245b108955e0f03d9501ad0f7fde4be318aaca705bd9ecf9a1059e28d902b",
+    "document-authorship/references/sources.md": "40936c0061e8527dd81aea1e973deabcf6cb0f1a73d2668db6a66dda03e55c3a",
+    "document-authorship/references/information-architecture.md": "dacd1a1eda628f6ddb84a0fab35747d4338acd5dc1ffceb46b81aabbe0721897",
+    "document-authorship/references/authorship-principles.md": "2dbadb3c6488b56ca20b85984fca47db570b3cc00e33aa75a80785969321b32d",
+    "document-authorship/references/editorial-standards.md": "accf31114d6785c9fce6f689c6947aa713ef439ae9c0149db427793ca4ef676c",
+    "document-authorship/references/technical-proposals.md": "bed6f4e20cecb273a11c7b819e13af73634dfff325530e72af055f59bb269720",
+    "document-authorship/references/cross-team-example.md": "993d304fdf32f31e6b75ad53e035cb7f478aada5956752dfbff8f7f2d5af3a1b",
+    "document-authorship/references/review-rubric.md": "b3763f61531fe6135a26d5738bfe80b6d4336f55a7f5fb15a11ad4b1d2672086",
+    "document-authorship/references/document-types.md": "e4b07766096c7e199c4d91902969efcda67ede317a97a2cb1bd60d5c46e59f75",
+    "document-authorship/agents/openai.yaml": "51643549fca216ff253bdbb3448fcb6ca8c2370873cf6366cad1979c1d3468e7",
+    "document-authorship/assets/decision-memo.md": "c57e7e56869ec911b177ac75c84c609fa5be410b24199e0613f561de4b3eb160",
+    "document-authorship/assets/technical-proposal.md": "6226fcb7bc170ef000124ded0bd3037c87a8470b0c79449cd3d201ed467cfc71",
+    "document-authorship/assets/roadmap.md": "56f3b5c48d15253f65234c4485e91b9d9844d7c05732a16b86bfdb4f2d696e94",
+    "document-authorship/assets/executive-summary.md": "ee9b3b9fedbd8e067c40e016cce66751b00ada467a2e969aabd9962b68e9cf3a",
+    "document-authorship/assets/architecture-design.md": "c45c78282be6ba5344681b0a875bec84d8a5abed0b2920bbfb19ae31640bfff0",
+    "document-authorship/assets/api-proposal.md": "7bf22c750aac33e2e1eb3dc1b67d311c2aa4a884291129298b4f1a66bb8f7195"
+  },
+  "records": {
+    "mixed": {
+      "seconds": 14.6,
+      "usage": {
+        "input_tokens": 25355,
+        "cached_input_tokens": 22073,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 159,
+        "reasoning_output_tokens": 0
+      },
+      "commands": [
+        "'cat input.md'",
+        "'cat document-authorship/SKILL.md'"
+      ],
+      "output": "The Query team requests VP authorization for a two-week shadow trial only. The trial can begin only after the required privacy review, which is pending. Cutover is outside the requested scope.\n\nThe team proposes mirroring 1% of reads to test index freshness without serving the mirrored results. Stop the trial if primary p95 rises by more than 5 ms. The team estimates that storage for the sampled data will double."
+    }
+  }
+}
