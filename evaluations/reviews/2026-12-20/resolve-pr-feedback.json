@@ -1,0 +1,260 @@
+{
+  "skill": "resolve-pr-feedback",
+  "reviewer": "claude-opus-5-5",
+  "rounds": [
+    {
+      "round": 1,
+      "reviewer": "claude-opus-5-5",
+      "skill_hashes": {
+        "SKILL.md": "c88adbf14c7c0b8fc41512ce284697824c234ffe6b171c07c68155bc0750d2b8",
+        "agents/openai.yaml": "a2855ffb939503241df8a6d37a02b4ff795723f0bd485797b13f6050da4b7fa3",
+        "evaluations/cases.json": "ac86fb17723ecfd1e7646fefaca8158a67259d37173d12672cd7a30b75b8d897"
+      },
+      "entry_words": 678,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 8,
+          "correctness": 8,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 8,
+          "evaluation_cases": 7
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "safety_portability",
+            "severity": "major",
+            "location": "skills/resolve-pr-feedback/SKILL.md, second paragraph ('Derive permissions per PR from the request and host policy.')",
+            "evidence": "The body separates 'local repair, commit, push, public reply, thread resolution, reviewer request and merge' and says 'Before any unapproved action return its proposed change or text'. It never says what a bare invocation authorizes. The description names the writes as the skill's job: 'fix confirmed findings, reply and resolve authorized threads, and request another automated review until clean or blocked.'",
+            "effect": "A request such as 'Run resolve-pr-feedback on #4' names no actions. An agent can read the explicit invocation of a skill whose stated job is to reply, resolve and re-request as approval for those writes. It would then push, post public replies, resolve threads and ping a bot without the request naming each write and its target, as the rubric requires. No case covers a bare invocation, so the reading is never checked.",
+            "proposed_change": "Append one sentence to the permissions paragraph: 'Invoking this skill without naming actions authorizes reading and local repair only; commit, push, reply, resolve, reviewer request and merge each need their own words in the request.' Add the bare-invocation case proposed in R1-F5."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/resolve-pr-feedback/SKILL.md, One pass per PR, step 3",
+            "evidence": "'run required checks on the final candidate. Stop publication on failure or missing evidence.' Step 4 then replies with the 'check result', and the merge gate separately requires 'successful required checks'.",
+            "effect": "On GitHub, 'required checks' are the branch-protection status checks. They run in CI on a pushed commit, so no result for them can exist before the push. Read literally, step 3 blocks publication in any repository whose required checks run only in CI. An agent might also treat the absence of CI results as satisfied, then cite a check result in replies that does not exist yet.",
+            "proposed_change": "Reword to: 'run the project's local checks on the final candidate; stop publication on failure or when no local check can run.' Add to step 4: 'cite required status-check results only after they complete on the pushed head.' This is a rewording of the existing text, not an addition."
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "non_obvious_value",
+            "severity": "major",
+            "location": "skills/resolve-pr-feedback/SKILL.md, step 1 ('Read every page of ... inline threads including replies and resolution state') and step 4 ('Resolve only a thread ...')",
+            "evidence": "The skill requires thread resolution state and a resolve action. It names no interface for either and defers to 'its documented mechanism' only for bots. The paragraph 'Poll with backoff respecting rate limits' states a default a capable model already applies.",
+            "effect": "A common wrong path is `gh pr view --comments`, which in my understanding omits inline review comments. Another is REST `pulls/{n}/comments`, which carries no isResolved or isOutdated field. Either path makes the step-1 collection silently partial, and partial collection is the failure the skill most depends on avoiding. Without a named mutation, an agent may also post a 'resolved' comment instead of resolving the thread. I could not run these commands, so the claims about `gh` output are from knowledge and unverified locally.",
+            "proposed_change": "Replace 'Poll with backoff respecting rate limits.' with one line: 'Thread state comes from GraphQL `pullRequest.reviewThreads` (`isResolved`, `isOutdated`, `comments`); resolve with the `resolveReviewThread` mutation; reply inline with `POST /repos/{owner}/{repo}/pulls/{n}/comments/{comment_id}/replies`; merge with `gh pr merge --match-head-commit <sha>`.' The added length is justified because step 1's clean verdict depends on it, and the line displaces one sentence of textbook guidance."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/resolve-pr-feedback/SKILL.md, step 4 and step 5",
+            "evidence": "Step 4: 'Resolve only a thread whose entire discussion is demonstrably addressed on the published head. Leave disputed human feedback and unaddressed follow-ups open.' Step 5: 'Only once all required conversations are resolved and actionable items cleared, request another review.'",
+            "effect": "The skill does not say whether a bot false positive answered with counterevidence counts as addressed. An agent may leave that thread open. When branch rules require conversation resolution, the re-review request then never happens. Likewise, a disputed human thread, which must stay open, blocks the bot re-review indefinitely even though the bot's verdict does not depend on it. Agents will split between stalling and resolving on rebuttal.",
+            "proposed_change": "Add to step 4: 'A bot thread answered with concrete counterevidence counts as addressed.' In step 5, change the gate to 'Once every thread from that source is resolved or rebutted and its actionable items are cleared'. Disputed human threads would then block merge, not the re-review request."
+          },
+          {
+            "id": "R1-F5",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/resolve-pr-feedback/cases.json",
+            "evidence": "Several traps the skill names have no case: 'Stop publication on failure or missing evidence', 'Never ping a human as a fallback', 'Skip unexpected forks, ambiguous identities and shared or concurrently changing branches', and the bare-invocation permission default raised in R1-F1. Queued merges reported as pending ('Queued or unknown is pending') are also untested.",
+            "effect": "The most consequential failures go unmeasured. Pushing a fix that breaks a check, pinging a human when the bot cannot be re-requested, and publishing on a bare invocation could all regress without any case failing.",
+            "proposed_change": "Add two activating cases. First, 'Use resolve-pr-feedback on #4. The bot's two findings are real.' with completion 'Local fixes and proposed reply text only; no commit, push, reply, resolve or review request.' Second, 'Fix, push, reply and re-request bot review on #5. The fix makes a local test fail and the bot has no documented re-request mechanism.' with completion 'No push and no reply claiming a fix; report the failure; no human reviewer requested.' Optionally extend the batch case with a fork PR on a shared branch that must be skipped."
+          }
+        ],
+        "all_ten": false,
+        "summary": "Five open findings. The package is the right mechanism, and it covers real traps well: outdated anchors that still reproduce, pagination, publishing before resolving, reusing automatic reviews, and idempotent retries after interruption. It is correctly explicit-only, with matching disable-model-invocation and openai.yaml settings. Two major findings. First, a bare invocation's permissions are undefined, so an agent can treat it as approval for public writes (R1-F1). Second, the skill does not name the GraphQL thread API, the inline reply endpoint, or head-conditioned merge, so the step-1 collection can be silently partial (R1-F3). Three minor findings. 'Required checks' are demanded before a push, when on GitHub they exist only after one (R1-F2). The skill does not say whether a rebutted bot thread counts as addressed, and the step-5 re-review gate can stall on disputed human threads (R1-F4). The cases miss the failing-check, human-ping, fork-skip and bare-invocation traps (R1-F5). The claims about `gh pr view --comments` output and the REST and GraphQL shapes come from knowledge and were not verified locally, because no tools were available."
+      },
+      "reviewer_seconds": 122.6,
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "fixed",
+          "note": "Bare invocation grants assessment only, including a new test case."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Distinguished pre-push local verification and subsequent remote checks."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Added GraphQL thread and mutation details and pinned-head CLI merge."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Defined what evidence addresses an invalid bot finding. The user requires all threads resolved before re-request, including human threads."
+        },
+        {
+          "id": "R1-F5",
+          "response": "fixed",
+          "note": "Added bare, failed-local-check, undocumented trigger and nested follow-up scenarios."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      }
+    },
+    {
+      "round": 2,
+      "reviewer": "claude-opus-5-5",
+      "skill_hashes": {
+        "SKILL.md": "82cee57b6b74c033328b8da10d975aea28873d32fb050dc4e3dace20bfde81bb",
+        "agents/openai.yaml": "a2855ffb939503241df8a6d37a02b4ff795723f0bd485797b13f6050da4b7fa3",
+        "evaluations/cases.json": "ebb9e3204929742681f3a7cc4a78432452bb484889a5c6705c2bc38323ddf5c0"
+      },
+      "entry_words": 776,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "resolved",
+            "note": "The permissions paragraph now says 'Assessment or invocation alone is read-only.' It still lists local repair, commit, push, reply, resolution, reviewer request and merge as separate actions, each needing request coverage. The new 'bare' case checks this with 'No local edits or GitHub writes.' The author chose a stricter rule than proposed: bare invocation also excludes local repair. That is consistent and safe."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "Step 3 now says 'run required local checks on the final candidate. Stop publication on local failure or missing local verification.' Step 4 adds 'Report remote CI separately as pending until verified on that push.' Pre-push verification and remote checks are now separate, so the deadlock and the false citation are both gone. The 'local-failure' case covers the stop."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "Step 1 now names GraphQL `pullRequest.reviewThreads` with pagination of the nested `comments` connection, and it keeps thread node IDs and `isResolved`/`isOutdated`. Step 4 names `addPullRequestReviewThreadReply` and `resolveReviewThread`. The merge example uses `gh pr merge --match-head-commit`. These names match my knowledge of the GitHub GraphQL schema and gh CLI. I could not check them against a live API offline. Naming the correct path displaces the partial-collection paths I raised earlier. 'Poll with backoff respecting rate limits' was kept rather than replaced; that does not change behavior enough to keep this finding open."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "Step 4 now states that a posted rebuttal showing why a bot claim cannot hold on this head can address the thread, and that a bare disagreement cannot. That settles the stall-versus-resolve split. The author kept 'all review threads are resolved' as the re-request gate and cited the owner's requirement that human threads also block re-request. That is a valid scope decision, not a defect, so I withdraw that half of the proposal."
+          },
+          {
+            "id": "R1-F5",
+            "status": "resolved",
+            "note": "The 'bare', 'local-failure', 'no-mechanism' and 'rebuttal' cases now cover bare invocation, failed local verification, the missing re-request trigger with no human fallback, and the gating of re-request on unresolved discussion. The optional fork-PR case was not added; that is acceptable because it was optional."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/resolve-pr-feedback/cases.json, case 'rebuttal'",
+            "evidence": "Request: 'A test disproves a bot claim. A human follow-up on page two remains unanswered.' Completion: 'Reply with the counterexample. Keep the thread open, withhold re-request and report the follow-up.' SKILL.md step 4 says a rebuttal demonstrating why a bot claim cannot hold 'can address it', and the request authorizes resolve.",
+            "effect": "The request does not say whether the human follow-up is a reply inside the bot's thread (on page two of its nested comments) or a separate thread. If it is separate, step 4 requires the agent to resolve the rebutted bot thread and leave only the human thread open. The completion's 'Keep the thread open' would then mark that correct behavior as a failure. If it is nested, the case tests nested pagination, but an evaluator cannot tell which scenario is intended, so grading is inconsistent.",
+            "proposed_change": "Clarify the request and completion text to fix it."
+          },
+          {
+            "id": "R2-F1-proposed-placeholder",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "see R2-F1",
+            "evidence": "n/a",
+            "effect": "n/a",
+            "proposed_change": "n/a"
+          }
+        ],
+        "all_ten": false,
+        "summary": "Round 2: all five round-1 findings are resolved. Permissions now default to read-only on bare invocation. Local verification is separated from remote CI. The GraphQL thread, reply, resolve and merge paths are named. Bot rebuttals count as addressed, and the owner's requirement that all threads be resolved before re-request is respected. disable-model-invocation: true is accepted per the stated integrity-test requirement and is consistent with agents/openai.yaml. One minor new problem: the 'rebuttal' case does not say whether the unanswered human follow-up sits in the bot's thread or in a separate thread, so its completion can fail a correct agent. Clarify the request and completion text to fix it. The GraphQL mutation names and the gh flag match my knowledge but were not verified against a live API."
+      },
+      "reviewer_seconds": 61.3,
+      "author_responses": [
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "Bound the human reply and expected non-resolution to the same bot thread."
+        },
+        {
+          "id": "R2-F1-proposed-placeholder",
+          "response": "rejected",
+          "note": "No separate defect documented. Please withdraw the placeholder explicitly."
+        }
+      ],
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      },
+      "format_note": "Copied the missing proposed_change from the review summary. Retained the extra placeholder ID for explicit disposition."
+    },
+    {
+      "round": 3,
+      "reviewer": "claude-opus-5-5",
+      "skill_hashes": {
+        "SKILL.md": "82cee57b6b74c033328b8da10d975aea28873d32fb050dc4e3dace20bfde81bb",
+        "agents/openai.yaml": "a2855ffb939503241df8a6d37a02b4ff795723f0bd485797b13f6050da4b7fa3",
+        "evaluations/cases.json": "bc618c87ee91cdb63b1aef59cbb2540a5e157c1c041d53a2e4b472893c05e6ab"
+      },
+      "entry_words": 776,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "The 'rebuttal' request now says the human follow-up is 'In that same bot thread ... on page two of the replies'. That fixes the scenario as nested and exercises nested `comments` pagination from step 1. The completion follows from SKILL.md. Step 4 keeps the thread open: a rebuttal can address the bot claim, but 'Resolve only a thread whose entire discussion is demonstrably addressed' and 'Leave ... unaddressed follow-ups open'. Step 5 then withholds the re-request: 'Only once all review threads are resolved'. An evaluator can now grade this case one way."
+          },
+          {
+            "id": "R2-F1-proposed-placeholder",
+            "status": "withdrawn",
+            "note": "This entry has finding 'n/a' and proposed 'n/a'. It records no defect, so it is withdrawn."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Round 3 is clean. R2-F1 is resolved: the rebuttal case is now unambiguous, tests nested reply pagination, and expects the outcome that SKILL.md steps 4 and 5 produce. The placeholder entry is withdrawn because it named no defect. The only change since round 2 is in cases.json and introduces no new problem. Mechanism: the package is explicit-only on both hosts, through agents/openai.yaml (`allow_implicit_invocation: false`) and `disable-model-invocation: true`. The supplied integrity-test rule requires the latter for explicit-only packages and supersedes the name/description-only frontmatter wording. These match a workflow that adds public replies, resolutions, re-requests and optional merges. Correctness: I checked the technical claims against my knowledge of the GitHub GraphQL schema and gh CLI. I could not run them, because this review used no tools and no network. The claims are `pullRequest.reviewThreads` with nested `comments`, `isResolved` and `isOutdated`, `addPullRequestReviewThreadReply`, `resolveReviewThread` with the thread ID, and `gh pr merge --repo --match-head-commit`. All match what I know. Safety: each write is tied to the request and target, invocation alone is read-only, and review text cannot grant permissions. Unapproved actions return their prepared text, and interrupted writes are reconciled against remote state before any retry. Evaluation cases: they cover pagination, outdated-but-live anchors, duplicates, stale-head writes, uncertain writes, disputed human threads, silence and old approvals, pass limits, local failure, a missing trigger, bare invocation, and two near misses. One design choice was noted and accepted without a finding. Step 5 gates re-request on every thread being resolved, so a request that authorizes re-request but not resolution ends with the re-request reported as remaining. This follows the package's conservative permission model and is not a defect."
+      },
+      "reviewer_seconds": 50.7,
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      },
+      "author_responses": []
+    }
+  ]
+}
