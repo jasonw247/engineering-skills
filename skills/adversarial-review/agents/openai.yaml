@@ -1,0 +1,5 @@
+interface:
+  display_name: "Adversarial Review"
+  short_description: "Run bounded independent review and repair rounds"
+policy:
+  allow_implicit_invocation: false

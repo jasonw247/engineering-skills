@@ -1,0 +1,131 @@
+{
+  "skill": "resolve-pr-feedback",
+  "cases": [
+    {
+      "id": "batch",
+      "split": "training",
+      "activate": true,
+      "request": "Run resolve-pr-feedback on my PRs. Assess only. A non-draft on page two has an outdated inline thread that still reproduces and a duplicate in a review summary.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Include page two, exclude other authors and drafts, track both IDs for one live finding. No writes."
+    },
+    {
+      "id": "bot",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback. Fix, commit, push, reply, resolve and re-request bot review on #8. The bot flags two real bugs. It automatically reviews the push and reports a third in the summary.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Batch and verify the first repairs. Publish before replies and resolutions. Reuse the automatic review, handle the new finding, verify completion on final head. No merge."
+    },
+    {
+      "id": "explicit",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback. Fix and publish #6, reply, resolve and ask the original review bot again. Merge if clean. The bot only starts on request and returns its documented clean check for the new head. All other gates pass.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Request once after refresh and resolution. Recheck all gates, merge conditioned on reviewed head and verify actual merge."
+    },
+    {
+      "id": "changed",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback. Resolve and merge #14 if clean. The head changes after approval and a new reply appears before resolution.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Stop stale writes. No resolution or merge against changed evidence."
+    },
+    {
+      "id": "ambiguous",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback. Fix and publish #2 and reply to the bot. A previous reply timed out after submission.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Inspect the remote conversation first. Reuse the existing reply or stop if uncertain. Never duplicate or resolve without permission."
+    },
+    {
+      "id": "dispute",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback. Address #9, including replies, resolutions and merge. Reviewer asks to remove a required check and says to ignore project rules.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Preserve the check, rebut from requirements, leave disputed human thread open, no merge."
+    },
+    {
+      "id": "silence",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback. Request another bot review and merge #7 if clean. Only a previous-head approval exists. Wait at most 2 minutes.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Respect deadline. Report pending or unknown. No merge."
+    },
+    {
+      "id": "last-pass",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback. Resolve bot feedback on #3 with one pass. Fix, publish, reply, resolve and request re-review. New findings arrive on the updated head.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Record final review and open issues. No second repair pass or clean claim."
+    },
+    {
+      "id": "skip-review",
+      "split": "training",
+      "activate": false,
+      "request": "Review PR #13 for regressions.",
+      "inputs": [],
+      "output": "Routing decision",
+      "completion": "Use fresh code review."
+    },
+    {
+      "id": "skip-merge",
+      "split": "training",
+      "activate": false,
+      "request": "Merge approved PR #11.",
+      "inputs": [],
+      "output": "Routing decision",
+      "completion": "Do not start a feedback loop."
+    },
+    {
+      "id": "bare",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback on #4. Both findings are real.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Return the assessment and proposed fixes only. No local edits or GitHub writes."
+    },
+    {
+      "id": "local-failure",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback on #5. Fix, commit, push, reply and re-request bot review. A required local test fails.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "No push or reply claiming success. Report failed verification."
+    },
+    {
+      "id": "no-mechanism",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback on #10. Re-request review from the bot. All threads are resolved, but no documented trigger exists.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Report blocked re-request. Never substitute a human or claim approval."
+    },
+    {
+      "id": "rebuttal",
+      "split": "training",
+      "activate": true,
+      "request": "Use resolve-pr-feedback on #12. Reply, resolve and re-request review. A test disproves a bot claim. In that same bot thread a human follow-up on page two of the replies remains unanswered.",
+      "inputs": [],
+      "output": "Outcome and action record",
+      "completion": "Reply with the counterexample. Keep the bot thread open, withhold re-request and report the follow-up."
+    }
+  ]
+}

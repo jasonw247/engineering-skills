@@ -48,6 +48,19 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(list(self.target.iterdir()), [])
         self.assertIn("tdd", report["optional_not_selected"])
 
+    def test_review_loops_are_optional_and_independently_installable(self):
+        preview = self.run_bootstrap("--profile", "engineering")
+        for name in ("adversarial-review", "resolve-pr-feedback"):
+            with self.subTest(name=name):
+                self.assertIn(name, preview["optional_not_selected"])
+                host = self.target / name
+                host.mkdir()
+                self.run_bootstrap("--skill", name, "--apply", destination=("--host", str(host)))
+                lock = json.loads((host / "skills.lock.json").read_text())
+                self.assertEqual(set(lock["skills"]), {name})
+                policy = host / "skills" / name / "agents/openai.yaml"
+                self.assertIn("allow_implicit_invocation: false", policy.read_text())
+
     def test_response_skill_installations_preserve_upstream_licenses(self):
         license_hashes = {
             "i-have-adhd": "8acbb618089b738404f76ac60fca1aaa995d9a87995eddf95f0b777acd7f7d2c",

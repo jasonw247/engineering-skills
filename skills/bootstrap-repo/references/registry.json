@@ -444,6 +444,32 @@
         "visual walkthrough",
         "show me the flow"
       ]
+    },
+    "adversarial-review": {
+      "version": "0.1.0",
+      "dependencies": [],
+      "use_when": "Run bounded independent review and repair rounds.",
+      "roles": [
+        "actor"
+      ],
+      "cues": [
+        "independent reviewer",
+        "adversarial review",
+        "review loop"
+      ]
+    },
+    "resolve-pr-feedback": {
+      "version": "0.1.0",
+      "dependencies": [],
+      "use_when": "Address existing GitHub review feedback on one or more PRs.",
+      "roles": [
+        "actor"
+      ],
+      "cues": [
+        "review threads",
+        "PR feedback",
+        "request re-review"
+      ]
     }
   },
   "profiles": {
@@ -488,6 +514,8 @@
         "technical-document-review",
         "diff-simplification",
         "change-sequencing",
+        "adversarial-review",
+        "resolve-pr-feedback",
         "github-pr",
         "github-issues",
         "tui-best-practices",

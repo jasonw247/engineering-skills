@@ -1,0 +1,5 @@
+interface:
+  display_name: "Resolve PR Feedback"
+  short_description: "Address existing GitHub review feedback on one or more PRs"
+policy:
+  allow_implicit_invocation: false
