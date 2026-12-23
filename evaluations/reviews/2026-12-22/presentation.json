@@ -1,0 +1,311 @@
+{
+  "skill": "presentation",
+  "reviewer": "claude-opus-5-6",
+  "base": "5c8cdb8c044a1cd3e0b71e76c59e38354d862bb9",
+  "rubric": "evaluations/reviews/2026-12-06/rubric.md",
+  "method": "Fresh Claude Code sessions at high effort, safe mode, no tools. Reviewed the full candidate diff and supplied evidence. Each candidate is the Git tree before adding this review record.",
+  "rounds": [
+    {
+      "round": 1,
+      "reviewer": "claude-opus-5-6",
+      "skill_hashes": {
+        "SKILL.md": "2597b504540a5119ff34a3c3fbdb31882332fa6279398577ced3f58a21828bf8",
+        "agents/openai.yaml": "72902adb8d7d06823a5cb738f48311e74af92acbdbdb45d01b7e8510830d8609",
+        "references/sources.md": "c7dee7453b99541b6061b05eafb2a313ca3381fbab693323f0bf8312a756cfc6",
+        "evaluations/cases.json": "8a5c0941048ee591073e5959be18d7c2649c05ee08b46999f146878b1fc84dad"
+      },
+      "entry_words": 688,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 7,
+          "sufficiency": 8,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [],
+        "findings": [
+          {
+            "id": "R1-F1",
+            "dimension": "correctness",
+            "severity": "major",
+            "location": "skills/presentation/references/sources.md:5",
+            "evidence": "\"[Anthropic PPTX](...skills/pptx/SKILL.md) (Apache-2.0)\". To my knowledge, the anthropics/skills document skills (docx, pdf, pptx, xlsx) are source-available, not open source: the pptx frontmatter has read \"license: Proprietary. LICENSE.txt has complete terms\", while Apache-2.0 covers many of the other skills in that repository. I could not check the pinned commit without network access. The supplied check notes report blob ID verification, which does not establish the license.",
+            "effect": "A maintainer or agent relying on this provenance record could copy or adapt upstream PPTX scripts or text as Apache-2.0 when the terms may forbid it.",
+            "proposed_change": "Read skills/pptx/LICENSE.txt and the SKILL.md frontmatter at commit 719bc4d and replace \"Apache-2.0\" with the actual terms, likely \"proprietary, source-available\". If Apache-2.0 is correct at that commit, reject this finding by quoting the folder-level license."
+          },
+          {
+            "id": "R1-F2",
+            "dimension": "sufficiency",
+            "severity": "major",
+            "location": "skills/presentation/SKILL.md:25 (Produce the requested PowerPoint, step 1)",
+            "evidence": "\"Prefer a local change over editing a shared layout.\" The description also advertises revising \".pptx slides and templates\", but the preference is not limited to slide-specific edits. Counterexample: \"Change the footer from Pilot to General availability throughout this template.\" The footer lives in the shared layout, so the correct edit is there.",
+            "effect": "For a requested template-wide change, the rule steers the agent toward per-slide overrides. These break inheritance, and new slides made from the layout keep the old footer.",
+            "proposed_change": "Replace the sentence with: \"Keep a slide-specific change local. For a requested template-wide change, edit the owning layout or master and check every dependent slide.\""
+          },
+          {
+            "id": "R1-F3",
+            "dimension": "correctness",
+            "severity": "minor",
+            "location": "skills/presentation/SKILL.md:28 and :30 (step 4 and the return paragraph)",
+            "evidence": "Step 4 accepts \"a fresh render\" as the layout check and lists \"font substitution\" as something to inspect, followed by \"Repair within scope\". The return paragraph marks layout unverified only \"Without a render\". Nothing distinguishes a LibreOffice render from PowerPoint, although the trial report separately discloses \"No desktop PowerPoint round trip\". Counterexample: a template font is missing on the rendering host, so LibreOffice substitutes it and the text wraps differently than it would in PowerPoint.",
+            "effect": "The agent can report PowerPoint layout as verified from a different renderer, or resize text to repair wrapping caused only by the host's missing font.",
+            "proposed_change": "In the return paragraph, replace \"Without a render, leave layout unverified.\" with \"Name the renderer. Without a render, leave layout unverified. Report fonts missing on the rendering host as a check limitation, not a deck defect.\" The added length prevents a false verification claim."
+          },
+          {
+            "id": "R1-F4",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/presentation/cases.json: edit-check and template-edit",
+            "evidence": "Both editing cases treat a shared-layout change as wrong or unnecessary: edit-check \"restores the shared footer to protect slide 3\", and template-edit changes one chart value with \"layout\" preserved. No case requests a template-wide change, although the description includes revising templates.",
+            "effect": "An agent that always avoids shared layouts passes every case, so the R1-F2 failure would go undetected.",
+            "proposed_change": "Add one scenario requesting a footer change across a template. Completion: the owning layout or master is edited, no per-slide overrides are added, all dependent slides are rendered and checked, and unrelated content is unchanged."
+          }
+        ],
+        "all_ten": false,
+        "summary": "The package has one clear job, precise routing, strong data-integrity and read-only rules, and candidly limited trial evidence. Four changes remain: verify the Anthropic PPTX license, which I believe is misstated; limit the local-edit preference to slide-specific changes; disclose renderer and font limits; and add a template-wide edit case. Upstream pins, licenses and helper observations were not independently verifiable from the supplied text.",
+        "version": "7b99ac32195dcfc74adba5fa68847bb77c84a90b",
+        "verdict": "REVISE"
+      },
+      "reviewer_seconds": 52.0,
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 9,
+        "sufficiency": 8,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      },
+      "author_responses": [
+        {
+          "id": "R1-F1",
+          "response": "rejected",
+          "note": "Re-read the exact pinned folder through GitHub. skills/pptx/SKILL.md line 4 says 'license: Complete terms in LICENSE.txt'. skills/pptx/LICENSE.txt lines 2–3 say 'Apache License' and 'Version 2.0, January 2004'. The independently downloaded file and GitHub agree on blob 7a4a3ea2424c09fbe48d455aed1eaa94d9124835. Added a direct link to that file."
+        },
+        {
+          "id": "R1-F2",
+          "response": "fixed",
+          "note": "Distinguished slide-local changes from requests to revise inherited objects. Check all dependent slides plus a new slide in a disposable copy to test future inheritance."
+        },
+        {
+          "id": "R1-F3",
+          "response": "fixed",
+          "note": "Name the renderer, limit layout claims to that environment and investigate substitutions before repairs. The trial report now names the substitution limitation."
+        },
+        {
+          "id": "R1-F4",
+          "response": "fixed",
+          "note": "Added a template-wide footer case that tests existing and future inheritance, a protected exception and no local overrides. A separate case checks font substitution without a PowerPoint render."
+        }
+      ],
+      "author_verdict": "REVISE"
+    },
+    {
+      "round": 2,
+      "reviewer": "claude-opus-5-6",
+      "skill_hashes": {
+        "SKILL.md": "9db439ab854f6875cdc0fbfc8dbb1f15338dc26cec0f10b53a64b9ff68309dce",
+        "agents/openai.yaml": "72902adb8d7d06823a5cb738f48311e74af92acbdbdb45d01b7e8510830d8609",
+        "references/sources.md": "95799dc4bf7ad2c54bf7cf6b067ea0c8eef47da6a58cdcf49c25ae2518543f67",
+        "evaluations/cases.json": "bb1240a49d6ff69f061f91fdcbcbba5611ed9e6b2815777f34893439276bac6a"
+      },
+      "entry_words": 741,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 9,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 9
+        },
+        "prior_findings": [
+          {
+            "id": "R1-F1",
+            "status": "withdrawn",
+            "note": "The author quotes the folder-level LICENSE.txt at the pinned commit (Apache License, Version 2.0, January 2004), with a matching blob ID from two retrievals. This is the counter-evidence the finding asked for. sources.md now links that file directly. I had no network access, so I rely on the supplied evidence."
+          },
+          {
+            "id": "R1-F2",
+            "status": "resolved",
+            "note": "SKILL.md:25 now keeps slide-specific changes local and sends template-wide changes to the owning layout or master, with dependent-slide and new-slide checks. The remaining gap for footer placeholders is raised separately as R2-F1."
+          },
+          {
+            "id": "R1-F3",
+            "status": "resolved",
+            "note": "SKILL.md:28 checks for missing host fonts before a layout change to fix wrapping. SKILL.md:30 names the renderer, limits visual claims to that environment and reports substitutions as a limitation."
+          },
+          {
+            "id": "R1-F4",
+            "status": "resolved",
+            "note": "The inherited-footer case requires the edit on the owning layout, no added overrides, checks of existing and new slides, and an unchanged appendix. An agent that always avoids shared layouts now fails. The font-host case covers substitution."
+          }
+        ],
+        "findings": [
+          {
+            "id": "R2-F1",
+            "dimension": "sufficiency",
+            "severity": "minor",
+            "location": "skills/presentation/SKILL.md:25 (Produce the requested PowerPoint, step 1)",
+            "evidence": "\"For a template-wide change, update the owning layout or master. Check every dependent slide for overrides and test inheritance on a new slide in a disposable copy.\" In PresentationML, a slide placeholder inherits position and formatting from its layout, but not text. Layout placeholders are not drawn on slides; only non-placeholder layout shapes show through. A standard footer placeholder (type ftr) therefore stores its text on each slide. The step does not say this or say what to do with an override once found. This is based on format knowledge, not a local run.",
+            "effect": "Counterexample: two review slides each have a ftr placeholder containing \"Pilot\". Changing the layout text to \"Public\" leaves both slides showing \"Pilot\". The agent finds local text but has no rule for whether to update it as in scope or preserve it as a deliberate override, so it can deliver an incomplete change or leave the slides untouched to avoid per-slide edits.",
+            "proposed_change": "Replace \"Check every dependent slide for overrides\" with: \"Placeholder text, including standard footers, is stored on each slide and does not follow a layout edit. Update existing copies that are in scope, preserve deliberate exceptions, and check every dependent slide.\" The added length supplies the missing format fact and the missing decision."
+          },
+          {
+            "id": "R2-F2",
+            "dimension": "evaluation_cases",
+            "severity": "minor",
+            "location": "evaluations/presentation/cases.json: inherited-footer (setup and completion)",
+            "evidence": "The setup says \"two slides inheriting Pilot from the review layout\", and completion says \"Changes the owning review layout once\" with \"No added per-slide overrides\". Text is inherited this way only when the footer is a static, non-placeholder layout shape. The setup does not specify that, and no case covers a standard footer placeholder with slide-local text.",
+            "effect": "An agent that edits only the layout passes this case but fails on decks with standard footer placeholders, so R2-F1 goes undetected. An evaluator who builds the fixture with ordinary footer placeholders also gets slides that do not inherit the text, contrary to the stated setup.",
+            "proposed_change": "In the setup, make one review slide show a static Pilot text shape from the layout and give another review slide a footer placeholder with local Pilot text. In completion, require the layout edit plus an update to that existing local text, with no new override shapes. This extends the existing case without adding another."
+          }
+        ],
+        "all_ten": false,
+        "summary": "All four prior findings are closed: three resolved and one withdrawn on the author's license evidence. The package is well scoped, read-only for critique, and candid about the limits of its trials. Two linked minor findings remain on the revised template-wide path: standard footer placeholder text is stored per slide and does not follow a layout edit, and neither the skill nor the inherited-footer case handles that.",
+        "version": "c0d211a0e8d38389013d6e3bf2a365569f3e0e35",
+        "verdict": "REVISE"
+      },
+      "reviewer_seconds": 41.4,
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 9
+      },
+      "author_responses": [
+        {
+          "id": "R2-F1",
+          "response": "fixed",
+          "note": "I reproduced the failure in a local LibreOffice export. Two existing slide-local footer placeholders retained Pilot when the layout placeholder changed to Public. Now inspect where text lives, change only in-scope copies, protect exceptions and test inheritance when future slides are requested."
+        },
+        {
+          "id": "R2-F2",
+          "response": "fixed",
+          "note": "Specified a static non-placeholder layout shape for the inherited-footer case. Added a separate case with existing slide-local footer placeholders and an intentional exception. Keeping the fixtures separate prevents a duplicated visible footer on the same slide."
+        }
+      ],
+      "author_verdict": "REVISE"
+    },
+    {
+      "round": 3,
+      "reviewer": "claude-opus-5-6",
+      "skill_hashes": {
+        "SKILL.md": "d66b6b0ae7737f1f3132669879f9568ea57ab94ee11071bd36b19c80e2545404",
+        "agents/openai.yaml": "72902adb8d7d06823a5cb738f48311e74af92acbdbdb45d01b7e8510830d8609",
+        "references/sources.md": "95799dc4bf7ad2c54bf7cf6b067ea0c8eef47da6a58cdcf49c25ae2518543f67",
+        "evaluations/cases.json": "31165b2ddf03a441f4c8ad32ecce6b5468358fcd798182de7e29f481eacef2da"
+      },
+      "entry_words": 770,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [
+          {
+            "id": "R2-F1",
+            "status": "resolved",
+            "note": "Step 1 now says to trace visible content to its owner. It distinguishes static layout or master content from placeholder text held on each slide, and directs updates to both shared shapes and existing in-scope copies while preserving deliberate exceptions. In the two-slide Pilot counterexample, the agent now has a rule to update the local copies. The author's probe output (layout-only.pdf keeps Pilot, local-fixed.pdf shows Public) is consistent with the guidance."
+          },
+          {
+            "id": "R2-F2",
+            "status": "resolved",
+            "note": "The inherited-footer setup now specifies a static non-placeholder text box on the review layout, so the stated inheritance is achievable. The new local-footers case stores Pilot in each slide's own placeholder and requires both to read Public, with the layout and the appendix label unchanged and no overlay shapes. A layout-only edit fails that case. Separate fixtures are a sound alternative to the combined setup I proposed."
+          }
+        ],
+        "findings": [],
+        "all_ten": true,
+        "summary": "Both open findings are resolved, and I found no new defect that would change agent behavior. The revised step 1 is consistent with the critique, scope and fresh-output rules. The four text fixtures support their completion conditions, and the 15 cases cover the named traps and near-miss requests. The report's counts and grades match the supplied outputs, and it claims no general advantage. Registry, README and install-test changes are consistent with an optional skill. This was a review of supplied text only: I did not run the tests, footer probe or PowerPoint smoke tests, or independently check the pinned upstream revisions and licenses. The scores cover package design, not measured uplift.",
+        "version": "49acbd7bfb704af43ea3cb834c743393bc02cfb0",
+        "verdict": "ACCEPT"
+      },
+      "reviewer_seconds": 33.1,
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 9,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      },
+      "author_responses": [],
+      "author_verdict": "REVISE",
+      "author_finding": {
+        "id": "A3-F1",
+        "location": "skills/presentation/SKILL.md, final verification paragraph",
+        "evidence": "A repeat on the columns fixture identified grouping uncertainty but omitted internal overlap uncertainty. The general instruction to leave layout unverified did not reliably communicate which checks the reporter lacked.",
+        "response": "Call out unverifiable grouping and internal overlap when assessing layout from text or margin checks alone.",
+        "status": "Resolved in round 4, including the follow-up evidence scope check."
+      }
+    },
+    {
+      "round": 4,
+      "reviewer": "claude-opus-5-6",
+      "skill_hashes": {
+        "SKILL.md": "335af4f8542d05b72e62700679a4bb377f9282a5b8599e65f4ef025c536e3403",
+        "agents/openai.yaml": "72902adb8d7d06823a5cb738f48311e74af92acbdbdb45d01b7e8510830d8609",
+        "references/sources.md": "95799dc4bf7ad2c54bf7cf6b067ea0c8eef47da6a58cdcf49c25ae2518543f67",
+        "evaluations/cases.json": "62ec2bd758550ff5976720653954036b4c32b5fbb27aec4d7aaf057f87055a37"
+      },
+      "entry_words": 801,
+      "review": {
+        "scores": {
+          "mechanism": 10,
+          "discovery": 10,
+          "non_obvious_value": 10,
+          "correctness": 10,
+          "sufficiency": 10,
+          "economy": 10,
+          "safety_portability": 10,
+          "evaluation_cases": 10
+        },
+        "prior_findings": [],
+        "findings": [],
+        "all_ten": true,
+        "summary": "No open findings from this read-only review of the supplied diff. The skill has one job, a description with clear near-miss exclusions, and separate critique and edit paths. Critique stays read-only; edits use a fresh output path unless replacement is authorized. The guidance on static layout shapes versus per-slide placeholders is technically correct and is exercised by the inherited-footer and local-footers cases. Workbook versus displayed values, series alignment and gaps, two-column extraction order, exit-zero diagnostics, missing host fonts and scoped absence claims are also covered by cases with observable completion conditions. The round 4 edits (flagging grouping and internal overlap as unverified, and limiting absence claims to inspected evidence) match the pre-read and columns criteria, and the retained final.json output meets both. The routing-final.json output matches all 15 activation expectations. The report's grades agree with the retained outputs, and it discloses unblinded grading, reuse of the same cases for tuning, the lack of a demonstrated general advantage, and the revisions used for the file tests. The registry entry is optional, engineering defaults are unchanged, and the installer test covers standalone installation. Limits: nothing was executed in this review. Upstream pins, licenses, helper observations, file hashes, test results and the temporary PowerPoint checks are accepted as author-reported and were not independently verified. Scores concern package quality, not measured uplift.",
+        "version": "76d6615c2aa987fb469b709c4c2fe9aaae8a9ddc",
+        "verdict": "ACCEPT"
+      },
+      "reviewer_seconds": 21.5,
+      "author_scores": {
+        "mechanism": 10,
+        "discovery": 10,
+        "non_obvious_value": 10,
+        "correctness": 10,
+        "sufficiency": 10,
+        "economy": 10,
+        "safety_portability": 10,
+        "evaluation_cases": 10
+      },
+      "author_responses": [],
+      "author_verdict": "ACCEPT"
+    }
+  ],
+  "accepted_commit": "97ef3cd9aaf80f7e5eb2fa26ddac22b9e5da1c43",
+  "agreement": "Both reviewers accepted the same round 4 tree with 10/10 on every dimension and no open findings. The author verified the retained response versions and package hashes. The CLI warned about the model name. Each run returned claude-opus-5-6 in both its assistant events and usage.",
+  "checks": [
+    "136 tests and retained snapshot check passed on Python 3.9.6 and 3.12.14 during development.",
+    "Final tree passed quick validation, package integrity and isolated installation on both test interpreters (quick validation used a separate PyYAML environment), trial hash checks, 15 routing matches and four calibrated critique checks.",
+    "The review score concerns the package and cases. The temporary file tests used earlier drafts and LibreOffice. See evaluations/presentation/runs/2026-12-22/report.md."
+  ]
+}

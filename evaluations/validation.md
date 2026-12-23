@@ -204,3 +204,7 @@ The [development trials](document-authorship/runs/2026-12-18/report.md) include 
 ## Independent review loops, 2026-12-20
 
 The author and Claude Opus 5.5 agreed on 10/10 across the eight [rubric dimensions](reviews/2026-12-06/rubric.md) after [four adversarial-review rounds](reviews/2026-12-20/adversarial-review.json) and [three resolve-pr-feedback rounds](reviews/2026-12-20/resolve-pr-feedback.json). Each round used the local Claude CLI at high effort with tools disabled, the package, cases, registry entry, rubric and open findings supplied as text. The prompt included the current explicit-invocation frontmatter requirement from the package tests. The scores concern package design and scenario coverage. The scenarios are specifications. No live PR operations or matched comparison were run for these evaluations.
+
+## Presentation 0.1.0 · 2026-12-22
+
+The optional package has [behavior and routing cases](presentation/cases.json). The [development trials](presentation/runs/2026-12-22/report.md) cover a description exercise, a four-request comparison and two PowerPoint smoke tests. Results apply to the recorded revisions only.

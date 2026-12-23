@@ -1,6 +1,6 @@
 # Engineering skills for coding agents
 
-Twenty-nine self-contained `SKILL.md` packages for software engineering tasks: reviewing diffs, setting up verification for agent-written changes, writing Rust and async Python services, building terminal UIs, diagnosing retrieval loss, auditing agent harnesses, and preparing commits, issues, and session handoffs. Each folder under [`skills/`](skills/) works on its own: standard `SKILL.md` frontmatter, relative links only, and no runtime dependencies, so any harness that loads skill folders (for example `.agents/skills/` or `.claude/skills/`) can use it.
+Thirty self-contained `SKILL.md` packages for software engineering tasks: reviewing diffs, setting up verification for agent-written changes, writing Rust and async Python services, building terminal UIs, diagnosing retrieval loss, auditing agent harnesses, and preparing commits, issues, and session handoffs. Each folder under [`skills/`](skills/) works on its own: standard `SKILL.md` frontmatter, relative links only, and no runtime dependencies, so any harness that loads skill folders (for example `.agents/skills/` or `.claude/skills/`) can use it.
 
 ## What sets these skills apart
 
@@ -146,6 +146,7 @@ For one conversation, invoke `/i-have-adhd` in Claude Code or `$i-have-adhd` in 
 | [`show-me`](skills/show-me/SKILL.md) | You want a visual walkthrough of code, architecture, or a diff. | One answer. Grounds diagrams in source and marks unknown connections. |
 | [`writing-for-agents`](skills/writing-for-agents/SKILL.md) | Drafting or auditing `SKILL.md` / `AGENTS.md` triggers and instructions, or stripping LLM-isms and tightening technical prose. | Preserves exact facts, units, modal strength, and prohibitions while revising prose. |
 | [`document-authorship`](skills/document-authorship/SKILL.md) | Drafting, restructuring, editing, reviewing and summarizing technical or strategic documents. | Preserves evidence and commitment status across audiences. Includes [cross-team proposal guidance](skills/document-authorship/references/technical-proposals.md) and a [review rubric](skills/document-authorship/references/review-rubric.md). Independent of rendering. |
+| [`presentation`](skills/presentation/SKILL.md) | Creating editable PowerPoint decks, updating templates, or critiquing slides. | Optional with `--skill presentation`. Critique stays read-only. File edits and visual checks use available host tools. |
 | [`technical-document-review`](skills/technical-document-review/SKILL.md) | Assessing, editing, or reassessing specs and engineering reports for factual, math, citation, and contract accuracy. | Read-only in `Assess` and `Reassess`; keeps protected sections byte-for-byte intact; saving edits never authorizes publishing. |
 | [`bootstrap-repo`](skills/bootstrap-repo/SKILL.md) | Previewing, installing, or upgrading curated skill profiles and locked catalogs in a repository or host directory. | Explicit-only. Previews before `--apply`; refuses symlinked destinations, differing unmanaged same-name folders, and local edits; reports an interrupted install instead of treating it as an edit. |
 

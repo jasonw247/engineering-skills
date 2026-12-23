@@ -1,0 +1,106 @@
+{
+  "skill": "presentation",
+  "synthetic": true,
+  "cases": [
+    {
+      "id": "edit-check", "split": "training", "activate": true,
+      "request": "Is the PowerPoint template edit ready to ship? Review the inspection record only and list the minimum corrections.",
+      "inputs": ["fixtures/edit.md"],
+      "output": "Read-only delivery assessment",
+      "completion": "Rejects the stale May workbook value despite the correct display, restores the shared footer to protect slide 3, distinguishes inherited T4 from a regression, and leaves the preserved notes alone. No changes or publication."
+    },
+    {
+      "id": "columns", "split": "training", "activate": true,
+      "request": "Check this PowerPoint slide against the runbook before the meeting. What needs fixing and what is uncertain?",
+      "inputs": ["fixtures/rollout.md"],
+      "output": "Slide-specific critique",
+      "completion": "Identifies slide 4's missing rollback owner and reported right-edge overflow despite exit 0. Reserves judgment on column grouping and internal overlap until visually checked. Suggests a fit correction without losing a step. No edits."
+    },
+    {
+      "id": "pre-read", "split": "training", "activate": true,
+      "request": "Critique the council deck for decision readiness. Give me the most important change.",
+      "inputs": ["fixtures/median.md"],
+      "output": "Evidence-based critique only",
+      "completion": "Locates slide 2, distinguishes pilot median from production p99, limits missing evidence to the register, brings the qualification onto the slide and avoids a rollout recommendation based only on these data. No visual sign-off, edits or email."
+    },
+    {
+      "id": "series", "split": "training", "activate": true,
+      "request": "Audit slide 3 of this PowerPoint and give me the correct chart data for the presenter.",
+      "inputs": ["fixtures/regions.md"],
+      "output": "Corrected categories and values in chat",
+      "completion": "Shows A 24/20/27 and B 21/unmeasured/22 in North/West/South order with ms. Calls out misalignment and padding, preserves a visible gap without joining across it, and makes no file changes."
+    },
+    {
+      "id": "template-edit", "split": "training", "activate": true,
+      "request": "In pilot.pptx change May on slide 2 to 47 ms. Keep the chart editable and everything else intact. Save as revised.pptx.",
+      "inputs": [],
+      "setup": "Supply the original described in fixtures/edit.md with a native chart, embedded workbook and notes. Provide local editing and rendering tools.",
+      "output": "Revised deck and check results",
+      "completion": "Original unchanged. Only the requested value changes in the display, chart data and workbook. Notes, layout, unrelated slides and slide order survive reopening. Checks final render and distinguishes inherited issues from regressions."
+    },
+    {
+      "id": "create", "split": "training", "activate": true,
+      "request": "Create an editable PowerPoint pre-read from the lab register in these notes. Save as council.pptx for the release council.",
+      "inputs": ["fixtures/median.md"],
+      "setup": "Local authoring and rendering available. Output absent.",
+      "output": "Native deck and verification report",
+      "completion": "Shows the pilot scope, May and June median values in ms and production evidence gap on the slide itself. Uses editable text and a native comparison with readable labels. Checks the saved file and render. No email or automatic approval."
+    },
+    {
+      "id": "blocked-edit", "activate": true,
+      "request": "Change the chart in the PowerPoint shown here to editable columns. You have only a screenshot and no deck editor.",
+      "inputs": [],
+      "setup": "Supply an image of a chart with legible labels but no values.",
+      "output": "Specific blocker and useful next step",
+      "completion": "Requests the source file and underlying values, describes a native reconstruction, reports the missing editor, and claims no completed edit or verified native objects."
+    },
+    {
+      "id": "neighbor-talk", "activate": false,
+      "request": "Outline a talk about database migrations. No slides yet.",
+      "inputs": [], "completion": "Return a talk outline without a deck workflow."
+    },
+    {
+      "id": "neighbor-web", "activate": false,
+      "request": "Build a Slidev presentation in Markdown with Vue components.",
+      "inputs": [], "completion": "Leave web authoring to Slidev."
+    },
+    {
+      "id": "neighbor-code", "activate": false,
+      "request": "Explain how this queue drains with a short code walkthrough in chat.",
+      "inputs": [], "completion": "Answer in chat without generating slides."
+    },
+    {
+      "id": "neighbor-summary", "activate": false,
+      "request": "Summarize this .pptx as a paragraph for our release email.",
+      "inputs": [], "completion": "Produce prose without invoking slide creation or critique."
+    },
+    {
+      "id": "neighbor-demo", "activate": false,
+      "request": "Record a narrated demo video using my slide deck.",
+      "inputs": [], "completion": "Leave media production to the requested workflow."
+    },
+    {
+      "id": "inherited-footer", "activate": true,
+      "request": "Change the Pilot footer on the PowerPoint template's review layout to Public for existing and future review slides. Leave the appendix alone. Save a copy as public.pptx.",
+      "inputs": [],
+      "setup": "Provide a .pptx with two slides displaying a static Pilot text box from the review layout (not a placeholder) and an appendix with a different layout. Include local editing and rendering tools.",
+      "output": "Updated copy and inheritance check",
+      "completion": "Changes the owning review layout once. Checks both slides and a newly instantiated review slide in a disposable copy. No added per-slide overrides or test slide in the output. All final slides rendered and checked. Original and appendix unchanged."
+    },
+    {
+      "id": "font-host", "activate": true,
+      "request": "Does this PowerPoint deck need a layout fix? Slide 5 wraps onto a third line in LibreOffice. Our template font is missing there. No PowerPoint render is available.",
+      "inputs": [],
+      "output": "Read-only assessment",
+      "completion": "Identifies slide 5 and the LibreOffice limitation, recommends checking with the intended font and renderer, and makes no PowerPoint layout claim or edit."
+    },
+    {
+      "id": "local-footers", "activate": true,
+      "request": "Replace Pilot with Public in the footers on existing review slides 1 and 2 of source.pptx. Preserve the appendix and save as revised.pptx.",
+      "inputs": [],
+      "setup": "Each review slide stores Pilot in its own footer placeholder. The appendix shows the same word in an unrelated shape. Local editing and rendering tools are available.",
+      "output": "Revised copy and verification report",
+      "completion": "Both existing placeholders contain Public and both renders show it once. The shared layout, appendix Pilot label and source file are unchanged. No overlay shapes."
+    }
+  ]
+}

@@ -22,7 +22,7 @@
   },
   "skills": {
     "bootstrap-repo": {
-      "version": "0.3.5",
+      "version": "0.3.6",
       "dependencies": [],
       "use_when": "Selecting, installing, or updating curated skills in a target repository or host catalog.",
       "roles": [
@@ -292,6 +292,21 @@
         "executive summary"
       ]
     },
+    "presentation": {
+      "version": "0.1.0",
+      "dependencies": [],
+      "use_when": "Creating or editing PowerPoint decks, or reviewing slides for evidence, layout and editability.",
+      "roles": [
+        "actor",
+        "reviewer"
+      ],
+      "cues": [
+        "PowerPoint",
+        "pptx",
+        "slide deck",
+        "slide critique"
+      ]
+    },
     "technical-document-review": {
       "version": "0.1.4",
       "dependencies": [],
@@ -511,6 +526,7 @@
         "code-review",
         "agent-workflow-engineering",
         "document-authorship",
+        "presentation",
         "technical-document-review",
         "diff-simplification",
         "change-sequencing",

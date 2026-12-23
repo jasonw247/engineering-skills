@@ -80,3 +80,5 @@ Update this record and bump `registry.json` package versions whenever a skill's 
 - **2026-12-12 (`code-review` 0.1.12):** Restores the published 0.1.10 review and probe guidance after the local 0.1.11 trial. Reviews name each criterion, group only shared status and evidence, trace side effects, and limit execution claims to what the run could reveal. The pending `bootstrap-repo` registry stays at 0.3.3 before 0.3.4.
 
 - **2026-12-18 (document authorship)** Added the locally written `document-authorship` 0.1.0 as an optional engineering skill. The [source notes](skills/document-authorship/references/sources.md) distinguish standards, research and editorial conventions. The registry update brings `bootstrap-repo` to 0.3.5.
+
+- **2026-12-22 (presentation)** Added the locally written `presentation` 0.1.0 as an optional engineering skill in `bootstrap-repo` 0.3.6. The [source notes](skills/presentation/references/sources.md) pin the approaches considered and describe the helper tests. Slidev and HVE remain separate upstream choices.
