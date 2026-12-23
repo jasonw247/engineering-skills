@@ -48,6 +48,19 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(list(self.target.iterdir()), [])
         self.assertIn("tdd", report["optional_not_selected"])
 
+    def test_presentation_is_optional_and_installs_standalone(self):
+        preview = self.run_bootstrap("--profile", "engineering")
+        self.assertIn("presentation", preview["optional_not_selected"])
+        report = self.run_bootstrap("--skill", "presentation", "--apply")
+        self.assertTrue(report["verified"])
+        catalog = self.target / ".agents"
+        skills = json.loads((catalog / "skills.lock.json").read_text())["skills"]
+        self.assertEqual(set(skills), {"presentation"})
+        self.assertEqual(skills["presentation"]["roles"], ["actor", "reviewer"])
+        self.assertTrue((catalog / "skills/presentation/references/sources.md").is_file())
+        repeat = self.run_bootstrap("--skill", "presentation")
+        self.assertTrue(all(action["action"] == "unchanged" for action in repeat["actions"]))
+
     def test_review_loops_are_optional_and_independently_installable(self):
         preview = self.run_bootstrap("--profile", "engineering")
         for name in ("adversarial-review", "resolve-pr-feedback"):
