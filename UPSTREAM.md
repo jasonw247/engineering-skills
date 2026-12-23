@@ -82,3 +82,5 @@ Update this record and bump `registry.json` package versions whenever a skill's 
 - **2026-12-18 (document authorship)** Added the locally written `document-authorship` 0.1.0 as an optional engineering skill. The [source notes](skills/document-authorship/references/sources.md) distinguish standards, research and editorial conventions. The registry update brings `bootstrap-repo` to 0.3.5.
 
 - **2026-12-22 (presentation)** Added the locally written `presentation` 0.1.0 as an optional engineering skill in `bootstrap-repo` 0.3.6. The [source notes](skills/presentation/references/sources.md) pin the approaches considered and describe the helper tests. Slidev and HVE remain separate upstream choices.
+
+- **2026-12-23 (presentation)** Added local guides to story, design and PowerPoint production in `presentation` 0.2.0. The [source notes](skills/presentation/references/sources.md) record the practices selected from eight pinned sources and the limits of the validator probes. The registry update brings `bootstrap-repo` to 0.3.7. No profile or dependency changed.

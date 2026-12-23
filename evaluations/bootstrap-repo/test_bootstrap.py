@@ -57,7 +57,10 @@ class BootstrapTests(unittest.TestCase):
         skills = json.loads((catalog / "skills.lock.json").read_text())["skills"]
         self.assertEqual(set(skills), {"presentation"})
         self.assertEqual(skills["presentation"]["roles"], ["actor", "reviewer"])
-        self.assertTrue((catalog / "skills/presentation/references/sources.md").is_file())
+        references = catalog / "skills/presentation/references"
+        for guide in ("sources", "storytelling", "design", "powerpoint"):
+            with self.subTest(guide=guide):
+                self.assertTrue((references / f"{guide}.md").is_file())
         repeat = self.run_bootstrap("--skill", "presentation")
         self.assertTrue(all(action["action"] == "unchanged" for action in repeat["actions"]))
 

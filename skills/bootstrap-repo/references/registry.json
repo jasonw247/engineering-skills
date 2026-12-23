@@ -22,7 +22,7 @@
   },
   "skills": {
     "bootstrap-repo": {
-      "version": "0.3.6",
+      "version": "0.3.7",
       "dependencies": [],
       "use_when": "Selecting, installing, or updating curated skills in a target repository or host catalog.",
       "roles": [
@@ -293,7 +293,7 @@
       ]
     },
     "presentation": {
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": [],
       "use_when": "Creating or editing PowerPoint decks, or reviewing slides for evidence, layout and editability.",
       "roles": [
