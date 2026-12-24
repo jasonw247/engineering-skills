@@ -208,3 +208,7 @@ The author and Claude Opus 5.5 agreed on 10/10 across the eight [rubric dimensio
 ## Presentation 0.1.0 · 2026-12-22
 
 The optional package has [behavior and routing cases](presentation/cases.json). The [development trials](presentation/runs/2026-12-22/report.md) cover a description exercise, a four-request comparison and two PowerPoint smoke tests. Results apply to the recorded revisions only.
+
+## Presentation 0.2.0 · 2026-12-23
+
+Eight new [scenario specifications](presentation/cases.json) cover chart isolation and diagnostics, pacing, visual comparison, reusable layouts, template edits, external data and decision criteria. The [comparison protocol](presentation/comparison.md) separates first renders from complete production workflows. The [first-render trial](presentation/runs/2026-12-23/report.md) used preloaded guidance and informed revisions to theme binding, density and approval criteria. The earlier scores and routing results cover 0.1.0 only.
