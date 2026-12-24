@@ -32,3 +32,7 @@ This is locally authored guidance, written on 2026-11-17 from the sources below.
 | [Luo et al., flaky test study](https://huang.isis.vanderbilt.edu/cs8395/paper/flakytest.pdf), [Fowler, non-determinism in tests](https://martinfowler.com/articles/nonDeterminism.html) | Most flaky tests are flaky from creation; async waits and sleeps are the largest cause; a quarter of fixes change the code under test, and most of those fix a bug; quarantine with limits. | Measured (201 fix commits); quarantine policy is practice. |
 | [ImpossibleBench](https://arxiv.org/html/2510.20270v1) | Agents modify or special-case writable tests; read-only tests block modification. | Measured. |
 | [Anthropic, effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents), [building a C compiler with agents](https://www.anthropic.com/engineering/building-c-compiler) | End-to-end drivers, structured feature lists, session-start smoke checks, compact output with logs in files, a deterministic fast sample. | Case studies. |
+
+## Addy Osmani’s agent-skills · 2026-12-24
+
+[constraint-driven-development](https://github.com/addyosmani/agent-skills/blob/702dac3bb2282d8c88c003acb15070e21331cd08/skills/constraint-driven-development/SKILL.md) informed the comparison of changed checks. Kept reviewer signals without the policy file or pattern guard. Written locally from the pinned MIT source. No actor trial of this revision.

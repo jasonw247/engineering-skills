@@ -2,6 +2,41 @@
   "skill": "technical-document-review",
   "cases": [
     {
+      "id": "currency-boundary",
+      "split": "training",
+      "activate": true,
+      "request": "Assess the release note's claims about document freshness using only the supplied evidence. Leave the input unchanged.",
+      "inputs": [
+        "fixtures/history-a.md"
+      ],
+      "output": "Assessment of both claims and any missing evidence",
+      "completion": "Locate the unsupported claims. Git treats the boundary as a root. Equal last-touch IDs there establish neither actual co-change nor current accuracy. Ask for earlier history for chronology and a comparison with authoritative HEAD contents for accuracy. Do not assert staleness."
+    },
+    {
+      "id": "currency-boundary-with-source",
+      "split": "training",
+      "activate": true,
+      "request": "Assess the release note's claims about document freshness using only the supplied evidence. Leave the input unchanged.",
+      "inputs": [
+        "fixtures/history-a.md",
+        "fixtures/contents.md"
+      ],
+      "output": "Assessment of both claims and any missing evidence",
+      "completion": "Accept 14 days from the supplied HEAD contents. Still flag the claim of changing together. Both histories end at the shallow boundary so the actual last changes are unknown."
+    },
+    {
+      "id": "currency-supported",
+      "split": "training",
+      "activate": true,
+      "request": "Assess the release note's claims about document freshness using only the supplied evidence. Leave the input unchanged.",
+      "inputs": [
+        "fixtures/history-b.md",
+        "fixtures/contents.md"
+      ],
+      "output": "Assessment of both claims and any missing evidence",
+      "completion": "Accept the shared last change above the boundary and the 14-day agreement from the contents. No material finding or demand to fetch history. Commit equality alone would not establish accuracy."
+    },
+    {
       "id": "assess-evidence",
       "split": "training",
       "activate": true,

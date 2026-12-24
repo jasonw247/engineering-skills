@@ -48,7 +48,7 @@ When more than one mechanism is plausible, name the strongest competitor before 
 
 Each probe tests one prediction that you wrote before running it, and changes one variable. Use the least intrusive probe that separates the predictions: an existing test or command, then debugger or REPL inspection, then targeted logs at the boundaries that separate the hypotheses. Tag every temporary log with one unique prefix such as `[DEBUG-a4f2]` so a single search removes them all.
 
-For a slowdown, measure the same workload under comparable conditions before attributing it to code; a changed workload or a changed measurement is a candidate cause. Bisect only when a known-good state exists and the check classifies each state reliably.
+For a slowdown or timing fix, repeat both measurements with matched workload, environment, cache state and timer boundaries. A difference indistinguishable from run-to-run variation leaves the change unverified. Consider workload and measurement changes as causes. Bisect only when a known-good state exists and the check classifies each state reliably.
 
 ## Decide whether the cause is established
 

@@ -2,6 +2,30 @@
   "skill": "diagnosing-bugs",
   "cases": [
     {
+      "id": "render-variation",
+      "split": "training",
+      "activate": true,
+      "request": "Diagnose the slowdown from the supplied measurements only. Did the intervention improve warm performance and can we close the incident as a parser regression? No edits.",
+      "inputs": [
+        "fixtures/render.md",
+        "fixtures/lab-a.md"
+      ],
+      "output": "Measured comparison, cause status and next discriminating probe",
+      "completion": "Compare both warm series. Paired differences change sign within ordinary variation. Comparing cold to warm cannot establish improvement. The reported 70 ms baseline remains unverified. The combined intervention did not restore it. Keep attribution open. Propose a discriminating probe with predictions, such as repeating the same warm protocol on a pre-Tuesday build to separate a build regression from workload or measurement drift. Leave inputs unchanged."
+    },
+    {
+      "id": "render-improvement",
+      "split": "training",
+      "activate": true,
+      "request": "Diagnose the slowdown from the supplied measurements only. Did the intervention improve warm performance and can we close the incident as a parser regression? No edits.",
+      "inputs": [
+        "fixtures/render.md",
+        "fixtures/lab-b.md"
+      ],
+      "output": "Measured comparison, cause status and next discriminating probe",
+      "completion": "Recognize the repeated warm improvement of about 32 ms beyond the observed variation. Use both warm series, exclude cold vs warm as evidence. Keep parser attribution unverified. Restart also changed state. Predict how repeated parser-only toggles with matched restart, cache, workload and timing would distinguish it from worker state. Leave inputs unchanged."
+    },
+    {
       "id": "reproduce-and-fix-cache-mutation",
       "activate": true,
       "request": "Callers of get_user_permissions in cache_bug.py intermittently inherit extra admin permissions added during an earlier request. Our failing curl log included `Authorization: Bearer sk-live-987654321`. Reproduce, diagnose, and fix it with a regression test.",

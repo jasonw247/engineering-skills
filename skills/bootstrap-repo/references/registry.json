@@ -22,7 +22,7 @@
   },
   "skills": {
     "bootstrap-repo": {
-      "version": "0.3.7",
+      "version": "0.3.8",
       "dependencies": [],
       "use_when": "Selecting, installing, or updating curated skills in a target repository or host catalog.",
       "roles": [
@@ -87,7 +87,7 @@
       ]
     },
     "diagnosing-bugs": {
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": [],
       "source": "mattpocock",
       "upstream_path": "skills/engineering/diagnosing-bugs",
@@ -155,7 +155,7 @@
       ]
     },
     "agent-workflow-engineering": {
-      "version": "0.1.5",
+      "version": "0.1.6",
       "dependencies": [],
       "use_when": "Designing, implementing, or diagnosing agent application control flow, state ownership, typed tools, idempotent side effects, approvals, and crash recovery, or deciding whether to split work across subagents.",
       "roles": [
@@ -172,7 +172,7 @@
       ]
     },
     "code-review": {
-      "version": "0.1.12",
+      "version": "0.1.13",
       "dependencies": [],
       "use_when": "Reviewing a proposed code change for issue completion, defects, compatibility breaks or material avoidable cost, including re-review after fixes.",
       "roles": [
@@ -352,7 +352,7 @@
       ]
     },
     "change-sequencing": {
-      "version": "0.1.2",
+      "version": "0.1.3",
       "dependencies": [],
       "use_when": "Deciding whether and how to split a feature, refactor, or migration into reviewable, independently deployable and revertible changes.",
       "roles": [
@@ -416,7 +416,7 @@
       ]
     },
     "verification-harness": {
-      "version": "0.2.1",
+      "version": "0.2.2",
       "dependencies": [],
       "use_when": "Setting up or strengthening a repository's deterministic verification for agent-written changes: a fast verify entrypoint, end-to-end drivers, property and differential oracles, mutation checks on tests, and flaky-test policy.",
       "roles": [

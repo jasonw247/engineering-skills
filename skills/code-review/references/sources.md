@@ -10,6 +10,10 @@ On 2026-11-10, the verification-evidence section of the finding criteria was wri
 
 On 2026-12-10, a user-supplied staged review recipe informed explicit requirement-to-evidence accounting, stacked-change provenance, and an optional assess-then-improve reference. The reference preserves existing edit authorization and keeps optional pruning nonblocking; it adds no mandatory human gate, reviewer agent, line-count target, or host stage. The recipe is a local design input, not effectiveness evidence. No thermonuclear-review text or file-size blockers were imported.
 
+## Addy Osmani’s agent-skills · 2026-12-24
+
+[constraint-driven-development](https://github.com/addyosmani/agent-skills/blob/702dac3bb2282d8c88c003acb15070e21331cd08/skills/constraint-driven-development/SKILL.md) and [code-review-and-quality](https://github.com/addyosmani/agent-skills/blob/702dac3bb2282d8c88c003acb15070e21331cd08/skills/code-review-and-quality/SKILL.md) informed the checks for lost protection and mismatched probes. Retained the local finding threshold and working-tree reviews. No diff scanner or clean-tree requirement. Written locally from the pinned MIT source. No actor trial of this revision.
+
 ## Limits
 
 No SDK or product version claims have been freshly verified for this package. Check installed behavior or current primary documentation before using version-sensitive APIs. Behavioral acceptance fixtures and results live outside the deployable skill; synthetic trials do not establish production readiness or improvement over an unassisted baseline.
