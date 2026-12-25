@@ -14,3 +14,5 @@ This package is adapted from `mattpocock/skills` (`skills/engineering/diagnosing
 
 - The upstream project records its own comparisons of that skill against a skill-free baseline on service-incident cases (`evals/rca-real-world` at the same revision). Those results concern incident telemetry, a different task from code-level debugging. They were not reproduced here and are not evidence about this package.
 - See `evaluations/validation.md` and `evaluations/diagnosing-bugs` in the source repository for this package's cases and recorded trials.
+
+On 2026-12-24 we adapted [100x guidance on matching before and after runs](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/48e37690f28e5705def3f4b787430ba2af3c42c3/lib/proof.mjs#L279-L302) in local wording (MIT).
