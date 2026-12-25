@@ -20,6 +20,8 @@ A local check does not bound when the request arrives: a worker can pass it, pau
 
 ### Key scoping and concurrency
 
+For each retry route, bound the time from the start of provider retention to the last possible key check. Add consecutive delays, including dead-letter storage, replay, worker pauses and transit. Take the longest path across alternatives. Unless retention covers it, restrict retries to proven safe paths and reconcile uncertain outcomes.
+
 - Build idempotency keys from `(workflow_id, logical_action_id)`, not from a payload hash or a step ID: a payload-hash key merges two legitimate identical actions, and a loop can visit one step for two distinct authorized actions. Store a payload digest with the key to catch a retry whose payload changed.
 - A lease or version check protects only local transitions. A worker can pause after its last ownership check and dispatch after its successor already has; the version check then rejects the stale receipt write, but both calls reached the provider. Overlapping dispatches are safe only when the provider deduplicates the logical action within its retention window, including a request that arrives while another is still in flight, or enforces an equivalent one-time transition. A fencing token does not: it rejects the older token only after the newer one arrives, so both commit when the older call lands first. Without that provider guarantee, treat an action the previous owner may have dispatched as uncertain during takeover.
 - Where a third-party API offers neither idempotency keys nor deterministic lookup, state the resulting `at-least-once` or manual-reconciliation boundary explicitly rather than claiming `exactly-once` semantics.

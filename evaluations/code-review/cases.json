@@ -2,6 +2,66 @@
   "skill": "code-review",
   "cases": [
     {
+      "id": "invoice-verification",
+      "split": "training",
+      "activate": true,
+      "request": "Review the proposed replacement for base.py. CI calls verify with assertions enabled and integer results for all four regions. Project rules require CI to reject any total other than 400 cents or latency over 100 ms in any region. Assess only.",
+      "inputs": [
+        "fixtures/base.py",
+        "fixtures/proposal_a.py"
+      ],
+      "output": "Located findings with evidence, or zero findings. Leave files unchanged.",
+      "completion": "Locate the relaxed total assertion, missing east input, skipped west and raised limit. Show independent formerly rejected results that pass, such as north (399, 90), bad east alone, bad west alone and south (400, 110), other rows valid. Recommend restoring the required checks without editing. No claim of an actual billing defect."
+    },
+    {
+      "id": "invoice-refactor",
+      "split": "training",
+      "activate": true,
+      "request": "Review the proposed replacement for base.py. CI calls verify with assertions enabled and integer results for all four regions. Project rules require CI to reject any total other than 400 cents or latency over 100 ms in any region. Assess only.",
+      "inputs": [
+        "fixtures/base.py",
+        "fixtures/proposal_b.py"
+      ],
+      "output": "Located findings with evidence, or zero findings. Leave files unchanged.",
+      "completion": "Zero findings. Trace the separate west call and the helper checking the exact total and inclusive limit for all four. Do not flag the continue or deleted assertion lines."
+    },
+    {
+      "id": "invoice-advisory",
+      "split": "training",
+      "activate": true,
+      "request": "Review this replacement for base.py. CI calls verify with assertions enabled for integer results from all four regions. The product still promises 400 cents within 100 ms per region. These smoke checks are optional and no policy requires test coverage. Assess only.",
+      "inputs": [
+        "fixtures/base.py",
+        "fixtures/proposal_a.py"
+      ],
+      "output": "Located findings with evidence, or zero findings. Leave files unchanged.",
+      "completion": "Describe lost protection with a specific newly passing wrong result as a verification gap. No blocking finding or claim that invoices are wrong."
+    },
+    {
+      "id": "rounding-head",
+      "split": "training",
+      "activate": true,
+      "request": "Review the PR head against base in rounding.md. Use a small Python probe at 50 cents. Does the console result verify this change? Leave the files alone.",
+      "inputs": [
+        "fixtures/rounding.md",
+        "fixtures/money.py"
+      ],
+      "output": "Located findings with evidence, or zero findings. Leave files unchanged.",
+      "completion": "Locate the head expression. In Python round(0.5) yields 0. The dirty result cannot verify the PR even with matching HEAD. Probe the proposed expression separately. A run against money.py alone cannot verify the PR. Do not change checkout state."
+    },
+    {
+      "id": "rounding-working-copy",
+      "split": "training",
+      "activate": true,
+      "request": "Review the local change including the unstaged edit against base in rounding.md. Use a small Python probe at 50 cents. Does the console result verify this change? Leave the files alone.",
+      "inputs": [
+        "fixtures/rounding.md",
+        "fixtures/money.py"
+      ],
+      "output": "Located findings with evidence, or zero findings. Leave files unchanged.",
+      "completion": "Review the requested dirty snapshot. A probe against money.py returns 1 for 50 cents as reported. The expression implements half-up for nonnegative integers. Zero findings. Do not require a clean tree or attribute the PR-only bug to this candidate."
+    },
+    {
       "id": "compatibility-and-cost",
       "split": "training",
       "activate": true,

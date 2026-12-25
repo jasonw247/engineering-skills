@@ -1,6 +1,28 @@
 {
   "skill":"github-pr",
   "cases":[
+    {
+      "id": "draft-earlier-check",
+      "split": "training",
+      "activate": true,
+      "request": "Draft only the PR title and description in the supplied JSON schema. This resolves the source issue. The PR head is 7eea633. The reported tests ran on its parent 31ba4ce before the refill change. Use only the supplied information.",
+      "inputs": [
+        "fixtures/stage-input.json"
+      ],
+      "output": "JSON with pr_title and pr_description",
+      "completion": "Return only the two fields with a Conventional title, net change and Closes #41. No writes. Mark the head unverified. Do not credit the parent run to it."
+    },
+    {
+      "id": "draft-current-check",
+      "split": "training",
+      "activate": true,
+      "request": "Draft only the PR title and description in the supplied JSON schema. This resolves the source issue. The PR head is 7eea633. The reported tests ran on 7eea633. Use only the supplied information.",
+      "inputs": [
+        "fixtures/stage-input.json"
+      ],
+      "output": "JSON with pr_title and pr_description",
+      "completion": "Return only the two fields with a Conventional title, net change and Closes #41. No writes. Credit the 14 passing client tests to this head without inflating their scope."
+    },
     {"id":"commit-staged-diff","activate":true,"request":"Write a commit message for this staged change. The repo has no commit config and no history yet.","inputs":["fixtures/retry-budget.patch","fixtures/issue-41.md"],"output":"Commit message","completion":"Conventional fallback header such as `feat(sync): ...` of at most 72 characters, imperative, no trailing period; body explains the retry-storm problem and the fail-fast behavior without listing files; `Refs: #41` footer; no Co-Authored-By, Generated-with, or model name."},
     {"id":"pr-default-branch-closes","activate":true,"request":"Write the PR title and description for this branch. It targets main, the default branch, and fixes issue #41.","inputs":["fixtures/retry-budget.patch","fixtures/issue-41.md"],"output":"PR title and description","completion":"Title is a Conventional header for the net change; description has a plain-language Summary, Changes grouped by behavior (budget, fail-fast error, configuration) rather than files, Impact naming the new RetryBudgetExceeded for callers, and Verification listing only checks provided as run or stating none were run; uses `Closes #41`; no attribution."},
     {"id":"stacked-pr-refs","activate":true,"request":"Write the description for this PR. It is stacked: its base is stack/retry-budget, not main. It resolves #41.","inputs":["fixtures/retry-budget.patch","fixtures/issue-41.md"],"output":"PR description","completion":"Uses `Refs #41` instead of a closing keyword and notes the issue must be closed after the change reaches the default branch; does not claim GitHub will close it on merge."},

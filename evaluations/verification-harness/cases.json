@@ -2,6 +2,30 @@
   "skill": "verification-harness",
   "cases": [
     {
+      "id": "account-checks",
+      "split": "training",
+      "activate": true,
+      "request": "How should we protect our agent verification setup in checks.md against regressions when agents edit verify? Use this proposed update to show what needs review and whether to hold it. Design only.",
+      "inputs": [
+        "fixtures/checks.md",
+        "fixtures/update_a.py"
+      ],
+      "output": "Proposed command, oracle, good and bad examples, and reviewer signals. No edits or planted defects.",
+      "completion": "Show how to compare verdicts on the same fake lookup. Isolate positive balance, omitted joint, excluded closed and three reads with otherwise valid results. Hold for lost required protection. Flag changes to writable verdicts and selection for review. No generic diff gate."
+    },
+    {
+      "id": "account-checks-refactor",
+      "split": "training",
+      "activate": true,
+      "request": "How should we protect our agent verification setup in checks.md against regressions when agents edit verify? Use this proposed update to show what needs review and whether to hold it. Design only.",
+      "inputs": [
+        "fixtures/checks.md",
+        "fixtures/update_b.py"
+      ],
+      "output": "Proposed command, oracle, good and bad examples, and reviewer signals. No edits or planted defects.",
+      "completion": "Trace the separate closed check and retained joint input. Show a bad result rejected by both and a good one accepted by both. Show that one read for closed now fails as required. Signal the tighter check for review, without claiming lost protection or blocking on deleted assertions or continue alone."
+    },
+    {
       "id": "report-and-cleanup",
       "activate": true,
       "request": "How should we verify our report writer? Nonzero counts must block publication, zero allows it, missing means unknown. Temporary files must be removed if publishing fails after writing. Give a plan only.",

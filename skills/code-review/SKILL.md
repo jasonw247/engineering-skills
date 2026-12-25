@@ -26,13 +26,15 @@ Follow concrete inputs and failure paths through the change, focusing on:
 - Untrusted input crossing an authentication, authorization, path, query, or deserialization boundary with a concrete failure or exploit path.
 - Material runtime or memory regressions under realistic workloads, or duplicated logic, dead shims, and unnecessary indirection that a specific behavior-preserving simplification removes.
 
-Read [finding criteria](references/finding-criteria.md) when a category threshold or what a cited test establishes is uncertain. When practical within the authorized workspace, reproduce a suspected bug with a small isolated calculation or scratch check, separating observed results from inferred consequences. Do not install dependencies, run expensive suites, mutate external systems, or execute destructive tests without explicit scope and authorization.
+Read [finding criteria](references/finding-criteria.md) when checks change, a finding threshold is unclear, or you doubt what a cited test establishes.
+
+Before probing or crediting a run, match the tested revision and any uncommitted changes to the final candidate the user requested. If they differ or the match is uncertain, report the gap and trace the candidate or probe an isolated matching copy without disturbing the checkout. Reproduce suspected bugs with small scratch checks where practical and authorized. Separate observations from inferences. Do not install dependencies, run expensive suites, mutate external systems, or execute destructive tests without explicit scope and authorization.
 
 ## Watch for common review mistakes
 
 - Before reporting two bugs along one execution path, check whether an earlier defect makes the downstream branch unreachable today, and re-evaluate downstream branches once the upstream bug is fixed.
 - Distinguish pre-existing technical debt or runtime cost from regressions introduced or worsened by the patch. Report pre-existing problems only when they fall within the requested scope or materially affect the change, and label their origin accurately.
-- Verify that cited test runs ran against the final candidate without a filter that skipped affected suites, and check whether author-written tests share the implementation's blind spot. Distinguish supplied assertions, inspection, observed results, and inference. Claim a run verified an outcome only if the inputs and observations would have exposed the relevant violation.
+- Check for filters that skipped affected suites and for author-written tests that share the implementation's blind spot. Distinguish supplied assertions, inspection, observed results, and inference. Claim a run verified an outcome only if the inputs and observations would have exposed the relevant violation.
 - One caller, one implementation, function length, or an unenabled lint rule is not a defect on its own; demonstrate a broken contract or a concrete behavior-preserving simplification that removes real cost.
 
 ## Format qualifying findings

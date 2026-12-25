@@ -14,7 +14,9 @@
 
 For each cited check, identify the entry point it exercised, what it asserted or which signatures it compared, and the boundary it replaced or left out. The result is evidence for that path only: a permissive mock accepts a misspelled client method, and a type checker covers only the files and annotations it examined. Author-written tests often recompute the expected value with the implementation's formula, so a shared mistake passes.
 
-A changed requirement or high-risk failure path with no check that would fail if it broke is a verification gap. Report it as a finding only when the requirements or repository conventions require the test.
+When checks change, compare the assertions, inputs actually exercised, thresholds and exclusions before and after. Trace replacements through the runner. Show a previously rejected bad result that now passes before claiming lost protection. Equivalent or stronger checks can look like deletions.
+
+Report lost protection as a verification gap, as well as any changed requirement or high-risk path with no check that would fail if it broke. Make it a finding only when requirements or repository conventions mandate the check.
 
 ## Code shapes worth tracing
 

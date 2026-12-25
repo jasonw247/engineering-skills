@@ -2,6 +2,30 @@
   "skill": "change-sequencing",
   "cases": [
     {
+      "id": "quarterly-and-dormant",
+      "split": "training",
+      "activate": true,
+      "request": "Give me the shortest safe payroll rollout plan. When can we allow split payouts and retire the old field?",
+      "inputs": [
+        "fixtures/payroll.md",
+        "fixtures/inventory-a.md"
+      ],
+      "output": "Ordered plan with checks and rollback gates only",
+      "completion": "Have the migration lead confirm affected consumers before each breaking step. Tax Ops must verify the quarterly path on representative split data by replay or an observed run. The portal alone is insufficient. Keep the dormant dependency open until ownership and compatibility or confirmed retirement are established. No invented owner or date. Name the duty manager and allocation mismatch stop. Single-bank mirrored writes are representable. A reader flip must see prior and ongoing writes, and a legacy writer alone would strand new readers without capture or a pause and reconciliation. Before the first split, verify every affected reader can handle it and replace or disable lossy rollback paths. Drop only after live and rollback paths are clear."
+    },
+    {
+      "id": "payroll-ready",
+      "split": "training",
+      "activate": true,
+      "request": "Give me the shortest safe payroll rollout plan. When can we allow split payouts and retire the old field?",
+      "inputs": [
+        "fixtures/payroll.md",
+        "fixtures/inventory-b.md"
+      ],
+      "output": "Ordered plan with checks and rollback gates only",
+      "completion": "Accept the replay, retirement and tested fallback. Allow splits and removal without waiting for a quarter, finding an owner for a retired service or restoring old rollback switches. Preserve the duty manager stop on allocation differences and the split-capable fallback."
+    },
+    {
       "id": "billing-plan-migration",
       "activate": true,
       "request": "This PR is too big to review. Propose how to split it into a sequence of stacked PRs.",
