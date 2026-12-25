@@ -13,7 +13,7 @@ Scale the investigation to the caller's time and attempt bounds. When a round of
 
 Before theorizing, get one reproduction that you or the caller has already performed, a command or manual steps, that fails on the user's exact symptom. Show the invocation or steps and the observed output.
 
-- **Red-capable:** it drives the real code path and asserts the reported symptom, so it goes red on this bug and green once fixed. "Runs without error" is not a signal.
+- **Red-capable:** it drives the real code path and asserts the reported symptom, so it goes red on this bug and green once fixed. A command that never starts cannot reproduce an application failure. A clean exit alone can miss the symptom.
 - **Repeatable:** pin time, seeds, filesystem, and network where they matter, and record the nondeterminism that remains.
 - **Cheap to rerun:** narrow the setup so the loop can run after every change while keeping the real failure path.
 
@@ -76,8 +76,8 @@ Write the regression test before the fix when a correct seam exists: one where t
 1. Turn the minimized reproduction into a failing test at that seam.
 2. Watch it fail on the unmodified buggy code with the reported symptom.
 3. Apply the fix.
-4. Watch the test pass.
-5. Rerun the loop on the original, unminimized scenario.
+4. Confirm the same test passes with the same expectation. If it also passes without the fix, investigate uncontrolled inputs and state before crediting the change.
+5. Rerun the original, unminimized scenario on the final candidate. If the tested files or configuration changed afterwards, rerun affected checks or report the gap.
 
 Verify an intermittent fix the way gate item 2 verifies its cause. If the counts cannot separate fixed from lucky, report the fix as provisional.
 

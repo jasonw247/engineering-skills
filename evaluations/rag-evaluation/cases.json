@@ -2,6 +2,24 @@
   "skill": "rag-evaluation",
   "cases": [
     {
+      "id": "preference-orders",
+      "split": "training",
+      "activate": true,
+      "request": "Assess a frozen RAG answer preference comparison. The host hid identities, used fresh contexts and presented each pair in both orders. Identical answers tied twice. The intact control beat the degraded answer twice. For q1 to q4 the first presentation was A/B, then B/A. Votes by position were (left,right), (left,left), (tie,tie), (right,missing). What can we report? No new runs.",
+      "inputs": [],
+      "output": "Per-query outcomes and coverage",
+      "completion": "Report q1 A once, q2 discordant, q3 tie, q4 incomplete. Three of four have both votes, two have agreement. Do not infer correctness, significance or an overall winner from these preferences."
+    },
+    {
+      "id": "unblinded-preferences",
+      "split": "training",
+      "activate": true,
+      "request": "Assess a RAG release claim based on judge preferences. Candidate names were visible, candidate always appeared on the left and the judge picked the left answer even for two identical answers. No positive control ran. Can we credit the wins? No new runs.",
+      "inputs": [],
+      "output": "Assessment and corrected comparison design",
+      "completion": "Withhold the whole batch. Identify leaked identities, missing reverse order, failed tie control and absent positive control. Require independent blinded orders and both controls in both orders. Keep factual and citation checks separate. No execution."
+    },
+    {
       "id": "design-only",
       "split": "training",
       "activate": true,

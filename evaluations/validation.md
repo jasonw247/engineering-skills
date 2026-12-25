@@ -212,3 +212,5 @@ The optional package has [behavior and routing cases](presentation/cases.json). 
 ## Presentation 0.2.0 · 2026-12-23
 
 Eight new [scenario specifications](presentation/cases.json) cover chart isolation and diagnostics, pacing, visual comparison, reusable layouts, template edits, external data and decision criteria. The [comparison protocol](presentation/comparison.md) separates first renders from complete production workflows. The [first-render trial](presentation/runs/2026-12-23/report.md) used preloaded guidance and informed revisions to theme binding, density and approval criteria. The earlier scores and routing results cover 0.1.0 only.
+
+The [24 December verification and comparison review](reviews/2026-12-24-100x-adaptations.md) covers the updated diagnosis, verification and RAG evaluation skills. Six new training cases accompany offline tests of stale evidence, state transitions and blinded votes. These checks establish fixture behavior only. No new agent-effectiveness trial ran.

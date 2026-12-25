@@ -36,3 +36,5 @@ This is locally authored guidance, written on 2026-11-17 from the sources below.
 ## Addy Osmani’s agent-skills · 2026-12-24
 
 [constraint-driven-development](https://github.com/addyosmani/agent-skills/blob/702dac3bb2282d8c88c003acb15070e21331cd08/skills/constraint-driven-development/SKILL.md) informed the comparison of changed checks. Kept reviewer signals without the policy file or pattern guard. Written locally from the pinned MIT source. No actor trial of this revision.
+
+On 2026-12-24 we adapted [100x guidance on refusal contracts, field checks, coverage limits and timeout reporting](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/48e37690f28e5705def3f4b787430ba2af3c42c3/skills/100x/references/properties.md#L43-L71) in local wording (MIT). The [receipt implementation](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/48e37690f28e5705def3f4b787430ba2af3c42c3/lib/proof.mjs#L279-L302) informed the evidence reuse rule.

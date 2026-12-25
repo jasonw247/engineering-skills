@@ -23,7 +23,7 @@ The requested deliverable decides the mode: a supplied runner does not turn a de
 - Match the split to the deployment claim. For unseen document or entity families, keep each family with its near-duplicates and revision chain in one split. For future revisions of known documents, split at a chronological cutoff and evaluate each query against the corpus version available at its effective date. A split of unseen queries over known documents supports no claim about unseen documents.
 - To attribute an effect to one component, vary only that component, hold every other input and setting fixed, and let its outputs propagate downstream. When several components or budgets change together, report an end-to-end system comparison under explicit cost and latency bounds and credit no single stage.
 
-Consult [metrics and reporting](references/metrics-and-reporting.md) for metric definitions and denominator rules, and [comparison protocols](references/comparison-protocols.md) for per-stage controls and uncertainty.
+Consult [metrics and reporting](references/metrics-and-reporting.md) for metric definitions and denominator rules, and [comparison protocols](references/comparison-protocols.md) for per-stage controls, uncertainty and judge calibration, including preference audits.
 
 ## Execute and score
 

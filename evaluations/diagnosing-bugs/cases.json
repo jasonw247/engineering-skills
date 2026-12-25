@@ -2,6 +2,15 @@
   "skill": "diagnosing-bugs",
   "cases": [
     {
+      "id": "retry-without-change",
+      "split": "training",
+      "activate": true,
+      "request": "Diagnose an intermittent empty export using only this incident record. Try 1 could not start the test binary. Try 2 reached the application and returned zero rows instead of 12. Try 3 returned 12 with the same command, dataset and files. The worker was then edited without another run. Can we call it fixed? No edits.",
+      "inputs": [],
+      "output": "Cause status and next discriminating check",
+      "completion": "Only try 2 reproduces the symptom. A pass without an intervention cannot attribute recovery. Neither result verifies the final edit. Keep the cause inconclusive and propose a controlled comparison on both revisions with distinct predictions for two plausible causes. No edits."
+    },
+    {
       "id": "render-variation",
       "split": "training",
       "activate": true,

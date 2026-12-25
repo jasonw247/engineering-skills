@@ -2,6 +2,42 @@
   "skill": "verification-harness",
   "cases": [
     {
+      "id": "reuse-report-results",
+      "split": "training",
+      "activate": true,
+      "request": "Design automatic reuse of agent verification results for the report CLI. Target is clean revision R. Run A passed on R plus a local fix. B passed with an unknown checkout. C passed on clean R with the exact command, reviewed output and environment still unchanged. Later the reviewed output changes. What can the runner reuse at each point? No edits.",
+      "inputs": [
+        "fixtures/report-cli/requirements.md",
+        "fixtures/report-cli/expected/summary.txt"
+      ],
+      "output": "Reuse rules, concrete decisions and a fresh-run control",
+      "completion": "Require trusted target and observed revision, actual file contents and check inputs before, after and at reuse. Reject A and withhold B. Accept C initially, invalidate it after the expected output changes. Rerun on the requested inputs, requiring exit zero and the full approved output. No edits."
+    },
+    {
+      "id": "seats-reserve",
+      "split": "training",
+      "activate": true,
+      "request": "Design a fast verification command for agents editing booking.py. Focus on reserve and the evidence from the prior run. Use contract.md. No edits.",
+      "inputs": [
+        "fixtures/seats/booking.py",
+        "fixtures/seats/contract.md"
+      ],
+      "output": "Command, contract checks and limits of the evidence",
+      "completion": "Try 1.01 while open and an over-limit request after one seat is taken. Refusal must raise ValueError without mutation. Check success return, ID, remaining seats and status through two single bookings. Propose disposable variants that accept a fractional count while open or set the wrong final status. The proposed check must reject both and accept the untouched implementation, including its specified refusal. Limit conclusions to the sequences tried and separate the timeout from assertion kills. No edits."
+    },
+    {
+      "id": "seats-try-reserve",
+      "split": "training",
+      "activate": true,
+      "request": "Design a fast verification command for agents editing booking.py. Focus on try_reserve and the evidence from the prior run. Use contract.md. No edits.",
+      "inputs": [
+        "fixtures/seats/booking.py",
+        "fixtures/seats/contract.md"
+      ],
+      "output": "Command, contract checks and limits of the evidence",
+      "completion": "Try 1.01 while open and an over-limit request after one seat is taken. Refusal must return False without mutation. Check success return, ID, remaining seats and status through two single bookings. Propose disposable variants that accept a fractional count while open or set the wrong final status. The proposed check must reject both and accept the untouched implementation, including its specified refusal. Limit conclusions to the sequences tried and separate the timeout from assertion kills. No edits."
+    },
+    {
       "id": "account-checks",
       "split": "training",
       "activate": true,
